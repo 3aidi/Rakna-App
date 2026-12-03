@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "662684629115",
+    "project_id": "smart-parking-cbd24",
+    "storage_bucket": "smart-parking-cbd24.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:662684629115:android:5290bdfea89d567525cade",
+        "android_client_info": {
+          "package_name": "com.aidi.smart_parking"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWQGrK6Y_GMydbVw-sRw1wBIaKhRGCu9g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
