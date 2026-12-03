@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -58,5 +55,14 @@ class DefaultFirebaseOptions {
     messagingSenderId: '662684629115',
     projectId: 'smart-parking-cbd24',
     storageBucket: 'smart-parking-cbd24.firebasestorage.app',
+  );
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyDvvwY7AAWseCi120eHYe7b-Gg4632hLfU',
+    appId: '1:662684629115:web:6499db42b9e6b61e25cade',
+    messagingSenderId: '662684629115',
+    projectId: 'smart-parking-cbd24',
+    authDomain: 'smart-parking-cbd24.firebaseapp.com',
+    storageBucket: 'smart-parking-cbd24.firebasestorage.app',
+    measurementId: 'G-VM5XQX8RCV',
   );
 }
