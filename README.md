@@ -36,7 +36,7 @@ Both `lib/main.dart` and `lib/main_admin.dart` initialize Firebase via `DefaultF
 
 ## Shared Firebase Backend
 
-Both applications connect to the same Firebase project (`smart-parking-cbd24`) for authentication (`firebase_auth`) and database persistence (`cloud_firestore`, including the `spaces` and `reservations` collections) through the shared `lib/data/` layer.
+Both applications connect to the same Firebase project (`smart-parking-cbd24`) for authentication (`firebase_auth`) and database persistence (`cloud_firestore`) through the shared `lib/data/` layer. The Firestore collection names and schema are pending.
 
 - **Android Firebase Setup (Configured):** Configured in `firebase.json`, `android/app/google-services.json` (package `com.aidi.smart_parking`), `android/app/build.gradle.kts` (`ndkVersion = "28.2.13676358"`), and `lib/firebase_options.dart` (`DefaultFirebaseOptions.android`).
 - **Web Firebase Setup (Configured):** Flutter `web/` platform files are generated and Web Firebase options are registered in `firebase.json` and `lib/firebase_options.dart` (`DefaultFirebaseOptions.web`).
@@ -123,7 +123,7 @@ lib/
 | `lib/firebase_options.dart` | FlutterFire-generated Firebase configuration options for Android and Web. |
 | `lib/app/` | Root `MaterialApp` configuration for each application (`DriverApp`, `AdminApp`). |
 | `lib/core/` | Shared constants, theme configuration, reusable UI widgets, utility helpers, and separate app routers (`driver_router.dart`, `admin_router.dart`). |
-| `lib/data/models/` | Shared domain data models (`UserModel`, `AreaModel`, `SpaceModel`, `ReservationModel`) aligned with Firestore collections. |
+| `lib/data/models/` | Shared domain data models (`UserModel`, `AreaModel`, `SpaceModel`, `ReservationModel`); Firestore schema is pending. |
 | `lib/data/repositories/` | Application-facing data access contracts (`AuthRepository`, `AreaRepository`, `ReservationRepository`). |
 | `lib/data/datasources/firebase/` | Firebase-specific data source implementations (Firestore / Firebase Auth). |
 | `lib/features/authentication/` | Authentication screens, widgets, and state/providers shared by both applications. |
@@ -195,7 +195,7 @@ Based on the current `pubspec.yaml`:
 
 ### Architecture Prepared for Future Implementation
 - Git-tracked folder skeleton (with `.gitkeep` placeholders) for `core/`, `data/` (`models/`, `repositories/`, `datasources/firebase/`), `features/authentication/`, `features/driver/`, and `features/admin/`.
-- Minimal placeholder model and repository declarations (`UserModel`, `AreaModel`, `SpaceModel`, `ReservationModel`, `AuthRepository`, `AreaRepository`, `ReservationRepository`) aligned with Firestore `spaces` and `reservations` collections.
+- Minimal placeholder model and repository declarations (`UserModel`, `AreaModel`, `SpaceModel`, `ReservationModel`, `AuthRepository`, `AreaRepository`, `ReservationRepository`); Firestore schema is pending.
 
 ### Not Yet Implemented
 - Authentication (sign-in, sign-up, role resolution, route guards).
