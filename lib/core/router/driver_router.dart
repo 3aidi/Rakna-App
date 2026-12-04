@@ -18,6 +18,11 @@ class DriverRouter {
   static const String forgotPasswordRoute = '/forgot-password';
   static const String homeRoute = '/home';
 
+  /// Returns the startup route based on whether an authenticated Firebase user
+  /// session already exists.
+  static String resolveInitialRoute({required bool isAuthenticated}) =>
+      isAuthenticated ? homeRoute : initialRoute;
+
   static final AuthRepository _authRepository = FirebaseAuthRepository();
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
