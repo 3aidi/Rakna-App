@@ -5,6 +5,7 @@ import '../../data/repositories/auth_repository.dart';
 import '../../features/authentication/screens/forgot_password_screen.dart';
 import '../../features/authentication/screens/login_screen.dart';
 import '../../features/authentication/screens/register_screen.dart';
+import '../../features/driver/home/screens/home_screen.dart';
 import '../../features/driver/onboarding/screens/onboarding_screen.dart';
 
 /// Route configuration for the Driver mobile application.
@@ -15,18 +16,26 @@ class DriverRouter {
   static const String registerRoute = '/register';
   static const String loginRoute = '/login';
   static const String forgotPasswordRoute = '/forgot-password';
+  static const String homeRoute = '/home';
 
   static final AuthRepository _authRepository = FirebaseAuthRepository();
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
+      case homeRoute:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const HomeScreen(),
+        );
       case registerRoute:
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (context) => RegisterScreen(
             authRepository: _authRepository,
             onSignInTap: () => Navigator.of(context).pushNamed(loginRoute),
-            // TODO: Wire onSuccess to Home route once implemented.
+            onSuccess: () =>
+                Navigator.of(context)
+                    .pushNamedAndRemoveUntil(homeRoute, (route) => false),
           ),
         );
       case loginRoute:
@@ -37,7 +46,9 @@ class DriverRouter {
             onForgotPasswordTap: () =>
                 Navigator.of(context).pushNamed(forgotPasswordRoute),
             onSignUpTap: () => Navigator.of(context).pushNamed(registerRoute),
-            // TODO: Wire onSuccess to Home route once implemented.
+            onSuccess: () =>
+                Navigator.of(context)
+                    .pushNamedAndRemoveUntil(homeRoute, (route) => false),
           ),
         );
       case forgotPasswordRoute:
