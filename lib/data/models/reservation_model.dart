@@ -1,6 +1,174 @@
-/// Data model representing a parking reservation (`reservations` Firestore collection).
-///
-/// Fields and serialization will be added during feature implementation.
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'model_parsing.dart';
+
+/// Lifecycle status of a reservation in `reservations/{reservationId}`.
+enum ReservationStatus {
+  pending,
+  confirmed,
+  cancelled,
+  completed;
+
+  static ReservationStatus fromValue(Object? raw) =>
+      ModelParsing.parseEnum(values, raw, 'status');
+}
+
+/// Parking reservation document stored in the `reservations/{reservationId}`
+/// Firestore collection.
 class ReservationModel {
-  const ReservationModel();
+  ReservationModel({
+    this.id,
+    required String driverId,
+    required String parkingAreaId,
+    required String spaceId,
+    required DateTime startTime,
+    required DateTime endTime,
+    required int totalPriceMinorUnits,
+    String currency = defaultCurrency,
+    required this.status,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+  }) : driverId = ModelParsing.validateNonEmpty(driverId, 'driverId'),
+       parkingAreaId = ModelParsing.validateNonEmpty(
+         parkingAreaId,
+         'parkingAreaId',
+       ),
+       spaceId = ModelParsing.validateNonEmpty(spaceId, 'spaceId'),
+       startTime = ModelParsing.normalizeDateTime(startTime),
+       endTime = ModelParsing.normalizeDateTime(endTime),
+       totalPriceMinorUnits = ModelParsing.validateNonNegative(
+         totalPriceMinorUnits,
+         'totalPriceMinorUnits',
+       ),
+       currency = ModelParsing.validateNonEmpty(currency, 'currency'),
+       createdAt = ModelParsing.normalizeDateTime(createdAt),
+       updatedAt = ModelParsing.normalizeDateTime(updatedAt) {
+    if (!this.endTime.isAfter(this.startTime)) {
+      throw ArgumentError.value(
+        endTime,
+        'endTime',
+        'must be strictly after startTime',
+      );
+    }
+  }
+
+  /// Creates a [ReservationModel] from a Firestore document map.
+  factory ReservationModel.fromMap(Map<String, dynamic> map, {String? id}) {
+    final startTime = ModelParsing.requireTimestamp(map, 'startTime');
+    final endTime = ModelParsing.requireTimestamp(map, 'endTime');
+    if (!endTime.isAfter(startTime)) {
+      throw const FormatException(
+        'Field "endTime" must be strictly after "startTime".',
+      );
+    }
+
+    return ReservationModel(
+      id: id,
+      driverId: ModelParsing.requireString(map, 'driverId'),
+      parkingAreaId: ModelParsing.requireString(map, 'parkingAreaId'),
+      spaceId: ModelParsing.requireString(map, 'spaceId'),
+      startTime: startTime,
+      endTime: endTime,
+      totalPriceMinorUnits: ModelParsing.requireNonNegativeInt(
+        map,
+        'totalPriceMinorUnits',
+      ),
+      currency: ModelParsing.parseCurrency(map),
+      status: ReservationStatus.fromValue(map['status']),
+      createdAt: ModelParsing.requireTimestamp(map, 'createdAt'),
+      updatedAt: ModelParsing.requireTimestamp(map, 'updatedAt'),
+    );
+  }
+
+  static const String defaultCurrency = kDefaultCurrency;
+
+  final String? id;
+  final String driverId;
+  final String parkingAreaId;
+  final String spaceId;
+  final DateTime startTime;
+  final DateTime endTime;
+
+  /// Total price in minor currency units (for EGP, 100 piastres = 1 EGP).
+  final int totalPriceMinorUnits;
+  final String currency;
+  final ReservationStatus status;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  /// Serializes this reservation to a Firestore-compatible map.
+  Map<String, dynamic> toMap() {
+    return <String, dynamic>{
+      'driverId': driverId,
+      'parkingAreaId': parkingAreaId,
+      'spaceId': spaceId,
+      'startTime': Timestamp.fromDate(startTime),
+      'endTime': Timestamp.fromDate(endTime),
+      'totalPriceMinorUnits': totalPriceMinorUnits,
+      'currency': currency,
+      'status': status.name,
+      'createdAt': Timestamp.fromDate(createdAt),
+      'updatedAt': Timestamp.fromDate(updatedAt),
+    };
+  }
+
+  ReservationModel copyWith({
+    String? id,
+    String? driverId,
+    String? parkingAreaId,
+    String? spaceId,
+    DateTime? startTime,
+    DateTime? endTime,
+    int? totalPriceMinorUnits,
+    String? currency,
+    ReservationStatus? status,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return ReservationModel(
+      id: id ?? this.id,
+      driverId: driverId ?? this.driverId,
+      parkingAreaId: parkingAreaId ?? this.parkingAreaId,
+      spaceId: spaceId ?? this.spaceId,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
+      totalPriceMinorUnits: totalPriceMinorUnits ?? this.totalPriceMinorUnits,
+      currency: currency ?? this.currency,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is ReservationModel &&
+            id == other.id &&
+            driverId == other.driverId &&
+            parkingAreaId == other.parkingAreaId &&
+            spaceId == other.spaceId &&
+            startTime == other.startTime &&
+            endTime == other.endTime &&
+            totalPriceMinorUnits == other.totalPriceMinorUnits &&
+            currency == other.currency &&
+            status == other.status &&
+            createdAt == other.createdAt &&
+            updatedAt == other.updatedAt;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    driverId,
+    parkingAreaId,
+    spaceId,
+    startTime,
+    endTime,
+    totalPriceMinorUnits,
+    currency,
+    status,
+    createdAt,
+    updatedAt,
+  );
 }
