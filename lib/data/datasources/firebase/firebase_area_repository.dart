@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show debugPrint, kDebugMode, visibleForTesting;
 
+import '../../../core/constants/app_strings.dart';
+import '../../../core/constants/firestore_constants.dart';
 import '../../../core/utils/geohash_utils.dart';
 import '../../models/area_model.dart';
 import '../../repositories/area_repository.dart';
@@ -68,18 +71,32 @@ class FirebaseAreaRepository implements AreaRepository {
         'Loading parking areas timed out. Please try again.',
       );
     } on FirebaseException catch (e) {
-      if (e.code == 'failed-precondition') {
-        throw const AreaRepositoryException(
-          'Parking query requires a Firestore index on parking_areas (status, geohash).',
+      if (kDebugMode) {
+        debugPrint(
+          'Firestore ${FirestoreConstants.parkingAreasCollection} '
+          'error [${e.code}]: ${e.message}',
         );
       }
-      throw AreaRepositoryException(
-        e.message ?? 'Could not load parking areas right now.',
-      );
+      throw AreaRepositoryException(_mapFirestoreError(e.code));
     } catch (_) {
-      throw const AreaRepositoryException(
-        'Could not load parking areas right now.',
-      );
+      throw const AreaRepositoryException(AppStrings.loadParkingAreasFailed);
+    }
+  }
+
+  String _mapFirestoreError(String code) {
+    switch (code) {
+      case 'unavailable':
+        return 'Cannot reach parking service right now. Check your connection and try again.';
+      case 'deadline-exceeded':
+        return 'Loading parking areas timed out. Please try again.';
+      case 'permission-denied':
+        return 'You do not have permission to view parking areas.';
+      case 'unauthenticated':
+        return 'Please sign in again to view parking areas.';
+      case 'failed-precondition':
+        return 'Parking query requires a Firestore index on ${FirestoreConstants.parkingAreasCollection} (${FirestoreConstants.fieldStatus}, ${FirestoreConstants.fieldGeohash}).';
+      default:
+        return AppStrings.loadParkingAreasFailed;
     }
   }
 
@@ -90,9 +107,12 @@ class FirebaseAreaRepository implements AreaRepository {
     }
 
     final snapshot = await _firestore
-        .collection('parking_areas')
-        .where('status', isEqualTo: ParkingAreaStatus.active.name)
-        .orderBy('geohash')
+        .collection(FirestoreConstants.parkingAreasCollection)
+        .where(
+          FirestoreConstants.fieldStatus,
+          isEqualTo: ParkingAreaStatus.active.name,
+        )
+        .orderBy(FirestoreConstants.fieldGeohash)
         .startAt(<Object?>[range.start])
         .endAt(<Object?>[range.end])
         .get();

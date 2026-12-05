@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/constants/app_colors.dart';
+
 /// Available tabs in [HomeBottomNavigation].
 enum DriverHomeTab { bookings, explore, profile }
 
@@ -14,9 +16,6 @@ class HomeBottomNavigation extends StatelessWidget {
   static const double barHeight = 64;
   static const double exploreButtonDiameter = 60;
   static const double exploreOverhang = 26;
-
-  static const Color _primary = Color(0xFF3F46F9);
-  static const Color _inactiveColor = Color(0xFF6B7280);
 
   final DriverHomeTab activeTab;
   final ValueChanged<DriverHomeTab> onTabSelected;
@@ -44,7 +43,9 @@ class HomeBottomNavigation extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: Colors.white,
-                border: const Border(top: BorderSide(color: Color(0xFFF3F4F6))),
+                border: const Border(
+                  top: BorderSide(color: AppColors.surfaceSubtle),
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.08),
@@ -107,7 +108,7 @@ class HomeBottomNavigation extends StatelessWidget {
                             width: exploreButtonDiameter,
                             height: exploreButtonDiameter,
                             decoration: BoxDecoration(
-                              color: _primary,
+                              color: AppColors.primary,
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: Colors.white,
@@ -115,7 +116,9 @@ class HomeBottomNavigation extends StatelessWidget {
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: _primary.withValues(alpha: 0.35),
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.35,
+                                  ),
                                   blurRadius: 12,
                                   offset: const Offset(0, 4),
                                 ),
@@ -139,8 +142,8 @@ class HomeBottomNavigation extends StatelessWidget {
                                   ? FontWeight.w700
                                   : FontWeight.w600,
                               color: isExploreActive
-                                  ? _primary
-                                  : _inactiveColor,
+                                  ? AppColors.primary
+                                  : AppColors.textSecondary,
                             ),
                           ),
                         ],
@@ -174,9 +177,7 @@ class _SideNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isActive
-        ? HomeBottomNavigation._primary
-        : HomeBottomNavigation._inactiveColor;
+    final color = isActive ? AppColors.primary : AppColors.textSecondary;
 
     return Semantics(
       button: true,

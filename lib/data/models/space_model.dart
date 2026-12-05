@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../core/constants/firestore_constants.dart';
 import 'model_parsing.dart';
 
 /// Operational status of a space in `parking_areas/{areaId}/spaces/{spaceId}`.
@@ -33,10 +34,16 @@ class SpaceModel {
     return SpaceModel(
       id: id,
       spaceNumber: ModelParsing.requireString(map, 'spaceNumber'),
-      status: SpaceStatus.fromValue(map['status']),
+      status: SpaceStatus.fromValue(map[FirestoreConstants.fieldStatus]),
       vehicleType: ModelParsing.requireString(map, 'vehicleType'),
-      createdAt: ModelParsing.requireTimestamp(map, 'createdAt'),
-      updatedAt: ModelParsing.requireTimestamp(map, 'updatedAt'),
+      createdAt: ModelParsing.requireTimestamp(
+        map,
+        FirestoreConstants.fieldCreatedAt,
+      ),
+      updatedAt: ModelParsing.requireTimestamp(
+        map,
+        FirestoreConstants.fieldUpdatedAt,
+      ),
     );
   }
 
@@ -51,10 +58,10 @@ class SpaceModel {
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
       'spaceNumber': spaceNumber,
-      'status': status.name,
+      FirestoreConstants.fieldStatus: status.name,
       'vehicleType': vehicleType,
-      'createdAt': Timestamp.fromDate(createdAt),
-      'updatedAt': Timestamp.fromDate(updatedAt),
+      FirestoreConstants.fieldCreatedAt: Timestamp.fromDate(createdAt),
+      FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(updatedAt),
     };
   }
 

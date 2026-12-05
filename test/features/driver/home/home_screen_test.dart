@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -18,6 +19,49 @@ class _InMemoryTileProvider extends TileProvider {
   ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
     return MemoryImage(TileProvider.transparentImage);
   }
+}
+
+class _FailingTileProvider extends TileProvider {
+  _FailingTileProvider({this.error});
+
+  Object? error;
+  int requests = 0;
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
+    requests++;
+    final currentError = error;
+    if (currentError != null) {
+      return _FailingImageProvider(currentError);
+    }
+    return MemoryImage(TileProvider.transparentImage);
+  }
+}
+
+class _FailingImageProvider extends ImageProvider<_FailingImageProvider> {
+  const _FailingImageProvider(this.error);
+
+  final Object error;
+
+  @override
+  Future<_FailingImageProvider> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<_FailingImageProvider>(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _FailingImageProvider key,
+    ImageDecoderCallback decode,
+  ) {
+    return OneFrameImageStreamCompleter(Future<ImageInfo>.error(error));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is _FailingImageProvider && other.error == error);
+
+  @override
+  int get hashCode => error.hashCode;
 }
 
 class _FakeAreaRepository implements AreaRepository {
@@ -1083,6 +1127,103 @@ void main() {
 
       await verifyForSize(const Size(320, 640));
       await verifyForSize(const Size(800, 1280));
+    },
+  );
+
+  testWidgets(
+    'classifies HTTP 403, 429, 5xx, decode, and network tile errors distinctly and retries cleanly',
+    (tester) async {
+      Future<void> verifyTileError(Object error, String expectedMessage) async {
+        final tileProvider = _FailingTileProvider(error: error);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: HomeScreen(
+              key: UniqueKey(),
+              areaRepository: _FakeAreaRepository(areas: _elTurSampleAreas()),
+              locationService: _FakeLocationService(
+                const LocationLookupResult(
+                  status: LocationLookupStatus.permissionDenied,
+                ),
+              ),
+              tileProvider: tileProvider,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text(expectedMessage), findsOneWidget);
+        expect(find.text('Retry'), findsOneWidget);
+      }
+
+      await verifyTileError(
+        NetworkImageLoadException(
+          statusCode: 403,
+          uri: Uri.parse('https://tile.openstreetmap.org/0/0/0.png'),
+        ),
+        'Map tile access was blocked by OpenStreetMap (403).',
+      );
+
+      await verifyTileError(
+        NetworkImageLoadException(
+          statusCode: 429,
+          uri: Uri.parse('https://tile.openstreetmap.org/0/0/0.png'),
+        ),
+        'Map tile rate limit reached (429). Please wait and retry.',
+      );
+
+      await verifyTileError(
+        NetworkImageLoadException(
+          statusCode: 503,
+          uri: Uri.parse('https://tile.openstreetmap.org/0/0/0.png'),
+        ),
+        'Map tile server is unavailable (503). Please retry.',
+      );
+
+      await verifyTileError(
+        const FormatException('Invalid image data'),
+        'Received invalid map tile image data.',
+      );
+
+      final retryProvider = _FailingTileProvider(
+        error: TimeoutException('tile timeout'),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            key: UniqueKey(),
+            areaRepository: _FakeAreaRepository(areas: _elTurSampleAreas()),
+            locationService: _FakeLocationService(
+              const LocationLookupResult(
+                status: LocationLookupStatus.permissionDenied,
+              ),
+            ),
+            tileProvider: retryProvider,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Map tile request timed out. Check your connection and retry.',
+        ),
+        findsOneWidget,
+      );
+      final requestsBeforeRetry = retryProvider.requests;
+
+      // Clear injected tile failure and tap Retry -> triggers reset & clears banner.
+      retryProvider.error = null;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(retryProvider.requests, greaterThan(requestsBeforeRetry));
+      expect(
+        find.text(
+          'Map tile request timed out. Check your connection and retry.',
+        ),
+        findsNothing,
+      );
     },
   );
 }

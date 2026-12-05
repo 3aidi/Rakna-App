@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../core/constants/firestore_constants.dart';
 import 'model_parsing.dart';
 
 /// Lifecycle status of a parking area in `parking_areas/{areaId}`.
@@ -71,17 +72,23 @@ class AreaModel {
       address: ModelParsing.requireString(map, 'address'),
       latitude: latitude,
       longitude: longitude,
-      geohash: ModelParsing.requireString(map, 'geohash'),
+      geohash: ModelParsing.requireString(map, FirestoreConstants.fieldGeohash),
       totalSpaces: ModelParsing.requireNonNegativeInt(map, 'totalSpaces'),
       hourlyRateMinorUnits: ModelParsing.requireNonNegativeInt(
         map,
         'hourlyRateMinorUnits',
       ),
       currency: ModelParsing.parseCurrency(map),
-      status: ParkingAreaStatus.fromValue(map['status']),
+      status: ParkingAreaStatus.fromValue(map[FirestoreConstants.fieldStatus]),
       ownerAdminId: ModelParsing.requireString(map, 'ownerAdminId'),
-      createdAt: ModelParsing.requireTimestamp(map, 'createdAt'),
-      updatedAt: ModelParsing.requireTimestamp(map, 'updatedAt'),
+      createdAt: ModelParsing.requireTimestamp(
+        map,
+        FirestoreConstants.fieldCreatedAt,
+      ),
+      updatedAt: ModelParsing.requireTimestamp(
+        map,
+        FirestoreConstants.fieldUpdatedAt,
+      ),
     );
   }
 
@@ -110,14 +117,14 @@ class AreaModel {
       'address': address,
       'latitude': latitude,
       'longitude': longitude,
-      'geohash': geohash,
+      FirestoreConstants.fieldGeohash: geohash,
       'totalSpaces': totalSpaces,
       'hourlyRateMinorUnits': hourlyRateMinorUnits,
       'currency': currency,
-      'status': status.name,
+      FirestoreConstants.fieldStatus: status.name,
       'ownerAdminId': ownerAdminId,
-      'createdAt': Timestamp.fromDate(createdAt),
-      'updatedAt': Timestamp.fromDate(updatedAt),
+      FirestoreConstants.fieldCreatedAt: Timestamp.fromDate(createdAt),
+      FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(updatedAt),
     };
   }
 

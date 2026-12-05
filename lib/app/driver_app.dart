@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/constants/app_strings.dart';
 import '../core/router/driver_router.dart';
 
 /// Root widget for the Driver mobile application.
@@ -68,7 +69,7 @@ class _DriverAppState extends State<DriverApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Smart Parking',
+      title: AppStrings.driverAppTitle,
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigatorKey,
       initialRoute: DriverRouter.resolveInitialRoute(

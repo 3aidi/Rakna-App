@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show debugPrint, kDebugMode, visibleForTesting;
 
+import '../../../core/constants/firestore_constants.dart';
 import '../../models/user_model.dart';
 import '../../repositories/auth_repository.dart';
 
@@ -93,7 +95,10 @@ class FirebaseAuthRepository implements AuthRepository {
 
     try {
       await _persistUserProfile(profile);
-    } on FirebaseException {
+    } on FirebaseException catch (e) {
+      if (kDebugMode) {
+        debugPrint('Firestore profile save error [${e.code}]: ${e.message}');
+      }
       await displayNameFuture;
       throw const AuthException(
         'Account created, but we could not save your user profile. Please sign in to continue.',
@@ -155,7 +160,10 @@ class FirebaseAuthRepository implements AuthRepository {
 
     // Keyed strictly by Firebase Auth UID so duplicate user documents cannot
     // be created for the same account.
-    await _firestore.collection('users').doc(profile.uid).set(profile.toMap());
+    await _firestore
+        .collection(FirestoreConstants.usersCollection)
+        .doc(profile.uid)
+        .set(profile.toMap());
   }
 
   @override
@@ -189,6 +197,9 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   String _mapFirebaseAuthError(FirebaseAuthException e) {
+    if (kDebugMode) {
+      debugPrint('FirebaseAuthException [${e.code}]: ${e.message}');
+    }
     switch (e.code) {
       case 'email-already-in-use':
         return 'An account already exists with that email address.';

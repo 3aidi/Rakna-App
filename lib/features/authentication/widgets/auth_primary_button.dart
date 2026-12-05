@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
+
 /// Shared primary action button with loading indicator for authentication forms.
 class AuthPrimaryButton extends StatelessWidget {
   const AuthPrimaryButton({
@@ -9,8 +12,6 @@ class AuthPrimaryButton extends StatelessWidget {
     this.isLoading = false,
   });
 
-  static const Color _primary = Color(0xFF3F46F9);
-
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
@@ -18,15 +19,15 @@ class AuthPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 51,
+      height: AppDimensions.primaryButtonHeight,
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: _primary,
+          backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: _primary.withValues(alpha: 0.6),
+          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
           ),
           elevation: 0,
         ),
