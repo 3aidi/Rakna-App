@@ -1,6 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../core/router/driver_router.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_primary_button.dart';
 import '../widgets/auth_text_field.dart';
@@ -31,8 +35,6 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  static const _primary = Color(0xFF3F46F9);
-
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -96,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (callback != null) {
       callback();
     } else {
-      Navigator.of(context).pushNamed('/forgot-password');
+      Navigator.of(context).pushNamed(DriverRouter.forgotPasswordRoute);
     }
   }
 
@@ -106,7 +108,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (callback != null) {
       callback();
     } else {
-      Navigator.of(context).pushNamed('/register');
+      Navigator.of(context).pushNamed(DriverRouter.registerRoute);
     }
   }
 
@@ -128,13 +130,15 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.pageHorizontalPadding,
+            ),
             child: Form(
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppDimensions.spacingMd),
                   const Text(
                     'Welcome Back',
                     style: TextStyle(
@@ -146,7 +150,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 8),
                   const Text(
                     'Sign in to find and reserve your parking spot.',
-                    style: TextStyle(fontSize: 15, color: Color(0xFF6B7280)),
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 32),
                   AuthTextField(
@@ -157,14 +164,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     icon: Icons.email_outlined,
                     validator: (value) {
                       final v = value?.trim() ?? '';
-                      if (v.isEmpty) return 'Please enter your email';
+                      if (v.isEmpty) return AppStrings.emailRequired;
                       if (!v.contains('@') || !v.contains('.')) {
-                        return 'Please enter a valid email';
+                        return AppStrings.emailInvalid;
                       }
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppDimensions.spacingMd),
                   AuthTextField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
@@ -176,10 +183,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         setState(() => _obscurePassword = !_obscurePassword),
                     validator: (value) {
                       if ((value ?? '').isEmpty) {
-                        return 'Please enter your password';
+                        return AppStrings.passwordRequired;
                       }
                       if ((value ?? '').length < 6) {
-                        return 'Password must be at least 6 characters';
+                        return AppStrings.passwordMinLength;
                       }
                       return null;
                     },
@@ -192,7 +199,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: const Text(
                         'Forgot Password?',
                         style: TextStyle(
-                          color: _primary,
+                          color: AppColors.primary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -200,31 +207,31 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 12),
                   AuthPrimaryButton(
-                    label: 'Sign In',
+                    label: AppStrings.signIn,
                     isLoading: _isLoading,
                     onPressed: _submit,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppDimensions.spacingLg),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text(
                         "Don't have an account? ",
-                        style: TextStyle(color: Color(0xFF6B7280)),
+                        style: TextStyle(color: AppColors.textSecondary),
                       ),
                       GestureDetector(
                         onTap: _isLoading ? null : _handleSignUp,
                         child: const Text(
                           'Sign Up',
                           style: TextStyle(
-                            color: _primary,
+                            color: AppColors.primary,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppDimensions.spacingLg),
                 ],
               ),
             ),

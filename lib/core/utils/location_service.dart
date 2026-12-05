@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../constants/app_strings.dart';
+
 /// Outcome of a user-initiated current-location lookup.
 enum LocationLookupStatus {
   success,
@@ -92,7 +94,7 @@ class LocationService {
     } catch (_) {
       return const LocationLookupResult(
         status: LocationLookupStatus.error,
-        message: 'Could not determine your current location right now.',
+        message: AppStrings.determineLocationFailed,
       );
     }
   }

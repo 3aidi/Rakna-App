@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../core/constants/firestore_constants.dart';
 import 'model_parsing.dart';
 
 /// Lifecycle status of a reservation in `reservations/{reservationId}`.
@@ -74,9 +75,15 @@ class ReservationModel {
         'totalPriceMinorUnits',
       ),
       currency: ModelParsing.parseCurrency(map),
-      status: ReservationStatus.fromValue(map['status']),
-      createdAt: ModelParsing.requireTimestamp(map, 'createdAt'),
-      updatedAt: ModelParsing.requireTimestamp(map, 'updatedAt'),
+      status: ReservationStatus.fromValue(map[FirestoreConstants.fieldStatus]),
+      createdAt: ModelParsing.requireTimestamp(
+        map,
+        FirestoreConstants.fieldCreatedAt,
+      ),
+      updatedAt: ModelParsing.requireTimestamp(
+        map,
+        FirestoreConstants.fieldUpdatedAt,
+      ),
     );
   }
 
@@ -106,9 +113,9 @@ class ReservationModel {
       'endTime': Timestamp.fromDate(endTime),
       'totalPriceMinorUnits': totalPriceMinorUnits,
       'currency': currency,
-      'status': status.name,
-      'createdAt': Timestamp.fromDate(createdAt),
-      'updatedAt': Timestamp.fromDate(updatedAt),
+      FirestoreConstants.fieldStatus: status.name,
+      FirestoreConstants.fieldCreatedAt: Timestamp.fromDate(createdAt),
+      FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(updatedAt),
     };
   }
 

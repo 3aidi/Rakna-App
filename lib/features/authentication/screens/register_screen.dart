@@ -1,6 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
+import '../../../core/constants/app_strings.dart';
 import '../../../data/datasources/firebase/firebase_auth_repository.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_primary_button.dart';
@@ -35,8 +38,6 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  static const _primary = Color(0xFF3F46F9);
-
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -138,13 +139,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.pageHorizontalPadding,
+            ),
             child: Form(
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppDimensions.spacingMd),
                   const Text(
                     'Create Account',
                     style: TextStyle(
@@ -156,7 +159,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 8),
                   const Text(
                     'Create an account to reserve your parking spot.',
-                    style: TextStyle(fontSize: 15, color: Color(0xFF6B7280)),
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 32),
                   AuthTextField(
@@ -171,7 +177,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppDimensions.spacingMd),
                   AuthTextField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
@@ -180,14 +186,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     icon: Icons.email_outlined,
                     validator: (value) {
                       final v = value?.trim() ?? '';
-                      if (v.isEmpty) return 'Please enter your email';
+                      if (v.isEmpty) return AppStrings.emailRequired;
                       if (!v.contains('@') || !v.contains('.')) {
-                        return 'Please enter a valid email';
+                        return AppStrings.emailInvalid;
                       }
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppDimensions.spacingMd),
                   AuthTextField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
@@ -198,15 +204,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         setState(() => _obscurePassword = !_obscurePassword),
                     validator: (value) {
                       if ((value ?? '').isEmpty) {
-                        return 'Please enter your password';
+                        return AppStrings.passwordRequired;
                       }
                       if ((value ?? '').length < 6) {
-                        return 'Password must be at least 6 characters';
+                        return AppStrings.passwordMinLength;
                       }
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppDimensions.spacingMd),
                   AuthTextField(
                     controller: _confirmController,
                     obscureText: _obscureConfirm,
@@ -226,33 +232,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppDimensions.spacingLg),
                   AuthPrimaryButton(
                     label: 'Create Account',
                     isLoading: _isLoading,
                     onPressed: _submit,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppDimensions.spacingLg),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text(
                         'Already have an account? ',
-                        style: TextStyle(color: Color(0xFF6B7280)),
+                        style: TextStyle(color: AppColors.textSecondary),
                       ),
                       GestureDetector(
                         onTap: _isLoading ? null : _handleSignInTap,
                         child: const Text(
-                          'Sign In',
+                          AppStrings.signIn,
                           style: TextStyle(
-                            color: _primary,
+                            color: AppColors.primary,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppDimensions.spacingLg),
                 ],
               ),
             ),

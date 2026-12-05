@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/constants/app_colors.dart';
+
 /// Top Driver Home header displaying a time-based greeting, user first name,
 /// and uppercase initial avatar.
 class GreetingHeader extends StatelessWidget {
   const GreetingHeader({super.key, this.displayName, this.currentTime});
 
   static const String fallbackName = 'Driver';
-  static const Color _primary = Color(0xFF3F46F9);
 
   /// Raw display name from Firebase Auth or Firestore `users/{uid}`.
   final String? displayName;
@@ -65,7 +66,7 @@ class GreetingHeader extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFF6B7280),
+                  color: AppColors.textSecondary,
                   height: 1.2,
                 ),
               ),
@@ -77,7 +78,7 @@ class GreetingHeader extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF111827),
+                  color: AppColors.textPrimary,
                   height: 1.2,
                 ),
               ),
@@ -92,7 +93,7 @@ class GreetingHeader extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFFE5E7EB)),
+            border: Border.all(color: AppColors.border),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.06),
@@ -107,7 +108,7 @@ class GreetingHeader extends StatelessWidget {
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: _primary,
+              color: AppColors.primary,
             ),
           ),
         ),

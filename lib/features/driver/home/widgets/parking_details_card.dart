@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/constants/app_colors.dart';
 import '../../../../data/models/area_model.dart';
 
 /// Floating summary card displayed above the bottom navigation bar when a
@@ -13,7 +14,6 @@ class ParkingDetailsCard extends StatelessWidget {
     this.distanceLabel,
   });
 
-  static const Color _primary = Color(0xFF3F46F9);
   static final NumberFormat _wholePriceFormat = NumberFormat('#,##0', 'en_US');
   static final NumberFormat _fractionalPriceFormat = NumberFormat(
     '#,##0.00',
@@ -59,7 +59,7 @@ class ParkingDetailsCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFFF3F4F6)),
+            border: Border.all(color: AppColors.surfaceSubtle),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -79,7 +79,7 @@ class ParkingDetailsCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF111827),
+                            color: AppColors.textPrimary,
                             height: 1.2,
                           ),
                         ),
@@ -91,7 +91,7 @@ class ParkingDetailsCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF6B7280),
+                              color: AppColors.textSecondary,
                               height: 1.3,
                             ),
                           ),
@@ -107,7 +107,7 @@ class ParkingDetailsCard extends StatelessWidget {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEEF2FF),
+                      color: AppColors.primarySoft,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text.rich(
@@ -118,7 +118,7 @@ class ParkingDetailsCard extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: _primary,
+                              color: AppColors.primary,
                             ),
                           ),
                           const TextSpan(
@@ -126,7 +126,7 @@ class ParkingDetailsCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
-                              color: Color(0xFF6B7280),
+                              color: AppColors.textSecondary,
                             ),
                           ),
                         ],
@@ -147,7 +147,7 @@ class ParkingDetailsCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF3F4F6),
+                      color: AppColors.surfaceSubtle,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -156,7 +156,7 @@ class ParkingDetailsCard extends StatelessWidget {
                         const Icon(
                           Icons.local_parking,
                           size: 14,
-                          color: _primary,
+                          color: AppColors.primary,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -179,7 +179,7 @@ class ParkingDetailsCard extends StatelessWidget {
                   key: const Key('parking_details_reserve_button'),
                   onPressed: onReservePressed,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _primary,
+                    backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(

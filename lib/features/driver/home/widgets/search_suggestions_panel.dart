@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_strings.dart';
 import '../../../../data/models/area_model.dart';
 
 /// Dropdown panel displaying nearby parking suggestions and local search results.
@@ -32,12 +35,12 @@ class SearchSuggestionsPanel extends StatelessWidget {
       color: Colors.white,
       elevation: 4,
       shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
       child: Container(
         constraints: const BoxConstraints(maxHeight: 260),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+          border: Border.all(color: AppColors.border),
         ),
         child: _buildBody(trimmedQuery),
       ),
@@ -55,12 +58,12 @@ class SearchSuggestionsPanel extends StatelessWidget {
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: Color(0xFF3F46F9),
+                color: AppColors.primary,
               ),
             ),
             SizedBox(width: 12),
             Text(
-              'Loading parking areas...',
+              AppStrings.loadingParkingAreas,
               style: TextStyle(fontSize: 14, color: Color(0xFF4B5563)),
             ),
           ],
@@ -81,7 +84,10 @@ class SearchSuggestionsPanel extends StatelessWidget {
                 style: const TextStyle(fontSize: 13, color: Color(0xFF374151)),
               ),
             ),
-            TextButton(onPressed: onRetryLoad, child: const Text('Retry')),
+            TextButton(
+              onPressed: onRetryLoad,
+              child: const Text(AppStrings.retry),
+            ),
           ],
         ),
       );
@@ -89,7 +95,7 @@ class SearchSuggestionsPanel extends StatelessWidget {
 
     if (results.isEmpty) {
       final emptyMessage = trimmedQuery.isEmpty
-          ? 'No active parking areas in this area yet.'
+          ? AppStrings.noActiveParkingAreas
           : 'No parking areas found for "$trimmedQuery".';
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
@@ -97,7 +103,7 @@ class SearchSuggestionsPanel extends StatelessWidget {
           children: [
             const Icon(
               Icons.local_parking_outlined,
-              color: Color(0xFF6B7280),
+              color: AppColors.textSecondary,
               size: 20,
             ),
             const SizedBox(width: 10),
@@ -127,7 +133,7 @@ class SearchSuggestionsPanel extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF6B7280),
+              color: AppColors.textSecondary,
             ),
           ),
         ),
@@ -136,8 +142,11 @@ class SearchSuggestionsPanel extends StatelessWidget {
             shrinkWrap: true,
             padding: const EdgeInsets.only(bottom: 6),
             itemCount: results.length,
-            separatorBuilder: (_, _) =>
-                const Divider(height: 1, indent: 56, color: Color(0xFFF3F4F6)),
+            separatorBuilder: (_, _) => const Divider(
+              height: 1,
+              indent: 56,
+              color: AppColors.surfaceSubtle,
+            ),
             itemBuilder: (context, index) {
               final entry = results[index];
               final area = entry.area;
@@ -156,14 +165,14 @@ class SearchSuggestionsPanel extends StatelessWidget {
                         width: 32,
                         height: 32,
                         decoration: const BoxDecoration(
-                          color: Color(0xFFEEF2FF),
+                          color: AppColors.primarySoft,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
                         child: const Text(
                           'P',
                           style: TextStyle(
-                            color: Color(0xFF3F46F9),
+                            color: AppColors.primary,
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
                           ),
@@ -181,7 +190,7 @@ class SearchSuggestionsPanel extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF111827),
+                                color: AppColors.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -191,7 +200,7 @@ class SearchSuggestionsPanel extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF6B7280),
+                                color: AppColors.textSecondary,
                               ),
                             ),
                           ],
@@ -204,7 +213,7 @@ class SearchSuggestionsPanel extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEEF2FF),
+                          color: AppColors.primarySoft,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -212,7 +221,7 @@ class SearchSuggestionsPanel extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF3F46F9),
+                            color: AppColors.primary,
                           ),
                         ),
                       ),

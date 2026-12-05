@@ -3,11 +3,17 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/constants/firestore_constants.dart';
+import '../../../../core/constants/map_constants.dart';
 import '../../../../core/utils/location_service.dart';
 import '../../../../data/datasources/firebase/firebase_area_repository.dart';
 import '../../../../data/models/area_model.dart';
@@ -32,16 +38,12 @@ class HomeScreen extends StatefulWidget {
     this.currentTime,
   });
 
-  static const String defaultOsmTileUrl =
-      'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  static const String defaultOsmTileUrl = MapConstants.osmTileUrl;
 
   /// Default map center around King Salman International University, El Tur,
   /// South Sinai, Egypt.
-  static const LatLng defaultEgyptCenter = LatLng(
-    28.233286379300957,
-    33.6485171699461,
-  );
-  static const double defaultZoom = 14.5;
+  static const LatLng defaultEgyptCenter = MapConstants.defaultEgyptCenter;
+  static const double defaultZoom = MapConstants.defaultZoom;
 
   final AreaRepository? areaRepository;
   final LocationService? locationService;
@@ -56,7 +58,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const Color _primary = Color(0xFF3F46F9);
   static const Duration _viewportDebounceDuration = Duration(milliseconds: 450);
   static const int _maxNearbySuggestions = 3;
   static const Distance _distanceCalculator = Distance(roundResult: false);
@@ -68,6 +69,9 @@ class _HomeScreenState extends State<HomeScreen> {
   late final TextEditingController _searchController;
   late final FocusNode _searchFocusNode;
 
+  final StreamController<void> _tileResetController =
+      StreamController<void>.broadcast();
+
   Timer? _viewportDebounce;
   int _loadSequence = 0;
   GeoViewportBounds? _lastLoadedBounds;
@@ -77,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isLoadingAreas = false;
   bool _hasLoadedOnce = false;
   String? _areasError;
-  bool _hasTileLoadError = false;
+  String? _tileErrorMessage;
 
   bool _isSearchOpen = false;
   String _searchQuery = '';
@@ -123,10 +127,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       final doc = await FirebaseFirestore.instance
-          .collection('users')
+          .collection(FirestoreConstants.usersCollection)
           .doc(uid)
           .get();
-      final raw = doc.data()?['displayName'];
+      final raw = doc.data()?[FirestoreConstants.fieldDisplayName];
       if (mounted && raw is String && _hasUsableName(raw)) {
         setState(() => _greetingDisplayName = raw);
       }
@@ -151,6 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _viewportDebounce?.cancel();
+    _tileResetController.close();
     _searchFocusNode
       ..removeListener(_handleSearchFocusChange)
       ..dispose();
@@ -244,7 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _lastLoadedBounds = null;
       _inFlightBounds = null;
       setState(() {
-        _areasError = 'Could not load parking areas right now.';
+        _areasError = AppStrings.loadParkingAreasFailed;
         _hasLoadedOnce = true;
         _isLoadingAreas = false;
       });
@@ -269,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (_) {
       result = const LocationLookupResult(
         status: LocationLookupStatus.error,
-        message: 'Could not determine your current location right now.',
+        message: AppStrings.determineLocationFailed,
       );
     } finally {
       if (mounted) {
@@ -282,7 +287,7 @@ class _HomeScreenState extends State<HomeScreen> {
         result.position != null) {
       final position = result.position!;
       setState(() => _currentLocation = position);
-      _mapController.move(position, 15.0);
+      _mapController.move(position, MapConstants.focusedZoom);
       await _loadAreasForCurrentViewport();
       return;
     }
@@ -295,7 +300,10 @@ class _HomeScreenState extends State<HomeScreen> {
     _showMessage(
       result.message ?? 'Location is unavailable. You can continue exploring the map manually.',
       action: canRetry
-          ? SnackBarAction(label: 'Retry', onPressed: _onMyLocationPressed)
+          ? SnackBarAction(
+              label: AppStrings.retry,
+              onPressed: _onMyLocationPressed,
+            )
           : null,
     );
   }
@@ -350,7 +358,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _selectedAreaKey = _areaKey(area);
     });
 
-    final targetZoom = _safeMapZoom() < 15.0 ? 15.0 : _safeMapZoom();
+    final targetZoom = _safeMapZoom() < MapConstants.focusedZoom
+        ? MapConstants.focusedZoom
+        : _safeMapZoom();
     _mapController.move(LatLng(area.latitude, area.longitude), targetZoom);
     unawaited(_loadAreasForCurrentViewport());
   }
@@ -443,16 +453,21 @@ class _HomeScreenState extends State<HomeScreen> {
     _viewportDebounce?.cancel();
     _searchFocusNode.unfocus();
     _searchController.clear();
+    final hadTileError = _tileErrorMessage != null;
 
     setState(() {
       _activeTab = DriverHomeTab.explore;
       _selectedAreaKey = null;
       _searchQuery = '';
       _isSearchOpen = false;
-      _hasTileLoadError = false;
+      _tileErrorMessage = null;
       _areasError = null;
       _lastLoadedBounds = null;
     });
+
+    if (hadTileError && !_tileResetController.isClosed) {
+      _tileResetController.add(null);
+    }
 
     try {
       _mapController.move(
@@ -464,6 +479,73 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     await _loadAreasForCurrentViewport(force: true);
+  }
+
+  void _onTileLoadError(TileImage tile, Object error, StackTrace? stackTrace) {
+    if (kDebugMode) {
+      debugPrint(
+        'OSM tile error at z=${tile.coordinates.z}, '
+        'x=${tile.coordinates.x}, y=${tile.coordinates.y}: $error',
+      );
+      if (stackTrace != null) {
+        debugPrint(stackTrace.toString());
+      }
+    }
+
+    final message = _classifyTileError(error);
+    if (mounted && _tileErrorMessage != message) {
+      setState(() => _tileErrorMessage = message);
+    }
+  }
+
+  String _classifyTileError(Object error) {
+    if (error is NetworkImageLoadException) {
+      final code = error.statusCode;
+      if (code == 403) {
+        return 'Map tile access was blocked by OpenStreetMap (403).';
+      }
+      if (code == 429) {
+        return 'Map tile rate limit reached (429). Please wait and retry.';
+      }
+      if (code >= 500 && code < 600) {
+        return 'Map tile server is unavailable ($code). Please retry.';
+      }
+      return 'Failed to load map tiles (HTTP $code).';
+    }
+
+    if (error is TimeoutException) {
+      return 'Map tile request timed out. Check your connection and retry.';
+    }
+
+    final typeName = error.runtimeType.toString();
+    final lower = error.toString().toLowerCase();
+
+    if (error is FormatException ||
+        typeName.contains('Codec') ||
+        lower.contains('image codec') ||
+        lower.contains('invalid image') ||
+        lower.contains('decode')) {
+      return 'Received invalid map tile image data.';
+    }
+
+    if (typeName.contains('SocketException') ||
+        typeName.contains('ClientException') ||
+        typeName.contains('HandshakeException') ||
+        typeName.contains('HttpException') ||
+        lower.contains('socketexception') ||
+        lower.contains('failed host lookup') ||
+        lower.contains('network is unreachable')) {
+      return 'Network error while loading map tiles. Check your connection and retry.';
+    }
+
+    return 'Map tiles could not load right now.';
+  }
+
+  void _retryTileLoad() {
+    setState(() => _tileErrorMessage = null);
+    if (!_tileResetController.isClosed) {
+      _tileResetController.add(null);
+    }
   }
 
   String _areaKey(AreaModel area) =>
@@ -510,8 +592,8 @@ class _HomeScreenState extends State<HomeScreen> {
               options: MapOptions(
                 initialCenter: HomeScreen.defaultEgyptCenter,
                 initialZoom: HomeScreen.defaultZoom,
-                minZoom: 5.0,
-                maxZoom: 18.0,
+                minZoom: MapConstants.minZoom,
+                maxZoom: MapConstants.maxZoom,
                 onMapReady: _onMapReady,
                 onMapEvent: _onMapEvent,
                 onTap: (_, _) {
@@ -526,13 +608,11 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 TileLayer(
                   urlTemplate: widget.tileUrlTemplate,
-                  userAgentPackageName: 'com.aidi.smart_parking',
+                  userAgentPackageName: MapConstants.tileUserAgentPackageName,
                   tileProvider: widget.tileProvider,
-                  errorTileCallback: (_, _, _) {
-                    if (mounted && !_hasTileLoadError) {
-                      setState(() => _hasTileLoadError = true);
-                    }
-                  },
+                  evictErrorTileStrategy: EvictErrorTileStrategy.notVisible,
+                  reset: _tileResetController.stream,
+                  errorTileCallback: _onTileLoadError,
                 ),
                 MarkerLayer(markers: _buildParkingMarkers()),
                 if (_currentLocation != null)
@@ -636,8 +716,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           Positioned(
-            left: 16,
-            right: 16,
+            left: AppDimensions.spacingMd,
+            right: AppDimensions.spacingMd,
             bottom: bottomControlsOffset,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -648,7 +728,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: FloatingActionButton(
                     key: const Key('my_location_button'),
                     backgroundColor: Colors.white,
-                    foregroundColor: _primary,
+                    foregroundColor: AppColors.primary,
                     onPressed: _isLocating ? null : _onMyLocationPressed,
                     tooltip: 'My Location',
                     child: _isLocating
@@ -657,7 +737,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             height: 22,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.5,
-                              color: _primary,
+                              color: AppColors.primary,
                             ),
                           )
                         : const Icon(Icons.my_location),
@@ -714,7 +794,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return const Center(
         child: _StatusPill(
           icon: Icons.sync,
-          message: 'Loading parking areas...',
+          message: AppStrings.loadingParkingAreas,
         ),
       );
     }
@@ -725,7 +805,7 @@ class _HomeScreenState extends State<HomeScreen> {
           icon: Icons.error_outline,
           iconColor: Colors.red,
           message: _areasError!,
-          actionLabel: 'Retry',
+          actionLabel: AppStrings.retry,
           onAction: () => _loadAreasForCurrentViewport(force: true),
         ),
       );
@@ -735,19 +815,20 @@ class _HomeScreenState extends State<HomeScreen> {
       return const Center(
         child: _StatusPill(
           icon: Icons.local_parking_outlined,
-          message: 'No active parking areas in this area yet.',
+          message: AppStrings.noActiveParkingAreas,
         ),
       );
     }
 
-    if (_hasTileLoadError) {
+    if (_tileErrorMessage != null) {
       return Center(
         child: _StatusPill(
-          icon: Icons.wifi_off_outlined,
+          icon: Icons.warning_amber_rounded,
           iconColor: Colors.orange,
-          message: 'Map tiles could not load. Check your connection.',
-          actionLabel: 'Dismiss',
-          onAction: () => setState(() => _hasTileLoadError = false),
+          message: _tileErrorMessage!,
+          actionLabel: AppStrings.retry,
+          onAction: _retryTileLoad,
+          onDismiss: () => setState(() => _tileErrorMessage = null),
         ),
       );
     }
@@ -760,9 +841,10 @@ class _StatusPill extends StatelessWidget {
   const _StatusPill({
     required this.icon,
     required this.message,
-    this.iconColor = const Color(0xFF3F46F9),
+    this.iconColor = AppColors.primary,
     this.actionLabel,
     this.onAction,
+    this.onDismiss,
   });
 
   final IconData icon;
@@ -770,6 +852,7 @@ class _StatusPill extends StatelessWidget {
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final VoidCallback? onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -802,9 +885,21 @@ class _StatusPill extends StatelessWidget {
                   actionLabel!,
                   style: const TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF3F46F9),
+                    color: AppColors.primary,
                     fontWeight: FontWeight.bold,
                   ),
+                ),
+              ),
+            ],
+            if (onDismiss != null) ...[
+              const SizedBox(width: 6),
+              GestureDetector(
+                key: const Key('tile_error_dismiss_button'),
+                onTap: onDismiss,
+                child: const Icon(
+                  Icons.close,
+                  size: 16,
+                  color: AppColors.textSecondary,
                 ),
               ),
             ],

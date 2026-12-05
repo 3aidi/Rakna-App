@@ -1,6 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../core/router/driver_router.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_primary_button.dart';
 import '../widgets/auth_text_field.dart';
@@ -22,8 +26,6 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  static const _primary = Color(0xFF3F46F9);
-
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   bool _isLoading = false;
@@ -71,7 +73,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (callback != null) {
       callback();
     } else {
-      Navigator.of(context).pushReplacementNamed('/login');
+      Navigator.of(context).pushReplacementNamed(DriverRouter.loginRoute);
     }
   }
 
@@ -93,7 +95,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.pageHorizontalPadding,
+            ),
             child: _sent ? _buildSuccess() : _buildForm(),
           ),
         ),
@@ -107,7 +111,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 16),
+          const SizedBox(height: AppDimensions.spacingMd),
           const Text(
             'Forgot Password',
             style: TextStyle(
@@ -119,7 +123,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const SizedBox(height: 8),
           const Text(
             'Enter your email and we will send you a link to reset your password.',
-            style: TextStyle(fontSize: 15, color: Color(0xFF6B7280)),
+            style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 32),
           AuthTextField(
@@ -131,40 +135,40 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             icon: Icons.email_outlined,
             validator: (value) {
               final v = value?.trim() ?? '';
-              if (v.isEmpty) return 'Please enter your email';
+              if (v.isEmpty) return AppStrings.emailRequired;
               if (!v.contains('@') || !v.contains('.')) {
-                return 'Please enter a valid email';
+                return AppStrings.emailInvalid;
               }
               return null;
             },
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppDimensions.spacingLg),
           AuthPrimaryButton(
             label: 'Send Reset Link',
             isLoading: _isLoading,
             onPressed: _submit,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppDimensions.spacingLg),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Text(
                 'Remember your password? ',
-                style: TextStyle(color: Color(0xFF6B7280)),
+                style: TextStyle(color: AppColors.textSecondary),
               ),
               GestureDetector(
                 onTap: _isLoading ? null : _backToLogin,
                 child: const Text(
-                  'Sign In',
+                  AppStrings.signIn,
                   style: TextStyle(
-                    color: _primary,
+                    color: AppColors.primary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppDimensions.spacingLg),
         ],
       ),
     );
@@ -179,16 +183,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           width: 72,
           height: 72,
           decoration: const BoxDecoration(
-            color: Color(0xFFEEF2FF),
+            color: AppColors.primarySoft,
             shape: BoxShape.circle,
           ),
           child: const Icon(
             Icons.mark_email_read_outlined,
-            color: _primary,
+            color: AppColors.primary,
             size: 36,
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppDimensions.spacingLg),
         const Text(
           'Check your email',
           textAlign: TextAlign.center,
@@ -202,11 +206,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         Text(
           'We sent a password reset link to ${_emailController.text.trim()}.',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, color: Color(0xFF6B7280)),
+          style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 32),
         AuthPrimaryButton(label: 'Back to Sign In', onPressed: _backToLogin),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppDimensions.spacingLg),
       ],
     );
   }

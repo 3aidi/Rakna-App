@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
+
 /// Shared styled form field used across the authentication screens.
 class AuthTextField extends StatelessWidget {
   const AuthTextField({
@@ -14,8 +17,6 @@ class AuthTextField extends StatelessWidget {
     this.onFieldSubmitted,
     this.validator,
   });
-
-  static const Color _primary = Color(0xFF3F46F9);
 
   final TextEditingController controller;
   final String hint;
@@ -40,8 +41,8 @@ class AuthTextField extends StatelessWidget {
       validator: validator,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 15),
-        prefixIcon: Icon(icon, color: const Color(0xFF6B7280), size: 20),
+        hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 15),
+        prefixIcon: Icon(icon, color: AppColors.textSecondary, size: 20),
         suffixIcon: toggle == null
             ? null
             : IconButton(
@@ -49,26 +50,26 @@ class AuthTextField extends StatelessWidget {
                   obscureText
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
-                  color: const Color(0xFF6B7280),
+                  color: AppColors.textSecondary,
                 ),
                 onPressed: toggle,
               ),
         filled: true,
-        fillColor: const Color(0xFFF3F4F6),
+        fillColor: AppColors.surfaceSubtle,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
+          horizontal: AppDimensions.spacingMd,
+          vertical: AppDimensions.spacingMd,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: _primary, width: 1.5),
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
           borderSide: const BorderSide(color: Colors.red, width: 1),
         ),
       ),

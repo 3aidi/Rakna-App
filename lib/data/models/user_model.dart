@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../core/constants/firestore_constants.dart';
 import 'model_parsing.dart';
 
 /// User profile document stored in the `users/{uid}` Firestore collection.
@@ -23,10 +24,19 @@ class UserModel {
   factory UserModel.fromMap(Map<String, dynamic> map) {
     return UserModel(
       uid: ModelParsing.requireString(map, 'uid'),
-      displayName: ModelParsing.requireString(map, 'displayName'),
+      displayName: ModelParsing.requireString(
+        map,
+        FirestoreConstants.fieldDisplayName,
+      ),
       email: ModelParsing.requireString(map, 'email'),
-      createdAt: ModelParsing.requireTimestamp(map, 'createdAt'),
-      updatedAt: ModelParsing.requireTimestamp(map, 'updatedAt'),
+      createdAt: ModelParsing.requireTimestamp(
+        map,
+        FirestoreConstants.fieldCreatedAt,
+      ),
+      updatedAt: ModelParsing.requireTimestamp(
+        map,
+        FirestoreConstants.fieldUpdatedAt,
+      ),
     );
   }
 
@@ -40,10 +50,10 @@ class UserModel {
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
       'uid': uid,
-      'displayName': displayName,
+      FirestoreConstants.fieldDisplayName: displayName,
       'email': email,
-      'createdAt': Timestamp.fromDate(createdAt),
-      'updatedAt': Timestamp.fromDate(updatedAt),
+      FirestoreConstants.fieldCreatedAt: Timestamp.fromDate(createdAt),
+      FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(updatedAt),
     };
   }
 

@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_strings.dart';
+
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key, this.onGetStarted, this.onSignIn});
 
@@ -10,8 +14,6 @@ class OnboardingScreen extends StatelessWidget {
   /// Called when "Sign In" is tapped.
   /// In the real app: navigate to the Login screen.
   final VoidCallback? onSignIn;
-
-  static const _primary = Color(0xFF3F46F9);
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +63,9 @@ class OnboardingScreen extends StatelessWidget {
                       minHeight: constraints.maxHeight,
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppDimensions.pageHorizontalPadding,
+                      ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,15 +94,17 @@ class OnboardingScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 36),
                           SizedBox(
-                            height: 51,
+                            height: AppDimensions.primaryButtonHeight,
                             child: ElevatedButton(
                               onPressed: onGetStarted,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: _primary,
+                                backgroundColor: AppColors.primary,
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(
+                                    AppDimensions.radiusMd,
+                                  ),
                                 ),
                               ),
                               child: const Text(
@@ -117,7 +123,7 @@ class OnboardingScreen extends StatelessWidget {
                               const Text(
                                 'Already have an account? ',
                                 style: TextStyle(
-                                  color: Color(0xFF9CA3AF),
+                                  color: AppColors.textHint,
                                   fontSize: 14,
                                 ),
                               ),
@@ -130,7 +136,7 @@ class OnboardingScreen extends StatelessWidget {
                                       MaterialTapTargetSize.shrinkWrap,
                                 ),
                                 child: const Text(
-                                  'Sign In',
+                                  AppStrings.signIn,
                                   style: TextStyle(
                                     color: Color.fromARGB(255, 13, 19, 190),
                                     fontSize: 14,
@@ -140,7 +146,7 @@ class OnboardingScreen extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppDimensions.spacingMd),
                         ],
                       ),
                     ),
