@@ -14,6 +14,7 @@ import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/area_repository.dart';
 import '../widgets/greeting_header.dart';
 import '../widgets/home_bottom_navigation.dart';
+import '../widgets/parking_details_card.dart';
 import '../widgets/parking_marker.dart';
 import '../widgets/parking_search_bar.dart';
 import '../widgets/search_suggestions_panel.dart';
@@ -468,8 +469,36 @@ class _HomeScreenState extends State<HomeScreen> {
   String _areaKey(AreaModel area) =>
       area.id ?? '${area.latitude},${area.longitude},${area.name}';
 
+  AreaModel? _selectedArea() {
+    final key = _selectedAreaKey;
+    if (key == null) return null;
+    for (final area in _areas) {
+      if (_areaKey(area) == key) return area;
+    }
+    return null;
+  }
+
+  String? _distanceAwayLabel(AreaModel area) {
+    final reference = _searchReferencePoint();
+    final meters = _distanceCalculator.as(
+      LengthUnit.Meter,
+      reference,
+      LatLng(area.latitude, area.longitude),
+    );
+    if (!meters.isFinite) return null;
+    return '${_formatDistance(meters)} away';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final selectedArea = _selectedArea();
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomControlsOffset =
+        HomeBottomNavigation.barHeight +
+        HomeBottomNavigation.exploreOverhang +
+        bottomInset +
+        8;
+
     return Scaffold(
       extendBody: true,
       body: Stack(
@@ -519,18 +548,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
-                Padding(
-                  padding: const EdgeInsets.only(
-                    bottom: HomeBottomNavigation.barHeight,
-                  ),
-                  child: SafeArea(
-                    top: false,
-                    child: SimpleAttributionLayer.singleLink(
-                      alignment: Alignment.bottomLeft,
-                      text: '© OpenStreetMap contributors',
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
@@ -538,96 +555,129 @@ class _HomeScreenState extends State<HomeScreen> {
             top: 0,
             left: 0,
             right: 0,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0.0, 0.72, 1.0],
-                  colors: [
-                    Colors.white.withValues(alpha: 0.96),
-                    Colors.white.withValues(alpha: 0.88),
-                    Colors.white.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      GreetingHeader(
-                        displayName: _greetingDisplayName,
-                        currentTime: widget.currentTime,
-                      ),
-                      const SizedBox(height: 12),
-                      TapRegion(
-                        onTapOutside: (_) {
-                          if (_isSearchOpen || _searchFocusNode.hasFocus) {
-                            _closeSearch();
-                          }
-                        },
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            ParkingSearchBar(
-                              controller: _searchController,
-                              focusNode: _searchFocusNode,
-                              hasText: _searchQuery.isNotEmpty,
-                              onTap: _openSearch,
-                              onChanged: _onSearchChanged,
-                              onClear: _clearSearch,
-                            ),
-                            if (_isSearchOpen) ...[
-                              const SizedBox(height: 8),
-                              SearchSuggestionsPanel(
-                                isLoading: _isLoadingAreas && _areas.isEmpty,
-                                errorMessage: _areas.isEmpty
-                                    ? _areasError
-                                    : null,
-                                onRetryLoad: () =>
-                                    _loadAreasForCurrentViewport(force: true),
-                                query: _searchQuery,
-                                results: _buildSearchResults(),
-                                areaKeyOf: _areaKey,
-                                onSelect: _selectSearchResult,
-                              ),
-                            ],
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0.0, 0.72, 1.0],
+                          colors: [
+                            Colors.white.withValues(alpha: 0.96),
+                            Colors.white.withValues(alpha: 0.88),
+                            Colors.white.withValues(alpha: 0.0),
                           ],
                         ),
                       ),
-                      if (!_isSearchOpen) ...[
-                        const SizedBox(height: 10),
-                        _buildStatusBanner(),
-                      ],
-                    ],
+                    ),
                   ),
                 ),
-              ),
+                SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        GreetingHeader(
+                          displayName: _greetingDisplayName,
+                          currentTime: widget.currentTime,
+                        ),
+                        const SizedBox(height: 12),
+                        TapRegion(
+                          onTapOutside: (_) {
+                            if (_isSearchOpen || _searchFocusNode.hasFocus) {
+                              _closeSearch();
+                            }
+                          },
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ParkingSearchBar(
+                                controller: _searchController,
+                                focusNode: _searchFocusNode,
+                                hasText: _searchQuery.isNotEmpty,
+                                onTap: _openSearch,
+                                onChanged: _onSearchChanged,
+                                onClear: _clearSearch,
+                              ),
+                              if (_isSearchOpen) ...[
+                                const SizedBox(height: 8),
+                                SearchSuggestionsPanel(
+                                  isLoading: _isLoadingAreas && _areas.isEmpty,
+                                  errorMessage: _areas.isEmpty
+                                      ? _areasError
+                                      : null,
+                                  onRetryLoad: () =>
+                                      _loadAreasForCurrentViewport(force: true),
+                                  query: _searchQuery,
+                                  results: _buildSearchResults(),
+                                  areaKeyOf: _areaKey,
+                                  onSelect: _selectSearchResult,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (!_isSearchOpen) ...[
+                          const SizedBox(height: 10),
+                          _buildStatusBanner(),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: bottomControlsOffset,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FloatingActionButton(
+                    key: const Key('my_location_button'),
+                    backgroundColor: Colors.white,
+                    foregroundColor: _primary,
+                    onPressed: _isLocating ? null : _onMyLocationPressed,
+                    tooltip: 'My Location',
+                    child: _isLocating
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: _primary,
+                            ),
+                          )
+                        : const Icon(Icons.my_location),
+                  ),
+                ),
+                if (selectedArea != null) ...[
+                  const SizedBox(height: 12),
+                  Center(
+                    child: ParkingDetailsCard(
+                      area: selectedArea,
+                      distanceLabel: _distanceAwayLabel(selectedArea),
+                      onReservePressed: () =>
+                          _showMessage('Booking is not available yet.'),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        key: const Key('my_location_button'),
-        backgroundColor: Colors.white,
-        foregroundColor: _primary,
-        onPressed: _isLocating ? null : _onMyLocationPressed,
-        tooltip: 'My Location',
-        child: _isLocating
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: _primary,
-                ),
-              )
-            : const Icon(Icons.my_location),
       ),
       bottomNavigationBar: HomeBottomNavigation(
         activeTab: _activeTab,

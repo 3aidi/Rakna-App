@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_parking/core/utils/location_service.dart';
@@ -10,6 +11,7 @@ import 'package:smart_parking/data/repositories/area_repository.dart';
 import 'package:smart_parking/features/driver/home/screens/home_screen.dart';
 import 'package:smart_parking/features/driver/home/widgets/greeting_header.dart';
 import 'package:smart_parking/features/driver/home/widgets/home_bottom_navigation.dart';
+import 'package:smart_parking/features/driver/home/widgets/parking_details_card.dart';
 
 class _InMemoryTileProvider extends TileProvider {
   @override
@@ -65,6 +67,8 @@ AreaModel _sampleArea({
   String address = 'El Tur, South Sinai, Egypt',
   required double latitude,
   required double longitude,
+  int totalSpaces = 30,
+  int hourlyRateMinorUnits = 1000,
   ParkingAreaStatus status = ParkingAreaStatus.active,
 }) {
   final now = DateTime.utc(2026, 12, 4, 4, 0);
@@ -75,8 +79,8 @@ AreaModel _sampleArea({
     latitude: latitude,
     longitude: longitude,
     geohash: 'ssx8m12',
-    totalSpaces: 30,
-    hourlyRateMinorUnits: 1000,
+    totalSpaces: totalSpaces,
+    hourlyRateMinorUnits: hourlyRateMinorUnits,
     status: status,
     ownerAdminId: 'admin-1',
     createdAt: now,
@@ -885,6 +889,200 @@ void main() {
 
       expect(find.byKey(const Key('parking_marker_closest')), findsOneWidget);
       expect(locationService.callCount, 0);
+    },
+  );
+
+  testWidgets(
+    'tapping markers displays, switches, and dismisses ParkingDetailsCard above nav bar without resetting camera',
+    (tester) async {
+      final areas = [
+        _sampleArea(
+          id: 'corniche',
+          name: 'El Tur Corniche Parking',
+          address: 'Corniche Road, El Tur',
+          latitude: 28.2335,
+          longitude: 33.6487,
+          totalSpaces: 40,
+          hourlyRateMinorUnits: 1000,
+        ),
+        _sampleArea(
+          id: 'university',
+          name: 'University Gate Lot',
+          address: 'Al-Gebeil Street, El Tur',
+          latitude: 28.2360,
+          longitude: 33.6520,
+          totalSpaces: 65,
+          hourlyRateMinorUnits: 1250,
+        ),
+      ];
+      final areaRepo = _FakeAreaRepository(areas: areas);
+      final locationService = _FakeLocationService(
+        const LocationLookupResult(
+          status: LocationLookupStatus.permissionDenied,
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            areaRepository: areaRepo,
+            locationService: locationService,
+            tileProvider: _InMemoryTileProvider(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('parking_details_card')), findsNothing);
+
+      final mapWidget = tester.widget<FlutterMap>(find.byType(FlutterMap));
+      final cameraBefore = mapWidget.mapController!.camera.center;
+
+      // Tap first marker -> shows card with 10 EGP and real spaces count.
+      await tester.tap(find.byKey(const Key('parking_marker_corniche')));
+      await tester.pumpAndSettle();
+
+      final cardFinder = find.byKey(const Key('parking_details_card'));
+      expect(cardFinder, findsOneWidget);
+      expect(find.byType(ParkingDetailsCard), findsOneWidget);
+      expect(find.text('El Tur Corniche Parking'), findsOneWidget);
+      expect(find.text('10 EGP / h'), findsOneWidget);
+      expect(find.text('40 spaces'), findsOneWidget);
+      expect(
+        find.textContaining('away · Corniche Road, El Tur'),
+        findsOneWidget,
+      );
+      expect(mapWidget.mapController!.camera.center, cameraBefore);
+
+      // Card sits cleanly above Bottom Navigation, and My Location sits above card.
+      final cardRect = tester.getRect(cardFinder);
+      final navRect = tester.getRect(
+        find.byKey(const Key('home_bottom_navigation')),
+      );
+      final fabRect = tester.getRect(
+        find.byKey(const Key('my_location_button')),
+      );
+      expect(cardRect.bottom, lessThanOrEqualTo(navRect.top));
+      expect(fabRect.bottom, lessThanOrEqualTo(cardRect.top));
+
+      // Tap Reserve a spot -> shows placeholder SnackBar without navigating away.
+      await tester.tap(find.byKey(const Key('parking_details_reserve_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Booking is not available yet.'), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
+
+      ScaffoldMessenger.of(tester.element(find.byType(HomeScreen)))
+          .hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+
+      // Tap second marker -> switches card to 12.50 EGP and 65 spaces.
+      await tester.tap(find.byKey(const Key('parking_marker_university')));
+      await tester.pumpAndSettle();
+      expect(find.text('University Gate Lot'), findsOneWidget);
+      expect(find.text('12.50 EGP / h'), findsOneWidget);
+      expect(find.text('65 spaces'), findsOneWidget);
+      expect(
+        find.textContaining('away · Al-Gebeil Street, El Tur'),
+        findsOneWidget,
+      );
+
+      // Tap already-selected marker -> deselects and dismisses card.
+      await tester.tap(find.byKey(const Key('parking_marker_university')));
+      await tester.pumpAndSettle();
+      expect(cardFinder, findsNothing);
+
+      // Re-select marker, then tap empty map area -> dismisses card.
+      await tester.tap(find.byKey(const Key('parking_marker_corniche')));
+      await tester.pumpAndSettle();
+      expect(cardFinder, findsOneWidget);
+
+      await tester.tapAt(const Offset(150, 230));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(cardFinder, findsNothing);
+      expect(locationService.callCount, 0);
+    },
+  );
+
+  testWidgets(
+    'ParkingDetailsCard distance uses granted user location when available and handles long text on phone and tablet',
+    (tester) async {
+      final userLocation = const LatLng(28.2333, 33.6485);
+      final longArea = _sampleArea(
+        id: 'long_lot',
+        name: 'King Salman International University Extended Multi-Story Parking Complex',
+        address: 'Al-Gebeil Coastal Boulevard, District 4, El Tur City, South Sinai Governorate, Egypt',
+        latitude: 28.2340,
+        longitude: 33.6600,
+        totalSpaces: 120,
+        hourlyRateMinorUnits: 1500,
+      );
+
+      Future<void> verifyForSize(Size size) async {
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.reset);
+
+        final locationService = _FakeLocationService(
+          LocationLookupResult(
+            status: LocationLookupStatus.success,
+            position: userLocation,
+          ),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: HomeScreen(
+              key: ValueKey(size),
+              areaRepository: _FakeAreaRepository(areas: [longArea]),
+              locationService: locationService,
+              tileProvider: _InMemoryTileProvider(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Grant user location, then pan away so camera center differs from userLocation.
+        await tester.tap(find.byKey(const Key('my_location_button')));
+        await tester.pumpAndSettle(const Duration(milliseconds: 600));
+        await tester.drag(find.byType(FlutterMap), const Offset(-140, 0));
+        await tester.pumpAndSettle(const Duration(milliseconds: 600));
+
+        await tester.tap(find.byKey(const Key('parking_marker_long_lot')));
+        await tester.pumpAndSettle();
+
+        final expectedMeters = const Distance(roundResult: false).as(
+          LengthUnit.Meter,
+          userLocation,
+          LatLng(longArea.latitude, longArea.longitude),
+        );
+        final expectedLabel =
+            '${NumberFormat('0.0', 'en_US').format(expectedMeters / 1000)} km away';
+
+        expect(find.byKey(const Key('parking_details_card')), findsOneWidget);
+        expect(find.textContaining(expectedLabel), findsOneWidget);
+        expect(find.text('15 EGP / h'), findsOneWidget);
+        expect(
+          tester.getBottomRight(find.byKey(const Key('my_location_button'))).dy,
+          lessThanOrEqualTo(
+            tester.getTopLeft(find.byKey(const Key('parking_details_card'))).dy,
+          ),
+        );
+        expect(
+          tester
+              .getBottomRight(find.byKey(const Key('parking_details_card')))
+              .dy,
+          lessThanOrEqualTo(
+            tester
+                .getTopLeft(find.byKey(const Key('home_bottom_navigation')))
+                .dy,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+      }
+
+      await verifyForSize(const Size(320, 640));
+      await verifyForSize(const Size(800, 1280));
     },
   );
 }
