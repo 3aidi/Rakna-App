@@ -1,6 +1,10 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +12,12 @@ import '../../../../core/utils/location_service.dart';
 import '../../../../data/datasources/firebase/firebase_area_repository.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/area_repository.dart';
+import '../widgets/greeting_header.dart';
+import '../widgets/home_bottom_navigation.dart';
+import '../widgets/parking_details_card.dart';
+import '../widgets/parking_marker.dart';
+import '../widgets/parking_search_bar.dart';
+import '../widgets/search_suggestions_panel.dart';
 
 /// Map-first Driver Home screen backed by OpenStreetMap and Firestore.
 class HomeScreen extends StatefulWidget {
@@ -17,6 +27,9 @@ class HomeScreen extends StatefulWidget {
     this.locationService,
     this.tileProvider,
     this.tileUrlTemplate = defaultOsmTileUrl,
+    this.authDisplayName,
+    this.loadFirestoreDisplayName,
+    this.currentTime,
   });
 
   static const String defaultOsmTileUrl =
@@ -34,6 +47,9 @@ class HomeScreen extends StatefulWidget {
   final LocationService? locationService;
   final TileProvider? tileProvider;
   final String tileUrlTemplate;
+  final String? authDisplayName;
+  final Future<String?> Function()? loadFirestoreDisplayName;
+  final DateTime? currentTime;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -42,10 +58,15 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   static const Color _primary = Color(0xFF3F46F9);
   static const Duration _viewportDebounceDuration = Duration(milliseconds: 450);
+  static const int _maxNearbySuggestions = 3;
+  static const Distance _distanceCalculator = Distance(roundResult: false);
+  static final NumberFormat _kmFormat = NumberFormat('0.0', 'en_US');
 
   late final MapController _mapController;
   late final AreaRepository _areaRepository;
   late final LocationService _locationService;
+  late final TextEditingController _searchController;
+  late final FocusNode _searchFocusNode;
 
   Timer? _viewportDebounce;
   int _loadSequence = 0;
@@ -58,9 +79,14 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _areasError;
   bool _hasTileLoadError = false;
 
+  bool _isSearchOpen = false;
+  String _searchQuery = '';
+
   String? _selectedAreaKey;
   LatLng? _currentLocation;
   bool _isLocating = false;
+  DriverHomeTab _activeTab = DriverHomeTab.explore;
+  String? _greetingDisplayName;
 
   @override
   void initState() {
@@ -68,11 +94,67 @@ class _HomeScreenState extends State<HomeScreen> {
     _mapController = MapController();
     _areaRepository = widget.areaRepository ?? FirebaseAreaRepository();
     _locationService = widget.locationService ?? const LocationService();
+    _searchController = TextEditingController();
+    _searchFocusNode = FocusNode()..addListener(_handleSearchFocusChange);
+    _resolveGreetingDisplayName();
+  }
+
+  Future<void> _resolveGreetingDisplayName() async {
+    final authName = _readAuthDisplayName();
+    if (_hasUsableName(authName)) {
+      _greetingDisplayName = authName;
+      return;
+    }
+
+    final firestoreLoader = widget.loadFirestoreDisplayName;
+    if (firestoreLoader != null) {
+      try {
+        final loaded = await firestoreLoader();
+        if (mounted && _hasUsableName(loaded)) {
+          setState(() => _greetingDisplayName = loaded);
+        }
+      } catch (_) {}
+      return;
+    }
+
+    if (Firebase.apps.isEmpty) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get();
+      final raw = doc.data()?['displayName'];
+      if (mounted && raw is String && _hasUsableName(raw)) {
+        setState(() => _greetingDisplayName = raw);
+      }
+    } catch (_) {
+      // Keep GreetingHeader fallback when user profile cannot be loaded.
+    }
+  }
+
+  String? _readAuthDisplayName() {
+    if (widget.authDisplayName != null) {
+      return widget.authDisplayName;
+    }
+    if (Firebase.apps.isEmpty) return null;
+    return FirebaseAuth.instance.currentUser?.displayName;
+  }
+
+  bool _hasUsableName(String? value) {
+    final trimmed = value?.trim() ?? '';
+    return trimmed.isNotEmpty && !trimmed.contains('@');
   }
 
   @override
   void dispose() {
     _viewportDebounce?.cancel();
+    _searchFocusNode
+      ..removeListener(_handleSearchFocusChange)
+      ..dispose();
+    _searchController.dispose();
     _mapController.dispose();
     super.dispose();
   }
@@ -116,11 +198,11 @@ class _HomeScreenState extends State<HomeScreen> {
           _boundsMatch(bounds, _lastLoadedBounds!)) {
         return;
       }
-      if (_isLoadingAreas &&
-          _inFlightBounds != null &&
-          _boundsMatch(bounds, _inFlightBounds!)) {
-        return;
-      }
+    }
+    if (_isLoadingAreas &&
+        _inFlightBounds != null &&
+        _boundsMatch(bounds, _inFlightBounds!)) {
+      return;
     }
 
     final requestId = ++_loadSequence;
@@ -129,6 +211,9 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _isLoadingAreas = true;
         _areasError = null;
+        if (force) {
+          _hasLoadedOnce = false;
+        }
       });
     }
 
@@ -215,8 +300,123 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _onSearchTap() {
-    _showMessage('Parking search will be available in a future update.');
+  void _handleSearchFocusChange() {
+    if (_searchFocusNode.hasFocus && !_isSearchOpen && mounted) {
+      setState(() => _isSearchOpen = true);
+    }
+  }
+
+  void _openSearch() {
+    if (!_isSearchOpen) {
+      setState(() => _isSearchOpen = true);
+    }
+    if (!_searchFocusNode.hasFocus) {
+      _searchFocusNode.requestFocus();
+    }
+  }
+
+  void _closeSearch() {
+    _searchFocusNode.unfocus();
+    if (_isSearchOpen && mounted) {
+      setState(() => _isSearchOpen = false);
+    }
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() {
+      _searchQuery = value;
+      _isSearchOpen = true;
+    });
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _isSearchOpen = true;
+    });
+    _searchFocusNode.requestFocus();
+  }
+
+  void _selectSearchResult(AreaModel area) {
+    _searchFocusNode.unfocus();
+    _searchController.value = TextEditingValue(
+      text: area.name,
+      selection: TextSelection.collapsed(offset: area.name.length),
+    );
+    setState(() {
+      _searchQuery = area.name;
+      _isSearchOpen = false;
+      _selectedAreaKey = _areaKey(area);
+    });
+
+    final targetZoom = _safeMapZoom() < 15.0 ? 15.0 : _safeMapZoom();
+    _mapController.move(LatLng(area.latitude, area.longitude), targetZoom);
+    unawaited(_loadAreasForCurrentViewport());
+  }
+
+  LatLng _searchReferencePoint() {
+    if (_currentLocation != null) {
+      return _currentLocation!;
+    }
+    try {
+      return _mapController.camera.center;
+    } catch (_) {
+      return HomeScreen.defaultEgyptCenter;
+    }
+  }
+
+  double _safeMapZoom() {
+    try {
+      return _mapController.camera.zoom;
+    } catch (_) {
+      return HomeScreen.defaultZoom;
+    }
+  }
+
+  List<({AreaModel area, String distanceLabel})> _buildSearchResults() {
+    final reference = _searchReferencePoint();
+    final trimmedQuery = _searchQuery.trim().toLowerCase();
+
+    final candidates = _areas.where((area) {
+      if (area.status != ParkingAreaStatus.active) return false;
+      if (trimmedQuery.isEmpty) return true;
+      return area.name.toLowerCase().contains(trimmedQuery) ||
+          area.address.toLowerCase().contains(trimmedQuery);
+    });
+
+    final withDistances =
+        candidates
+            .map(
+              (area) => (
+                area: area,
+                meters: _distanceCalculator.as(
+                  LengthUnit.Meter,
+                  reference,
+                  LatLng(area.latitude, area.longitude),
+                ),
+              ),
+            )
+            .toList(growable: false)
+          ..sort((a, b) => a.meters.compareTo(b.meters));
+
+    final limited = trimmedQuery.isEmpty
+        ? withDistances.take(_maxNearbySuggestions)
+        : withDistances;
+
+    return limited
+        .map(
+          (entry) =>
+              (area: entry.area, distanceLabel: _formatDistance(entry.meters)),
+        )
+        .toList(growable: false);
+  }
+
+  String _formatDistance(double meters) {
+    if (meters < 1000) {
+      return '${meters.round()} m';
+    }
+    return '${_kmFormat.format(meters / 1000)} km';
   }
 
   void _showMessage(String message, {SnackBarAction? action}) {
@@ -225,12 +425,82 @@ class _HomeScreenState extends State<HomeScreen> {
       ..showSnackBar(SnackBar(content: Text(message), action: action));
   }
 
+  void _onNavigationTabSelected(DriverHomeTab tab) {
+    switch (tab) {
+      case DriverHomeTab.bookings:
+        _showMessage('Bookings is not built yet.');
+        return;
+      case DriverHomeTab.profile:
+        _showMessage('Profile is not built yet.');
+        return;
+      case DriverHomeTab.explore:
+        unawaited(_refreshHomeScreen());
+        return;
+    }
+  }
+
+  Future<void> _refreshHomeScreen() async {
+    _viewportDebounce?.cancel();
+    _searchFocusNode.unfocus();
+    _searchController.clear();
+
+    setState(() {
+      _activeTab = DriverHomeTab.explore;
+      _selectedAreaKey = null;
+      _searchQuery = '';
+      _isSearchOpen = false;
+      _hasTileLoadError = false;
+      _areasError = null;
+      _lastLoadedBounds = null;
+    });
+
+    try {
+      _mapController.move(
+        HomeScreen.defaultEgyptCenter,
+        HomeScreen.defaultZoom,
+      );
+    } catch (_) {
+      // Ignore if map controller is not attached yet.
+    }
+
+    await _loadAreasForCurrentViewport(force: true);
+  }
+
   String _areaKey(AreaModel area) =>
       area.id ?? '${area.latitude},${area.longitude},${area.name}';
 
+  AreaModel? _selectedArea() {
+    final key = _selectedAreaKey;
+    if (key == null) return null;
+    for (final area in _areas) {
+      if (_areaKey(area) == key) return area;
+    }
+    return null;
+  }
+
+  String? _distanceAwayLabel(AreaModel area) {
+    final reference = _searchReferencePoint();
+    final meters = _distanceCalculator.as(
+      LengthUnit.Meter,
+      reference,
+      LatLng(area.latitude, area.longitude),
+    );
+    if (!meters.isFinite) return null;
+    return '${_formatDistance(meters)} away';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final selectedArea = _selectedArea();
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomControlsOffset =
+        HomeBottomNavigation.barHeight +
+        HomeBottomNavigation.exploreOverhang +
+        bottomInset +
+        8;
+
     return Scaffold(
+      extendBody: true,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -245,6 +515,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 onMapReady: _onMapReady,
                 onMapEvent: _onMapEvent,
                 onTap: (_, _) {
+                  if (_isSearchOpen || _searchFocusNode.hasFocus) {
+                    _closeSearch();
+                  }
                   if (_selectedAreaKey != null) {
                     setState(() => _selectedAreaKey = null);
                   }
@@ -275,13 +548,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
-                SafeArea(
-                  top: false,
-                  child: SimpleAttributionLayer.singleLink(
-                    alignment: Alignment.bottomLeft,
-                    text: '© OpenStreetMap contributors',
-                  ),
-                ),
               ],
             ),
           ),
@@ -289,39 +555,133 @@ class _HomeScreenState extends State<HomeScreen> {
             top: 0,
             left: 0,
             right: 0,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _SearchEntryBar(onTap: _onSearchTap),
-                    const SizedBox(height: 10),
-                    _buildStatusBanner(),
-                  ],
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0.0, 0.72, 1.0],
+                          colors: [
+                            Colors.white.withValues(alpha: 0.96),
+                            Colors.white.withValues(alpha: 0.88),
+                            Colors.white.withValues(alpha: 0.0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        GreetingHeader(
+                          displayName: _greetingDisplayName,
+                          currentTime: widget.currentTime,
+                        ),
+                        const SizedBox(height: 12),
+                        TapRegion(
+                          onTapOutside: (_) {
+                            if (_isSearchOpen || _searchFocusNode.hasFocus) {
+                              _closeSearch();
+                            }
+                          },
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ParkingSearchBar(
+                                controller: _searchController,
+                                focusNode: _searchFocusNode,
+                                hasText: _searchQuery.isNotEmpty,
+                                onTap: _openSearch,
+                                onChanged: _onSearchChanged,
+                                onClear: _clearSearch,
+                              ),
+                              if (_isSearchOpen) ...[
+                                const SizedBox(height: 8),
+                                SearchSuggestionsPanel(
+                                  isLoading: _isLoadingAreas && _areas.isEmpty,
+                                  errorMessage: _areas.isEmpty
+                                      ? _areasError
+                                      : null,
+                                  onRetryLoad: () =>
+                                      _loadAreasForCurrentViewport(force: true),
+                                  query: _searchQuery,
+                                  results: _buildSearchResults(),
+                                  areaKeyOf: _areaKey,
+                                  onSelect: _selectSearchResult,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (!_isSearchOpen) ...[
+                          const SizedBox(height: 10),
+                          _buildStatusBanner(),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: bottomControlsOffset,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FloatingActionButton(
+                    key: const Key('my_location_button'),
+                    backgroundColor: Colors.white,
+                    foregroundColor: _primary,
+                    onPressed: _isLocating ? null : _onMyLocationPressed,
+                    tooltip: 'My Location',
+                    child: _isLocating
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: _primary,
+                            ),
+                          )
+                        : const Icon(Icons.my_location),
+                  ),
+                ),
+                if (selectedArea != null) ...[
+                  const SizedBox(height: 12),
+                  Center(
+                    child: ParkingDetailsCard(
+                      area: selectedArea,
+                      distanceLabel: _distanceAwayLabel(selectedArea),
+                      onReservePressed: () =>
+                          _showMessage('Booking is not available yet.'),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        key: const Key('my_location_button'),
-        backgroundColor: Colors.white,
-        foregroundColor: _primary,
-        onPressed: _isLocating ? null : _onMyLocationPressed,
-        tooltip: 'My Location',
-        child: _isLocating
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: _primary,
-                ),
-              )
-            : const Icon(Icons.my_location),
+      bottomNavigationBar: HomeBottomNavigation(
+        activeTab: _activeTab,
+        onTabSelected: _onNavigationTabSelected,
       ),
     );
   }
@@ -342,7 +702,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   _selectedAreaKey = isSelected ? null : key;
                 });
               },
-              child: _ParkingMarkerPin(isSelected: isSelected),
+              child: ParkingMarkerPin(isSelected: isSelected),
             ),
           );
         })
@@ -393,47 +753,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     return const SizedBox.shrink();
-  }
-}
-
-class _SearchEntryBar extends StatelessWidget {
-  const _SearchEntryBar({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      elevation: 3,
-      shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        key: const Key('home_search_field'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-          ),
-          child: const Row(
-            children: [
-              Icon(Icons.search, color: Color(0xFF3F46F9), size: 22),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Search parking in Egypt...',
-                  style: TextStyle(color: Color(0xFF6B7280), fontSize: 15),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -490,43 +809,6 @@ class _StatusPill extends StatelessWidget {
               ),
             ],
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ParkingMarkerPin extends StatelessWidget {
-  const _ParkingMarkerPin({required this.isSelected});
-
-  final bool isSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    const primary = Color(0xFF3F46F9);
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFF1E22AA) : primary,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: isSelected ? 3 : 2.5),
-        boxShadow: [
-          BoxShadow(
-            color: isSelected
-                ? primary.withValues(alpha: 0.45)
-                : Colors.black26,
-            blurRadius: isSelected ? 10 : 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        'P',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: isSelected ? 20 : 17,
-          fontWeight: FontWeight.bold,
         ),
       ),
     );

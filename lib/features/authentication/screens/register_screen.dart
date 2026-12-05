@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/datasources/firebase/firebase_auth_repository.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../widgets/auth_primary_button.dart';
+import '../widgets/auth_text_field.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
@@ -118,44 +120,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  InputDecoration _fieldDecoration({
-    required String hint,
-    required IconData icon,
-    Widget? suffix,
-  }) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 15),
-      prefixIcon: Icon(icon, color: const Color(0xFF6B7280), size: 20),
-      suffixIcon: suffix,
-      filled: true,
-      fillColor: const Color(0xFFF3F4F6),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: _primary, width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Colors.red, width: 1),
-      ),
-    );
-  }
-
-  Widget _visibilityToggle(bool obscured, VoidCallback onPressed) {
-    return IconButton(
-      icon: Icon(
-        obscured ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-        color: const Color(0xFF6B7280),
-      ),
-      onPressed: onPressed,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -195,13 +159,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     style: TextStyle(fontSize: 15, color: Color(0xFF6B7280)),
                   ),
                   const SizedBox(height: 32),
-                  TextFormField(
+                  AuthTextField(
                     controller: _nameController,
                     textInputAction: TextInputAction.next,
-                    decoration: _fieldDecoration(
-                      hint: 'Full name',
-                      icon: Icons.person_outline,
-                    ),
+                    hint: 'Full name',
+                    icon: Icons.person_outline,
                     validator: (value) {
                       if ((value?.trim() ?? '').isEmpty) {
                         return 'Please enter your name';
@@ -210,14 +172,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     },
                   ),
                   const SizedBox(height: 16),
-                  TextFormField(
+                  AuthTextField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
-                    decoration: _fieldDecoration(
-                      hint: 'Email address',
-                      icon: Icons.email_outlined,
-                    ),
+                    hint: 'Email address',
+                    icon: Icons.email_outlined,
                     validator: (value) {
                       final v = value?.trim() ?? '';
                       if (v.isEmpty) return 'Please enter your email';
@@ -228,20 +188,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     },
                   ),
                   const SizedBox(height: 16),
-                  TextFormField(
+                  AuthTextField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
                     textInputAction: TextInputAction.next,
-                    decoration: _fieldDecoration(
-                      hint: 'Password',
-                      icon: Icons.lock_outline,
-                      suffix: _visibilityToggle(
-                        _obscurePassword,
-                        () => setState(
-                          () => _obscurePassword = !_obscurePassword,
-                        ),
-                      ),
-                    ),
+                    hint: 'Password',
+                    icon: Icons.lock_outline,
+                    onToggleObscure: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
                     validator: (value) {
                       if ((value ?? '').isEmpty) {
                         return 'Please enter your password';
@@ -253,20 +207,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     },
                   ),
                   const SizedBox(height: 16),
-                  TextFormField(
+                  AuthTextField(
                     controller: _confirmController,
                     obscureText: _obscureConfirm,
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _submit(),
-                    decoration: _fieldDecoration(
-                      hint: 'Confirm password',
-                      icon: Icons.lock_outline,
-                      suffix: _visibilityToggle(
-                        _obscureConfirm,
-                        () =>
-                            setState(() => _obscureConfirm = !_obscureConfirm),
-                      ),
-                    ),
+                    hint: 'Confirm password',
+                    icon: Icons.lock_outline,
+                    onToggleObscure: () =>
+                        setState(() => _obscureConfirm = !_obscureConfirm),
                     validator: (value) {
                       if ((value ?? '').isEmpty) {
                         return 'Please confirm your password';
@@ -278,38 +227,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     },
                   ),
                   const SizedBox(height: 24),
-                  SizedBox(
-                    height: 51,
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _submit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _primary,
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor: _primary.withValues(
-                          alpha: 0.6,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : const Text(
-                              'Create Account',
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                    ),
+                  AuthPrimaryButton(
+                    label: 'Create Account',
+                    isLoading: _isLoading,
+                    onPressed: _submit,
                   ),
                   const SizedBox(height: 24),
                   Row(
