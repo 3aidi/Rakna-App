@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../core/router/driver_router.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_primary_button.dart';
 import '../widgets/auth_text_field.dart';
@@ -73,7 +72,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (callback != null) {
       callback();
     } else {
-      Navigator.of(context).pushReplacementNamed(DriverRouter.loginRoute);
+      Navigator.of(context).maybePop();
     }
   }
 
@@ -133,14 +132,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             onFieldSubmitted: (_) => _submit(),
             hint: 'Email address',
             icon: Icons.email_outlined,
-            validator: (value) {
-              final v = value?.trim() ?? '';
-              if (v.isEmpty) return AppStrings.emailRequired;
-              if (!v.contains('@') || !v.contains('.')) {
-                return AppStrings.emailInvalid;
-              }
-              return null;
-            },
+            validator: AuthTextField.validateEmail,
           ),
           const SizedBox(height: AppDimensions.spacingLg),
           AuthPrimaryButton(
