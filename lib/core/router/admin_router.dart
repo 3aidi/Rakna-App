@@ -20,9 +20,7 @@ class _AdminPlaceholderPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      body: Center(
-        child: Text('Smart Parking — Admin Dashboard'),
-      ),
+      body: Center(child: Text('Smart Parking — Admin Dashboard')),
     );
   }
 }
