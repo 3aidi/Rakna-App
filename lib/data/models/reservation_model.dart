@@ -18,7 +18,7 @@ enum ReservationStatus {
 /// Firestore collection.
 class ReservationModel {
   ReservationModel({
-    this.id,
+    String? id,
     required String driverId,
     required String parkingAreaId,
     required String spaceId,
@@ -29,7 +29,8 @@ class ReservationModel {
     required this.status,
     required DateTime createdAt,
     required DateTime updatedAt,
-  }) : driverId = ModelParsing.validateNonEmpty(driverId, 'driverId'),
+  }) : id = id == null ? null : ModelParsing.validateNonEmpty(id, 'id'),
+       driverId = ModelParsing.validateNonEmpty(driverId, 'driverId'),
        parkingAreaId = ModelParsing.validateNonEmpty(
          parkingAreaId,
          'parkingAreaId',
@@ -41,7 +42,7 @@ class ReservationModel {
          totalPriceMinorUnits,
          'totalPriceMinorUnits',
        ),
-       currency = ModelParsing.validateNonEmpty(currency, 'currency'),
+       currency = _validateSupportedCurrency(currency),
        createdAt = ModelParsing.normalizeDateTime(createdAt),
        updatedAt = ModelParsing.normalizeDateTime(updatedAt) {
     if (!this.endTime.isAfter(this.startTime)) {
@@ -55,26 +56,51 @@ class ReservationModel {
 
   /// Creates a [ReservationModel] from a Firestore document map.
   factory ReservationModel.fromMap(Map<String, dynamic> map, {String? id}) {
-    final startTime = ModelParsing.requireTimestamp(map, 'startTime');
-    final endTime = ModelParsing.requireTimestamp(map, 'endTime');
+    final startTime = ModelParsing.requireTimestamp(
+      map,
+      FirestoreConstants.fieldStartTime,
+    );
+    final endTime = ModelParsing.requireTimestamp(
+      map,
+      FirestoreConstants.fieldEndTime,
+    );
     if (!endTime.isAfter(startTime)) {
       throw const FormatException(
         'Field "endTime" must be strictly after "startTime".',
       );
     }
 
+    final rawCurrency = map[FirestoreConstants.fieldCurrency];
+    if (rawCurrency != null) {
+      final parsedCurrency = ModelParsing.parseCurrency(
+        map,
+        key: FirestoreConstants.fieldCurrency,
+      );
+      if (parsedCurrency != defaultCurrency) {
+        throw FormatException(
+          'Unsupported currency "$parsedCurrency". Only $defaultCurrency is supported.',
+        );
+      }
+    }
+
     return ReservationModel(
       id: id,
-      driverId: ModelParsing.requireString(map, 'driverId'),
-      parkingAreaId: ModelParsing.requireString(map, 'parkingAreaId'),
-      spaceId: ModelParsing.requireString(map, 'spaceId'),
+      driverId: ModelParsing.requireString(
+        map,
+        FirestoreConstants.fieldDriverId,
+      ),
+      parkingAreaId: ModelParsing.requireString(
+        map,
+        FirestoreConstants.fieldParkingAreaId,
+      ),
+      spaceId: ModelParsing.requireString(map, FirestoreConstants.fieldSpaceId),
       startTime: startTime,
       endTime: endTime,
       totalPriceMinorUnits: ModelParsing.requireNonNegativeInt(
         map,
-        'totalPriceMinorUnits',
+        FirestoreConstants.fieldTotalPriceMinorUnits,
       ),
-      currency: ModelParsing.parseCurrency(map),
+      currency: defaultCurrency,
       status: ReservationStatus.fromValue(map[FirestoreConstants.fieldStatus]),
       createdAt: ModelParsing.requireTimestamp(
         map,
@@ -88,6 +114,14 @@ class ReservationModel {
   }
 
   static const String defaultCurrency = kDefaultCurrency;
+
+  static String _validateSupportedCurrency(String value) {
+    final trimmed = ModelParsing.validateNonEmpty(value, 'currency');
+    if (trimmed != defaultCurrency) {
+      throw ArgumentError.value(value, 'currency', 'must be $defaultCurrency');
+    }
+    return trimmed;
+  }
 
   final String? id;
   final String driverId;
@@ -106,13 +140,13 @@ class ReservationModel {
   /// Serializes this reservation to a Firestore-compatible map.
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
-      'driverId': driverId,
-      'parkingAreaId': parkingAreaId,
-      'spaceId': spaceId,
-      'startTime': Timestamp.fromDate(startTime),
-      'endTime': Timestamp.fromDate(endTime),
-      'totalPriceMinorUnits': totalPriceMinorUnits,
-      'currency': currency,
+      FirestoreConstants.fieldDriverId: driverId,
+      FirestoreConstants.fieldParkingAreaId: parkingAreaId,
+      FirestoreConstants.fieldSpaceId: spaceId,
+      FirestoreConstants.fieldStartTime: Timestamp.fromDate(startTime),
+      FirestoreConstants.fieldEndTime: Timestamp.fromDate(endTime),
+      FirestoreConstants.fieldTotalPriceMinorUnits: totalPriceMinorUnits,
+      FirestoreConstants.fieldCurrency: currency,
       FirestoreConstants.fieldStatus: status.name,
       FirestoreConstants.fieldCreatedAt: Timestamp.fromDate(createdAt),
       FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(updatedAt),

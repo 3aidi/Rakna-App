@@ -66,11 +66,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Parking areas
+      // Parking areas
     match /parking_areas/{areaId} {
 
       allow read: if isSignedIn()
-        && resource.data.status == 'active';
+        && (resource.data.status == 'active' || isAdmin());
 
       allow create, update, delete: if isAdmin();
 
@@ -78,17 +78,158 @@ service cloud.firestore {
       match /spaces/{spaceId} {
 
         allow read: if isSignedIn()
-          && get(
-            /databases/$(database)/documents/parking_areas/$(areaId)
-          ).data.status == 'active';
+          && (
+            get(
+              /databases/$(database)/documents/parking_areas/$(areaId)
+            ).data.status == 'active'
+            || isAdmin()
+          );
 
         allow create, update, delete: if isAdmin();
       }
+
+      // Per-space booking lock windows (non-PII intervals for overlap prevention).
+      // Security note: Firestore Rules cannot iterate elements of activeSlots
+      // to verify non-overlap or slot ownership; malicious authenticated
+      // clients could still tamper with lock arrays unless moved to a backend.
+      match /space_locks/{spaceId} {
+
+        allow read: if isSignedIn()
+          && (
+            get(
+              /databases/$(database)/documents/parking_areas/$(areaId)
+            ).data.status == 'active'
+            || isAdmin()
+          );
+
+        allow create, update: if isSignedIn()
+          && (
+            get(
+              /databases/$(database)/documents/parking_areas/$(areaId)
+            ).data.status == 'active'
+            || isAdmin()
+          )
+          && exists(
+            /databases/$(database)/documents/parking_areas/$(areaId)/spaces/$(spaceId)
+          )
+          && request.resource.data.keys().hasAll([
+            'parkingAreaId',
+            'spaceId',
+            'activeSlots',
+            'updatedAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'parkingAreaId',
+            'spaceId',
+            'activeSlots',
+            'updatedAt'
+          ])
+          && request.resource.data.parkingAreaId == areaId
+          && request.resource.data.spaceId == spaceId
+          && request.resource.data.activeSlots is list
+          && request.resource.data.activeSlots.size() <= 100
+          && request.resource.data.updatedAt is timestamp
+          && request.resource.data.updatedAt >= request.time - duration.value(2, 'm')
+          && request.resource.data.updatedAt <= request.time + duration.value(2, 'm');
+
+        allow delete: if isAdmin();
+      }
     }
 
-    // Reservations remain locked until booking is implemented
+    // Driver reservations
     match /reservations/{reservationId} {
-      allow read, write: if false;
+
+      allow read: if isSignedIn()
+        && (resource.data.driverId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasAll([
+          'driverId',
+          'parkingAreaId',
+          'spaceId',
+          'startTime',
+          'endTime',
+          'totalPriceMinorUnits',
+          'currency',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'driverId',
+          'parkingAreaId',
+          'spaceId',
+          'startTime',
+          'endTime',
+          'totalPriceMinorUnits',
+          'currency',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.driverId == request.auth.uid
+        && request.resource.data.parkingAreaId is string
+        && request.resource.data.parkingAreaId.size() > 0
+        && request.resource.data.spaceId is string
+        && request.resource.data.spaceId.size() > 0
+        && request.resource.data.startTime is timestamp
+        && request.resource.data.endTime is timestamp
+        && request.resource.data.endTime > request.resource.data.startTime
+        && request.resource.data.startTime >= request.time - duration.value(2, 'm')
+        && (request.resource.data.endTime.toMillis() - request.resource.data.startTime.toMillis()) >= 3600000
+        && (request.resource.data.endTime.toMillis() - request.resource.data.startTime.toMillis()) <= 36000000
+        && (request.resource.data.endTime.toMillis() - request.resource.data.startTime.toMillis()) % 3600000 == 0
+        && request.resource.data.currency == 'EGP'
+        && request.resource.data.status == 'confirmed'
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.createdAt == request.resource.data.updatedAt
+        && request.resource.data.createdAt >= request.time - duration.value(2, 'm')
+        && request.resource.data.createdAt <= request.time + duration.value(2, 'm')
+        && get(
+          /databases/$(database)/documents/parking_areas/$(request.resource.data.parkingAreaId)
+        ).data.status == 'active'
+        && exists(
+          /databases/$(database)/documents/parking_areas/$(request.resource.data.parkingAreaId)/spaces/$(request.resource.data.spaceId)
+        )
+        && request.resource.data.totalPriceMinorUnits is int
+        && request.resource.data.totalPriceMinorUnits >= 0
+        && request.resource.data.totalPriceMinorUnits * 3600000 ==
+          (request.resource.data.endTime.toMillis() - request.resource.data.startTime.toMillis())
+          * get(
+            /databases/$(database)/documents/parking_areas/$(request.resource.data.parkingAreaId)
+          ).data.hourlyRateMinorUnits;
+
+      allow update: if (
+          isSignedIn()
+          && resource.data.driverId == request.auth.uid
+          && resource.data.status in ['pending', 'confirmed']
+          && request.time < resource.data.startTime
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly(['status', 'updatedAt'])
+          && request.resource.data.updatedAt is timestamp
+          && request.resource.data.updatedAt >= request.time - duration.value(2, 'm')
+          && request.resource.data.updatedAt <= request.time + duration.value(2, 'm')
+        )
+        || (
+          isAdmin()
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly(['status', 'updatedAt'])
+          && (
+            (resource.data.status == 'pending'
+              && request.resource.data.status in ['confirmed', 'cancelled', 'completed'])
+            || (resource.data.status == 'confirmed'
+              && request.resource.data.status in ['cancelled', 'completed'])
+          )
+          && request.resource.data.updatedAt is timestamp
+          && request.resource.data.updatedAt >= request.time - duration.value(2, 'm')
+          && request.resource.data.updatedAt <= request.time + duration.value(2, 'm')
+        );
+
+      allow delete: if false;
     }
   }
 }

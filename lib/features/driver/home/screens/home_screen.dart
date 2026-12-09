@@ -1,25 +1,28 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_map/flutter_map.dart';
-import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/constants/firestore_constants.dart';
 import '../../../../core/constants/map_constants.dart';
 import '../../../../core/utils/location_service.dart';
-import '../../../../data/datasources/firebase/firebase_area_repository.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/area_repository.dart';
+import '../../../../data/repositories/auth_repository.dart';
+import '../../../../data/repositories/reservation_repository.dart';
+import '../../../../data/repositories/space_repository.dart';
+import '../../booking/widgets/booking_bottom_sheet.dart';
+import '../../reservations/widgets/my_bookings_view.dart';
+import '../home_map_helpers.dart';
 import '../widgets/greeting_header.dart';
 import '../widgets/home_bottom_navigation.dart';
+import '../widgets/home_map_overlays.dart';
 import '../widgets/parking_details_card.dart';
 import '../widgets/parking_marker.dart';
 import '../widgets/parking_search_bar.dart';
@@ -30,6 +33,9 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     this.areaRepository,
+    this.spaceRepository,
+    this.reservationRepository,
+    this.driverIdOverride,
     this.locationService,
     this.tileProvider,
     this.tileUrlTemplate = defaultOsmTileUrl,
@@ -46,6 +52,9 @@ class HomeScreen extends StatefulWidget {
   static const double defaultZoom = MapConstants.defaultZoom;
 
   final AreaRepository? areaRepository;
+  final SpaceRepository? spaceRepository;
+  final ReservationRepository? reservationRepository;
+  final String? driverIdOverride;
   final LocationService? locationService;
   final TileProvider? tileProvider;
   final String tileUrlTemplate;
@@ -60,11 +69,12 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   static const Duration _viewportDebounceDuration = Duration(milliseconds: 450);
   static const int _maxNearbySuggestions = 3;
-  static const Distance _distanceCalculator = Distance(roundResult: false);
-  static final NumberFormat _kmFormat = NumberFormat('0.0', 'en_US');
 
   late final MapController _mapController;
+  late final AuthRepository _authRepository;
   late final AreaRepository _areaRepository;
+  late final SpaceRepository _spaceRepository;
+  late final ReservationRepository _reservationRepository;
   late final LocationService _locationService;
   late final TextEditingController _searchController;
   late final FocusNode _searchFocusNode;
@@ -96,7 +106,12 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _mapController = MapController();
-    _areaRepository = widget.areaRepository ?? FirebaseAreaRepository();
+    _authRepository = AuthRepository();
+    _areaRepository = widget.areaRepository ?? AreaRepository();
+    _spaceRepository = widget.spaceRepository ?? SpaceRepository();
+    _reservationRepository =
+        widget.reservationRepository ??
+        ReservationRepository(spaceRepository: _spaceRepository);
     _locationService = widget.locationService ?? const LocationService();
     _searchController = TextEditingController();
     _searchFocusNode = FocusNode()..addListener(_handleSearchFocusChange);
@@ -125,17 +140,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
 
-    try {
-      final doc = await FirebaseFirestore.instance
-          .collection(FirestoreConstants.usersCollection)
-          .doc(uid)
-          .get();
-      final raw = doc.data()?[FirestoreConstants.fieldDisplayName];
-      if (mounted && raw is String && _hasUsableName(raw)) {
-        setState(() => _greetingDisplayName = raw);
-      }
-    } catch (_) {
-      // Keep GreetingHeader fallback when user profile cannot be loaded.
+    final loaded = await _authRepository.getUserDisplayName(uid);
+    if (mounted && _hasUsableName(loaded)) {
+      setState(() => _greetingDisplayName = loaded);
     }
   }
 
@@ -200,13 +207,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!force) {
       if (_lastLoadedBounds != null &&
           _areasError == null &&
-          _boundsMatch(bounds, _lastLoadedBounds!)) {
+          HomeMapHelpers.boundsMatch(bounds, _lastLoadedBounds!)) {
         return;
       }
     }
     if (_isLoadingAreas &&
         _inFlightBounds != null &&
-        _boundsMatch(bounds, _inFlightBounds!)) {
+        HomeMapHelpers.boundsMatch(bounds, _inFlightBounds!)) {
       return;
     }
 
@@ -254,14 +261,6 @@ class _HomeScreenState extends State<HomeScreen> {
         _isLoadingAreas = false;
       });
     }
-  }
-
-  bool _boundsMatch(GeoViewportBounds a, GeoViewportBounds b) {
-    const epsilon = 1e-6;
-    return (a.south - b.south).abs() < epsilon &&
-        (a.west - b.west).abs() < epsilon &&
-        (a.north - b.north).abs() < epsilon &&
-        (a.east - b.east).abs() < epsilon;
   }
 
   Future<void> _onMyLocationPressed() async {
@@ -355,7 +354,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _searchQuery = area.name;
       _isSearchOpen = false;
-      _selectedAreaKey = _areaKey(area);
+      _selectedAreaKey = HomeMapHelpers.areaKey(area);
     });
 
     final targetZoom = _safeMapZoom() < MapConstants.focusedZoom
@@ -385,48 +384,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<({AreaModel area, String distanceLabel})> _buildSearchResults() {
-    final reference = _searchReferencePoint();
-    final trimmedQuery = _searchQuery.trim().toLowerCase();
-
-    final candidates = _areas.where((area) {
-      if (area.status != ParkingAreaStatus.active) return false;
-      if (trimmedQuery.isEmpty) return true;
-      return area.name.toLowerCase().contains(trimmedQuery) ||
-          area.address.toLowerCase().contains(trimmedQuery);
-    });
-
-    final withDistances =
-        candidates
-            .map(
-              (area) => (
-                area: area,
-                meters: _distanceCalculator.as(
-                  LengthUnit.Meter,
-                  reference,
-                  LatLng(area.latitude, area.longitude),
-                ),
-              ),
-            )
-            .toList(growable: false)
-          ..sort((a, b) => a.meters.compareTo(b.meters));
-
-    final limited = trimmedQuery.isEmpty
-        ? withDistances.take(_maxNearbySuggestions)
-        : withDistances;
-
-    return limited
-        .map(
-          (entry) =>
-              (area: entry.area, distanceLabel: _formatDistance(entry.meters)),
-        )
-        .toList(growable: false);
-  }
-
-  String _formatDistance(double meters) {
-    if (meters < 1000) {
-      return '${meters.round()} m';
-    }
-    return '${_kmFormat.format(meters / 1000)} km';
+    return HomeMapHelpers.filterAndSortAreas(
+      areas: _areas,
+      query: _searchQuery,
+      reference: _searchReferencePoint(),
+      maxNearbySuggestions: _maxNearbySuggestions,
+    );
   }
 
   void _showMessage(String message, {SnackBarAction? action}) {
@@ -435,10 +398,36 @@ class _HomeScreenState extends State<HomeScreen> {
       ..showSnackBar(SnackBar(content: Text(message), action: action));
   }
 
+  String? _currentDriverId() {
+    if (widget.driverIdOverride != null) {
+      return widget.driverIdOverride;
+    }
+    if (Firebase.apps.isEmpty) return null;
+    return FirebaseAuth.instance.currentUser?.uid;
+  }
+
+  Future<void> _openBookingSheet(AreaModel area) async {
+    final viewBookings = await BookingBottomSheet.show(
+      context,
+      area: area,
+      reservationRepository: _reservationRepository,
+      driverId: _currentDriverId(),
+      currentTime: widget.currentTime,
+    );
+    if (!mounted) return;
+    if (viewBookings == true) {
+      setState(() => _activeTab = DriverHomeTab.bookings);
+    }
+  }
+
   void _onNavigationTabSelected(DriverHomeTab tab) {
     switch (tab) {
       case DriverHomeTab.bookings:
-        _showMessage('Bookings is not built yet.');
+        setState(() {
+          _isSearchOpen = false;
+          _searchFocusNode.unfocus();
+          _activeTab = DriverHomeTab.bookings;
+        });
         return;
       case DriverHomeTab.profile:
         _showMessage('Profile is not built yet.');
@@ -492,53 +481,10 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
 
-    final message = _classifyTileError(error);
+    final message = HomeMapHelpers.classifyTileError(error);
     if (mounted && _tileErrorMessage != message) {
       setState(() => _tileErrorMessage = message);
     }
-  }
-
-  String _classifyTileError(Object error) {
-    if (error is NetworkImageLoadException) {
-      final code = error.statusCode;
-      if (code == 403) {
-        return 'Map tile access was blocked by OpenStreetMap (403).';
-      }
-      if (code == 429) {
-        return 'Map tile rate limit reached (429). Please wait and retry.';
-      }
-      if (code >= 500 && code < 600) {
-        return 'Map tile server is unavailable ($code). Please retry.';
-      }
-      return 'Failed to load map tiles (HTTP $code).';
-    }
-
-    if (error is TimeoutException) {
-      return 'Map tile request timed out. Check your connection and retry.';
-    }
-
-    final typeName = error.runtimeType.toString();
-    final lower = error.toString().toLowerCase();
-
-    if (error is FormatException ||
-        typeName.contains('Codec') ||
-        lower.contains('image codec') ||
-        lower.contains('invalid image') ||
-        lower.contains('decode')) {
-      return 'Received invalid map tile image data.';
-    }
-
-    if (typeName.contains('SocketException') ||
-        typeName.contains('ClientException') ||
-        typeName.contains('HandshakeException') ||
-        typeName.contains('HttpException') ||
-        lower.contains('socketexception') ||
-        lower.contains('failed host lookup') ||
-        lower.contains('network is unreachable')) {
-      return 'Network error while loading map tiles. Check your connection and retry.';
-    }
-
-    return 'Map tiles could not load right now.';
   }
 
   void _retryTileLoad() {
@@ -548,27 +494,13 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  String _areaKey(AreaModel area) =>
-      area.id ?? '${area.latitude},${area.longitude},${area.name}';
-
   AreaModel? _selectedArea() {
     final key = _selectedAreaKey;
     if (key == null) return null;
     for (final area in _areas) {
-      if (_areaKey(area) == key) return area;
+      if (HomeMapHelpers.areaKey(area) == key) return area;
     }
     return null;
-  }
-
-  String? _distanceAwayLabel(AreaModel area) {
-    final reference = _searchReferencePoint();
-    final meters = _distanceCalculator.as(
-      LengthUnit.Meter,
-      reference,
-      LatLng(area.latitude, area.longitude),
-    );
-    if (!meters.isFinite) return null;
-    return '${_formatDistance(meters)} away';
   }
 
   @override
@@ -622,7 +554,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         point: _currentLocation!,
                         width: 28,
                         height: 28,
-                        child: const _CurrentLocationMarker(
+                        child: const CurrentLocationMarker(
                           key: Key('current_location_marker'),
                         ),
                       ),
@@ -697,7 +629,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       _loadAreasForCurrentViewport(force: true),
                                   query: _searchQuery,
                                   results: _buildSearchResults(),
-                                  areaKeyOf: _areaKey,
+                                  areaKeyOf: HomeMapHelpers.areaKey,
                                   onSelect: _selectSearchResult,
                                 ),
                               ],
@@ -706,7 +638,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         if (!_isSearchOpen) ...[
                           const SizedBox(height: 10),
-                          _buildStatusBanner(),
+                          HomeStatusBanner(
+                            isLoadingAreas: _isLoadingAreas,
+                            hasLoadedOnce: _hasLoadedOnce,
+                            hasAreas: _areas.isNotEmpty,
+                            areasError: _areasError,
+                            tileErrorMessage: _tileErrorMessage,
+                            onRetryAreas: () =>
+                                _loadAreasForCurrentViewport(force: true),
+                            onRetryTiles: _retryTileLoad,
+                            onDismissTileError: () =>
+                                setState(() => _tileErrorMessage = null),
+                          ),
                         ],
                       ],
                     ),
@@ -748,15 +691,28 @@ class _HomeScreenState extends State<HomeScreen> {
                   Center(
                     child: ParkingDetailsCard(
                       area: selectedArea,
-                      distanceLabel: _distanceAwayLabel(selectedArea),
-                      onReservePressed: () =>
-                          _showMessage('Booking is not available yet.'),
+                      distanceLabel: HomeMapHelpers.distanceAwayLabel(
+                        selectedArea,
+                        _searchReferencePoint(),
+                      ),
+                      onReservePressed: () => _openBookingSheet(selectedArea),
                     ),
                   ),
                 ],
               ],
             ),
           ),
+          if (_activeTab == DriverHomeTab.bookings)
+            Positioned.fill(
+              child: MyBookingsView(
+                reservationRepository: _reservationRepository,
+                areaRepository: _areaRepository,
+                spaceRepository: _spaceRepository,
+                driverId: _currentDriverId(),
+                onExplorePressed: () => unawaited(_refreshHomeScreen()),
+                currentTime: widget.currentTime,
+              ),
+            ),
         ],
       ),
       bottomNavigationBar: HomeBottomNavigation(
@@ -769,7 +725,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Marker> _buildParkingMarkers() {
     return _areas
         .map((area) {
-          final key = _areaKey(area);
+          final key = HomeMapHelpers.areaKey(area);
           final isSelected = _selectedAreaKey == key;
           return Marker(
             point: LatLng(area.latitude, area.longitude),
@@ -787,150 +743,5 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         })
         .toList(growable: false);
-  }
-
-  Widget _buildStatusBanner() {
-    if (_isLoadingAreas) {
-      return const Center(
-        child: _StatusPill(
-          icon: Icons.sync,
-          message: AppStrings.loadingParkingAreas,
-        ),
-      );
-    }
-
-    if (_areasError != null) {
-      return Center(
-        child: _StatusPill(
-          icon: Icons.error_outline,
-          iconColor: Colors.red,
-          message: _areasError!,
-          actionLabel: AppStrings.retry,
-          onAction: () => _loadAreasForCurrentViewport(force: true),
-        ),
-      );
-    }
-
-    if (_hasLoadedOnce && _areas.isEmpty) {
-      return const Center(
-        child: _StatusPill(
-          icon: Icons.local_parking_outlined,
-          message: AppStrings.noActiveParkingAreas,
-        ),
-      );
-    }
-
-    if (_tileErrorMessage != null) {
-      return Center(
-        child: _StatusPill(
-          icon: Icons.warning_amber_rounded,
-          iconColor: Colors.orange,
-          message: _tileErrorMessage!,
-          actionLabel: AppStrings.retry,
-          onAction: _retryTileLoad,
-          onDismiss: () => setState(() => _tileErrorMessage = null),
-        ),
-      );
-    }
-
-    return const SizedBox.shrink();
-  }
-}
-
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({
-    required this.icon,
-    required this.message,
-    this.iconColor = AppColors.primary,
-    this.actionLabel,
-    this.onAction,
-    this.onDismiss,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String message;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-  final VoidCallback? onDismiss;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      elevation: 2,
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 18, color: iconColor),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                message,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF1F2937),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(width: 8),
-              GestureDetector(
-                onTap: onAction,
-                child: Text(
-                  actionLabel!,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-            if (onDismiss != null) ...[
-              const SizedBox(width: 6),
-              GestureDetector(
-                key: const Key('tile_error_dismiss_button'),
-                onTap: onDismiss,
-                child: const Icon(
-                  Icons.close,
-                  size: 16,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CurrentLocationMarker extends StatelessWidget {
-  const _CurrentLocationMarker({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.blue.withValues(alpha: 0.22),
-        shape: BoxShape.circle,
-      ),
-      alignment: Alignment.center,
-      child: Container(
-        width: 16,
-        height: 16,
-        decoration: BoxDecoration(
-          color: const Color(0xFF2563EB),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 2.5),
-          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
-        ),
-      ),
-    );
   }
 }

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../core/router/driver_router.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_primary_button.dart';
 import '../widgets/auth_text_field.dart';
@@ -20,8 +19,7 @@ class LoginScreen extends StatefulWidget {
 
   final AuthRepository authRepository;
 
-  /// Called after sign-in succeeds.
-  /// Left null while the Home destination screen/route is not implemented.
+  /// Called after sign-in succeeds to navigate to the Driver Home screen.
   final VoidCallback? onSuccess;
 
   /// Optional callback when "Forgot Password?" is tapped.
@@ -65,11 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Signed in successfully. Home screen is not implemented yet.',
-              ),
-            ),
+            const SnackBar(content: Text('Signed in successfully.')),
           );
       }
     } on AuthException catch (e) {
@@ -94,22 +88,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _handleForgotPassword() {
     if (_isLoading) return;
-    final callback = widget.onForgotPasswordTap;
-    if (callback != null) {
-      callback();
-    } else {
-      Navigator.of(context).pushNamed(DriverRouter.forgotPasswordRoute);
-    }
+    widget.onForgotPasswordTap?.call();
   }
 
   void _handleSignUp() {
     if (_isLoading) return;
-    final callback = widget.onSignUpTap;
-    if (callback != null) {
-      callback();
-    } else {
-      Navigator.of(context).pushNamed(DriverRouter.registerRoute);
-    }
+    widget.onSignUpTap?.call();
   }
 
   @override
@@ -162,14 +146,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     textInputAction: TextInputAction.next,
                     hint: 'Email address',
                     icon: Icons.email_outlined,
-                    validator: (value) {
-                      final v = value?.trim() ?? '';
-                      if (v.isEmpty) return AppStrings.emailRequired;
-                      if (!v.contains('@') || !v.contains('.')) {
-                        return AppStrings.emailInvalid;
-                      }
-                      return null;
-                    },
+                    validator: AuthTextField.validateEmail,
                   ),
                   const SizedBox(height: AppDimensions.spacingMd),
                   AuthTextField(
@@ -181,15 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     icon: Icons.lock_outline,
                     onToggleObscure: () =>
                         setState(() => _obscurePassword = !_obscurePassword),
-                    validator: (value) {
-                      if ((value ?? '').isEmpty) {
-                        return AppStrings.passwordRequired;
-                      }
-                      if ((value ?? '').length < 6) {
-                        return AppStrings.passwordMinLength;
-                      }
-                      return null;
-                    },
+                    validator: AuthTextField.validatePassword,
                   ),
                   const SizedBox(height: 12),
                   Align(

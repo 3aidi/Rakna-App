@@ -1,3 +1,10 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+
+import '../../core/constants/firestore_constants.dart';
+import '../models/user_model.dart';
+
 /// Exception thrown by [AuthRepository] with a user-friendly error message.
 class AuthException implements Exception {
   const AuthException(this.message);
@@ -8,19 +15,176 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
-/// Repository contract for shared authentication operations.
-abstract class AuthRepository {
+/// Repository handling Firebase Authentication and user profile persistence.
+class AuthRepository {
+  AuthRepository({FirebaseAuth? firebaseAuth, FirebaseFirestore? firestore})
+    : _authOverride = firebaseAuth,
+      _firestoreOverride = firestore;
+
+  final FirebaseAuth? _authOverride;
+  final FirebaseFirestore? _firestoreOverride;
+
+  FirebaseAuth get _auth => _authOverride ?? FirebaseAuth.instance;
+  FirebaseFirestore get _firestore =>
+      _firestoreOverride ?? FirebaseFirestore.instance;
+
   /// Registers a new user with [email] and [password], then sets their
-  /// display name to [name].
+  /// display name to [name] and saves their Firestore profile.
   Future<void> registerWithEmailAndPassword({
     required String name,
     required String email,
     required String password,
-  });
+  }) async {
+    final trimmedName = name.trim();
+    final trimmedEmail = email.trim();
+
+    late final User user;
+    try {
+      final credential = await _auth.createUserWithEmailAndPassword(
+        email: trimmedEmail,
+        password: password,
+      );
+      final created = credential.user;
+      if (created == null) {
+        throw const AuthException(
+          'Unable to create account right now. Please try again.',
+        );
+      }
+      user = created;
+    } on AuthException {
+      rethrow;
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_mapFirebaseAuthError(e));
+    } catch (_) {
+      throw const AuthException(
+        'Unable to create account right now. Please try again.',
+      );
+    }
+
+    final now = DateTime.now().toUtc();
+    final profile = UserModel(
+      uid: user.uid,
+      displayName: trimmedName,
+      email: user.email ?? trimmedEmail,
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    // Run non-critical Auth displayName update alongside Firestore users/{uid}
+    // persistence without triggering a redundant user.reload() round-trip.
+    final displayNameFuture = _updateDisplayNameBestEffort(user, trimmedName);
+
+    try {
+      // Keyed strictly by Firebase Auth UID so duplicate user documents cannot
+      // be created for the same account.
+      await _firestore
+          .collection(FirestoreConstants.usersCollection)
+          .doc(profile.uid)
+          .set(profile.toMap());
+    } on FirebaseException catch (e) {
+      if (kDebugMode) {
+        debugPrint('Firestore profile save error [${e.code}]: ${e.message}');
+      }
+      await displayNameFuture;
+      throw const AuthException(
+        'Account created, but we could not save your user profile. Please sign in to continue.',
+      );
+    } catch (_) {
+      await displayNameFuture;
+      throw const AuthException(
+        'Account created, but we could not save your user profile. Please sign in to continue.',
+      );
+    }
+
+    await displayNameFuture;
+  }
 
   /// Signs in an existing user with [email] and [password].
-  Future<void> signIn({required String email, required String password});
+  Future<void> signIn({required String email, required String password}) {
+    return _executeAuthAction(
+      () => _auth.signInWithEmailAndPassword(email: email, password: password),
+      fallbackMessage: 'Unable to sign in right now. Please try again.',
+    );
+  }
 
   /// Sends a password reset email to [email].
-  Future<void> sendPasswordReset({required String email});
+  Future<void> sendPasswordReset({required String email}) {
+    return _executeAuthAction(
+      () => _auth.sendPasswordResetEmail(email: email),
+      fallbackMessage:
+          'Unable to send password reset email right now. Please try again.',
+    );
+  }
+
+  /// Fetches the user's saved `displayName` from `users/{uid}`, returning
+  /// `null` if unavailable.
+  Future<String?> getUserDisplayName(String uid) async {
+    final trimmedUid = uid.trim();
+    if (trimmedUid.isEmpty) return null;
+    try {
+      final doc = await _firestore
+          .collection(FirestoreConstants.usersCollection)
+          .doc(trimmedUid)
+          .get();
+      final raw = doc.data()?[FirestoreConstants.fieldDisplayName];
+      return raw is String ? raw : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _updateDisplayNameBestEffort(
+    User user,
+    String displayName,
+  ) async {
+    try {
+      await user.updateDisplayName(displayName);
+    } catch (_) {
+      // Non-critical Auth profile update: Firestore users/{uid} remains the
+      // primary user profile record and successful Auth registration stands.
+    }
+  }
+
+  Future<void> _executeAuthAction(
+    Future<void> Function() action, {
+    required String fallbackMessage,
+  }) async {
+    try {
+      await action();
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_mapFirebaseAuthError(e));
+    } catch (_) {
+      throw AuthException(fallbackMessage);
+    }
+  }
+
+  String _mapFirebaseAuthError(FirebaseAuthException e) {
+    if (kDebugMode) {
+      debugPrint('FirebaseAuthException [${e.code}]: ${e.message}');
+    }
+    switch (e.code) {
+      case 'email-already-in-use':
+        return 'An account already exists with that email address.';
+      case 'invalid-email':
+        return 'Please enter a valid email address.';
+      case 'weak-password':
+        return 'The password is too weak. Please choose a stronger password.';
+      case 'operation-not-allowed':
+        return 'Email and password authentication is currently disabled.';
+      case 'user-not-found':
+        return 'No account found with that email address.';
+      case 'wrong-password':
+        return 'Incorrect password. Please try again.';
+      case 'invalid-credential':
+        return 'Invalid email or password. Please try again.';
+      case 'user-disabled':
+        return 'This account has been disabled.';
+      case 'network-request-failed':
+        return 'Network error. Check your connection and try again.';
+      case 'too-many-requests':
+        return 'Too many attempts. Please wait a moment and try again.';
+      default:
+        return e.message ?? 'Authentication failed. Please try again.';
+    }
+  }
 }

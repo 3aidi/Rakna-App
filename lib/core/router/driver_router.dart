@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/datasources/firebase/firebase_auth_repository.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../features/authentication/screens/forgot_password_screen.dart';
 import '../../features/authentication/screens/login_screen.dart';
@@ -23,7 +22,7 @@ class DriverRouter {
   static String resolveInitialRoute({required bool isAuthenticated}) =>
       isAuthenticated ? homeRoute : initialRoute;
 
-  static final AuthRepository _authRepository = FirebaseAuthRepository();
+  static final AuthRepository _authRepository = AuthRepository();
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {

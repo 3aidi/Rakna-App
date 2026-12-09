@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../data/datasources/firebase/firebase_auth_repository.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_primary_button.dart';
 import '../widgets/auth_text_field.dart';
@@ -25,12 +24,10 @@ class RegisterScreen extends StatefulWidget {
   final Future<void> Function(String name, String email, String password)?
   onRegister;
 
-  /// Called after registration succeeds.
-  /// Left null while the Home destination screen/route is not implemented.
+  /// Called after registration succeeds to navigate to the Driver Home screen.
   final VoidCallback? onSuccess;
 
-  /// Called when "Sign In" is tapped.
-  /// Left null while the Login destination screen/route is not implemented.
+  /// Called when "Sign In" is tapped to navigate to the Login screen.
   final VoidCallback? onSignInTap;
 
   @override
@@ -70,7 +67,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (register != null) {
         await register(name, email, password);
       } else {
-        final repository = widget.authRepository ?? FirebaseAuthRepository();
+        final repository = widget.authRepository ?? AuthRepository();
         await repository.registerWithEmailAndPassword(
           name: name,
           email: email,
@@ -113,11 +110,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (onSignInTap != null) {
       onSignInTap();
     } else {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Login screen is not implemented yet.')),
-        );
+      Navigator.of(context).maybePop();
     }
   }
 
@@ -184,14 +177,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     textInputAction: TextInputAction.next,
                     hint: 'Email address',
                     icon: Icons.email_outlined,
-                    validator: (value) {
-                      final v = value?.trim() ?? '';
-                      if (v.isEmpty) return AppStrings.emailRequired;
-                      if (!v.contains('@') || !v.contains('.')) {
-                        return AppStrings.emailInvalid;
-                      }
-                      return null;
-                    },
+                    validator: AuthTextField.validateEmail,
                   ),
                   const SizedBox(height: AppDimensions.spacingMd),
                   AuthTextField(
@@ -202,15 +188,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     icon: Icons.lock_outline,
                     onToggleObscure: () =>
                         setState(() => _obscurePassword = !_obscurePassword),
-                    validator: (value) {
-                      if ((value ?? '').isEmpty) {
-                        return AppStrings.passwordRequired;
-                      }
-                      if ((value ?? '').length < 6) {
-                        return AppStrings.passwordMinLength;
-                      }
-                      return null;
-                    },
+                    validator: AuthTextField.validatePassword,
                   ),
                   const SizedBox(height: AppDimensions.spacingMd),
                   AuthTextField(
