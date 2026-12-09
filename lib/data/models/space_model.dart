@@ -5,13 +5,11 @@ import 'model_parsing.dart';
 
 /// Operational status of a space in `parking_areas/{areaId}/spaces/{spaceId}`.
 enum SpaceStatus {
-  available,
-  reserved,
-  occupied,
-  unavailable;
+  free,
+  reserved;
 
   static SpaceStatus fromValue(Object? raw) =>
-      ModelParsing.parseEnum(values, raw, 'status');
+      ModelParsing.parseEnum(values, raw, FirestoreConstants.fieldStatus);
 }
 
 /// Individual parking space document stored under the
@@ -21,21 +19,30 @@ class SpaceModel {
     this.id,
     required String spaceNumber,
     required this.status,
-    required String vehicleType,
     required DateTime createdAt,
     required DateTime updatedAt,
-  }) : spaceNumber = ModelParsing.validateNonEmpty(spaceNumber, 'spaceNumber'),
-       vehicleType = ModelParsing.validateNonEmpty(vehicleType, 'vehicleType'),
+  }) : spaceNumber = ModelParsing.validateNonEmpty(
+         spaceNumber,
+         FirestoreConstants.fieldSpaceNumber,
+       ),
        createdAt = ModelParsing.normalizeDateTime(createdAt),
        updatedAt = ModelParsing.normalizeDateTime(updatedAt);
 
   /// Creates a [SpaceModel] from a Firestore document map.
   factory SpaceModel.fromMap(Map<String, dynamic> map, {String? id}) {
+    if (map.containsKey('vehicleType')) {
+      throw const FormatException(
+        'Field "vehicleType" is no longer supported in SpaceModel.',
+      );
+    }
+
     return SpaceModel(
       id: id,
-      spaceNumber: ModelParsing.requireString(map, 'spaceNumber'),
+      spaceNumber: ModelParsing.requireString(
+        map,
+        FirestoreConstants.fieldSpaceNumber,
+      ),
       status: SpaceStatus.fromValue(map[FirestoreConstants.fieldStatus]),
-      vehicleType: ModelParsing.requireString(map, 'vehicleType'),
       createdAt: ModelParsing.requireTimestamp(
         map,
         FirestoreConstants.fieldCreatedAt,
@@ -50,16 +57,14 @@ class SpaceModel {
   final String? id;
   final String spaceNumber;
   final SpaceStatus status;
-  final String vehicleType;
   final DateTime createdAt;
   final DateTime updatedAt;
 
   /// Serializes this parking space to a Firestore-compatible map.
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
-      'spaceNumber': spaceNumber,
+      FirestoreConstants.fieldSpaceNumber: spaceNumber,
       FirestoreConstants.fieldStatus: status.name,
-      'vehicleType': vehicleType,
       FirestoreConstants.fieldCreatedAt: Timestamp.fromDate(createdAt),
       FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(updatedAt),
     };
@@ -69,7 +74,6 @@ class SpaceModel {
     String? id,
     String? spaceNumber,
     SpaceStatus? status,
-    String? vehicleType,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -77,7 +81,6 @@ class SpaceModel {
       id: id ?? this.id,
       spaceNumber: spaceNumber ?? this.spaceNumber,
       status: status ?? this.status,
-      vehicleType: vehicleType ?? this.vehicleType,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -90,12 +93,11 @@ class SpaceModel {
             id == other.id &&
             spaceNumber == other.spaceNumber &&
             status == other.status &&
-            vehicleType == other.vehicleType &&
             createdAt == other.createdAt &&
             updatedAt == other.updatedAt;
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, spaceNumber, status, vehicleType, createdAt, updatedAt);
+      Object.hash(id, spaceNumber, status, createdAt, updatedAt);
 }
