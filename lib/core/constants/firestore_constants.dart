@@ -3,6 +3,7 @@ class FirestoreConstants {
   FirestoreConstants._();
 
   static const String usersCollection = 'users';
+  static const String adminsCollection = 'admins';
   static const String parkingAreasCollection = 'parking_areas';
   static const String spacesSubcollection = 'spaces';
   static const String spaceLocksSubcollection = 'space_locks';

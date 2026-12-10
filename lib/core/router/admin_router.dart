@@ -1,26 +1,86 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Route configuration for the Admin web dashboard application.
+import '../../data/repositories/auth_repository.dart';
+import '../../features/admin/dashboard/screens/admin_dashboard_screen.dart';
+import '../../features/admin/dashboard/screens/admin_login_screen.dart';
+
+/// Route configuration and access guard for the Admin web dashboard.
 class AdminRouter {
   AdminRouter._();
 
-  static const String initialRoute = '/';
+  static const String loginRoute = '/login';
+  static const String dashboardRoute = '/dashboard';
+  static const String initialRoute = loginRoute;
 
-  static Route<dynamic> onGenerateRoute(RouteSettings settings) {
+  /// Returns the startup route based on verified admin authentication state.
+  static String resolveInitialRoute({required bool isAdminAuthenticated}) =>
+      isAdminAuthenticated ? dashboardRoute : loginRoute;
+
+  static Route<dynamic> onGenerateRoute(
+    RouteSettings settings, {
+    required AuthRepository authRepository,
+    required bool Function() isVerifiedAdmin,
+    required VoidCallback onAdminSignedIn,
+    ValueChanged<bool>? onSigningInChanged,
+    String? initialErrorMessage,
+  }) {
+    final isAdmin = isVerifiedAdmin();
+
+    switch (settings.name) {
+      case dashboardRoute:
+        if (!isAdmin) {
+          return _buildLoginRoute(
+            const RouteSettings(name: loginRoute),
+            authRepository: authRepository,
+            onAdminSignedIn: onAdminSignedIn,
+            onSigningInChanged: onSigningInChanged,
+            initialErrorMessage: initialErrorMessage,
+          );
+        }
+        return _buildDashboardRoute(settings, authRepository: authRepository);
+      case loginRoute:
+      default:
+        if (isAdmin) {
+          return _buildDashboardRoute(
+            const RouteSettings(name: dashboardRoute),
+            authRepository: authRepository,
+          );
+        }
+        return _buildLoginRoute(
+          const RouteSettings(name: loginRoute),
+          authRepository: authRepository,
+          onAdminSignedIn: onAdminSignedIn,
+          onSigningInChanged: onSigningInChanged,
+          initialErrorMessage: initialErrorMessage,
+        );
+    }
+  }
+
+  static Route<dynamic> _buildLoginRoute(
+    RouteSettings settings, {
+    required AuthRepository authRepository,
+    required VoidCallback onAdminSignedIn,
+    ValueChanged<bool>? onSigningInChanged,
+    String? initialErrorMessage,
+  }) {
     return MaterialPageRoute<void>(
       settings: settings,
-      builder: (_) => const _AdminPlaceholderPage(),
+      builder: (_) => AdminLoginScreen(
+        authRepository: authRepository,
+        onAdminSignedIn: onAdminSignedIn,
+        onSigningInChanged: onSigningInChanged,
+        initialErrorMessage: initialErrorMessage,
+      ),
     );
   }
-}
 
-class _AdminPlaceholderPage extends StatelessWidget {
-  const _AdminPlaceholderPage();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('Rakna — Admin Dashboard')),
+  static Route<dynamic> _buildDashboardRoute(
+    RouteSettings settings, {
+    required AuthRepository authRepository,
+  }) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => AdminDashboardScreen(authRepository: authRepository),
     );
   }
 }
