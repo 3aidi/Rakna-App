@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/constants/app_colors.dart';
-
 /// Map pin widget displaying a parking area marker (`P`).
 class ParkingMarkerPin extends StatelessWidget {
   const ParkingMarkerPin({super.key, required this.isSelected});
+
+  static const Color _markerGrey = Color(0xFF6B6B6B);
+  static const Color _markerSelectedGrey = Color(0xFF3F3F3F);
 
   final bool isSelected;
 
@@ -13,13 +14,13 @@ class ParkingMarkerPin extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFF1E22AA) : AppColors.primary,
+        color: isSelected ? _markerSelectedGrey : _markerGrey,
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white, width: isSelected ? 3 : 2.5),
         boxShadow: [
           BoxShadow(
             color: isSelected
-                ? AppColors.primary.withValues(alpha: 0.45)
+                ? Colors.black.withValues(alpha: 0.35)
                 : Colors.black26,
             blurRadius: isSelected ? 10 : 6,
             offset: const Offset(0, 2),

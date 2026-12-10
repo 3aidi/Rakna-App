@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/repositories/admin_area_repository.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../features/admin/dashboard/screens/admin_dashboard_screen.dart';
 import '../../features/admin/dashboard/screens/admin_login_screen.dart';
+import '../../features/admin/parking/screens/admin_areas_screen.dart';
 
 /// Route configuration and access guard for the Admin web dashboard.
 class AdminRouter {
@@ -10,6 +12,7 @@ class AdminRouter {
 
   static const String loginRoute = '/login';
   static const String dashboardRoute = '/dashboard';
+  static const String areasRoute = '/areas';
   static const String initialRoute = loginRoute;
 
   /// Returns the startup route based on verified admin authentication state.
@@ -19,6 +22,7 @@ class AdminRouter {
   static Route<dynamic> onGenerateRoute(
     RouteSettings settings, {
     required AuthRepository authRepository,
+    required AdminAreaRepository adminAreaRepository,
     required bool Function() isVerifiedAdmin,
     required VoidCallback onAdminSignedIn,
     ValueChanged<bool>? onSigningInChanged,
@@ -38,6 +42,21 @@ class AdminRouter {
           );
         }
         return _buildDashboardRoute(settings, authRepository: authRepository);
+      case areasRoute:
+        if (!isAdmin) {
+          return _buildLoginRoute(
+            const RouteSettings(name: loginRoute),
+            authRepository: authRepository,
+            onAdminSignedIn: onAdminSignedIn,
+            onSigningInChanged: onSigningInChanged,
+            initialErrorMessage: initialErrorMessage,
+          );
+        }
+        return _buildAreasRoute(
+          settings,
+          authRepository: authRepository,
+          adminAreaRepository: adminAreaRepository,
+        );
       case loginRoute:
       default:
         if (isAdmin) {
@@ -80,7 +99,24 @@ class AdminRouter {
   }) {
     return MaterialPageRoute<void>(
       settings: settings,
-      builder: (_) => AdminDashboardScreen(authRepository: authRepository),
+      builder: (context) => AdminDashboardScreen(
+        authRepository: authRepository,
+        onOpenParkingAreas: () => Navigator.of(context).pushNamed(areasRoute),
+      ),
+    );
+  }
+
+  static Route<dynamic> _buildAreasRoute(
+    RouteSettings settings, {
+    required AuthRepository authRepository,
+    required AdminAreaRepository adminAreaRepository,
+  }) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => AdminAreasScreen(
+        authRepository: authRepository,
+        adminAreaRepository: adminAreaRepository,
+      ),
     );
   }
 }

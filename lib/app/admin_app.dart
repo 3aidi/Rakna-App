@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_strings.dart';
 import '../core/router/admin_router.dart';
+import '../data/repositories/admin_area_repository.dart';
 import '../data/repositories/auth_repository.dart';
 
 /// Root widget for the Admin web dashboard application.
@@ -26,6 +27,7 @@ class AdminApp extends StatefulWidget {
 class _AdminAppState extends State<AdminApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final AuthRepository _authRepository = AuthRepository();
+  final AdminAreaRepository _adminAreaRepository = AdminAreaRepository();
 
   StreamSubscription<User?>? _authSubscription;
   late bool _isVerifiedAdmin;
@@ -85,7 +87,7 @@ class _AdminAppState extends State<AdminApp> {
   }
 
   void _markAdminSignedIn() {
-    if (_isVerifiedAdmin || _isLoginInProgress) return;
+    if (_isVerifiedAdmin) return;
     _isVerifiedAdmin = true;
     _initialLoginError = null;
     _navigateToRoute(AdminRouter.dashboardRoute);
@@ -131,6 +133,7 @@ class _AdminAppState extends State<AdminApp> {
         return AdminRouter.onGenerateRoute(
           settings,
           authRepository: _authRepository,
+          adminAreaRepository: _adminAreaRepository,
           isVerifiedAdmin: () => _isVerifiedAdmin,
           onAdminSignedIn: _markAdminSignedIn,
           onSigningInChanged: (inProgress) => _isLoginInProgress = inProgress,

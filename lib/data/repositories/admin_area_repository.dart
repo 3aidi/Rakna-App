@@ -148,7 +148,7 @@ class AdminAreaRepository {
     required double latitude,
     required double longitude,
     required double hourlyRateEgp,
-    required ParkingAreaStatus status,
+    ParkingAreaStatus? status,
   }) async {
     final normalizedId = ModelParsing.validateNonEmpty(areaId, 'areaId');
     final trimmedName = ModelParsing.validateNonEmpty(name, 'name');
@@ -174,6 +174,7 @@ class AdminAreaRepository {
               precision: _geohashPrecision,
             )
           : existing.geohash;
+      final nextStatus = status ?? existing.status;
       final now = DateTime.now().toUtc();
 
       await docRef
@@ -184,7 +185,7 @@ class AdminAreaRepository {
             'longitude': longitude,
             FirestoreConstants.fieldGeohash: nextGeohash,
             'hourlyRateMinorUnits': hourlyRateMinorUnits,
-            FirestoreConstants.fieldStatus: status.name,
+            FirestoreConstants.fieldStatus: nextStatus.name,
             FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(now),
           })
           .timeout(_operationTimeout);
@@ -196,7 +197,7 @@ class AdminAreaRepository {
         longitude: longitude,
         geohash: nextGeohash,
         hourlyRateMinorUnits: hourlyRateMinorUnits,
-        status: status,
+        status: nextStatus,
         updatedAt: now,
       );
     } on AreaRepositoryException {
