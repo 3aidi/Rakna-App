@@ -3,19 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 
-/// Shared status color tokens used across the booking bottom sheet steps.
-class BookingSheetColors {
-  BookingSheetColors._();
-
-  static const Color availableFill = Color(0xFFECFDF5);
-  static const Color availableBorder = Color(0xFFA7F3D0);
-  static const Color availableText = Color(0xFF047857);
-  static const Color availableDot = Color(0xFF10B981);
-  static const Color errorFill = Color(0xFFFEF2F2);
-  static const Color errorBorder = Color(0xFFFECACA);
-  static const Color errorText = Color(0xFFDC2626);
-}
-
 /// Top header row with optional back button, title/subtitle, and close button.
 class BookingSheetHeader extends StatelessWidget {
   const BookingSheetHeader({

@@ -1,6 +1,6 @@
-# Smart Parking Reservation
+# Rakna — Smart Parking Reservation
 
-A lightweight Flutter project (`smart_parking`) structured as a **single Flutter codebase** containing **two completely separate applications** backed by a shared Firebase project and shared data layer:
+A Flutter project (`smart_parking`) structured as a **single Flutter codebase** containing **two separate applications** backed by a shared Firebase project and shared data layer:
 
 - **Driver Mobile Application** (Flutter Android)
 - **Admin Web Dashboard** (Flutter Web)
@@ -9,19 +9,19 @@ A lightweight Flutter project (`smart_parking`) structured as a **single Flutter
 
 ## Project Objectives
 
-- Provide drivers with a dedicated mobile experience to browse parking areas, check space availability, reserve parking spaces, and manage active reservations.
-- Provide administrators with a dedicated web dashboard to monitor parking operations, manage parking areas/spaces, and oversee reservations.
-- Keep driver and admin interfaces, navigation, and entry points strictly isolated while sharing common data models, repository contracts, Firebase data sources, and authentication primitives.
+- Provide drivers with a mobile experience to discover nearby parking areas on an interactive map, check real-time space availability, reserve parking spots in advance (Pay at Parking in EGP), and manage active reservations.
+- Provide administrators with a dedicated web dashboard to sign in with role-verified admin access and manage parking areas, coordinates, status, and hourly EGP rates.
+- Keep driver and admin interfaces, navigation, and entry points strictly isolated while sharing core constants, widgets, utilities, data models, and Firestore repositories.
 
 ---
 
 ## Application Architecture
 
-This repository uses a lightweight, feature-organized architecture inside a single Flutter codebase:
+This repository uses a clean, feature-organized Flutter architecture inside a single codebase:
 
-- **Strict App Separation:** The Driver Mobile App and Admin Web Dashboard have independent entry points, root widgets, and routers. The admin interface is never embedded inside the driver application's navigation or UI.
-- **Shared Core & Data Layer:** Both applications share `core/` utilities and `data/` models, repositories, and Firebase data sources.
-- **Feature Isolation:** UI and feature logic are organized under `features/authentication/`, `features/driver/`, and `features/admin/`.
+- **Strict App Separation:** The Driver Mobile App and Admin Web Dashboard have independent entry points, root widgets, and routers. The admin interface is never embedded inside the driver app.
+- **Shared Core & Data Layer:** Both applications share `core/` constants, reusable widgets, and utilities alongside `data/` domain models and Cloud Firestore repositories.
+- **Feature Isolation:** UI screens and feature widgets are organized under `features/authentication/`, `features/driver/`, and `features/admin/`.
 
 ### Two Applications & Entry Points
 
@@ -36,17 +36,21 @@ Both `lib/main.dart` and `lib/main_admin.dart` initialize Firebase via `DefaultF
 
 ## Shared Firebase Backend
 
-Both applications connect to the same Firebase project (`smart-parking-cbd24`) for authentication (`firebase_auth`) and database persistence (`cloud_firestore`) through the shared `lib/data/` layer. The Firestore collection names and schema are pending.
+Both applications connect to the same Firebase project (`smart-parking-cbd24`) for authentication (`firebase_auth`) and database persistence (`cloud_firestore`) through `lib/data/`.
 
-- **Android Firebase Setup (Configured):** Configured in `firebase.json`, `android/app/google-services.json` (package `com.aidi.smart_parking`), `android/app/build.gradle.kts` (`ndkVersion = "28.2.13676358"`), and `lib/firebase_options.dart` (`DefaultFirebaseOptions.android`).
-- **Web Firebase Setup (Configured):** Flutter `web/` platform files are generated and Web Firebase options are registered in `firebase.json` and `lib/firebase_options.dart` (`DefaultFirebaseOptions.web`).
-- **Firestore Security Rules (Pending):** `firestore.rules` is not yet added to the repository or deployed.
+- **Collections (`lib/core/constants/firestore_constants.dart`):**
+  - `users/{uid}` — Driver profile documents (`displayName`, `email`, timestamps)
+  - `admins/{uid}` — Authorized admin role lookup documents
+  - `parking_areas/{areaId}` — Parking area records with geohash coordinates, hourly rate in minor units (`EGP`), and status
+  - `parking_areas/{areaId}/spaces/{spaceId}` — Individual numbered parking spaces
+  - `parking_areas/{areaId}/space_locks/{spaceId}` — Transaction-guarded active time-slot locks preventing double bookings
+  - `reservations/{reservationId}` — Driver booking records (`startTime`, `endTime`, `totalPriceMinorUnits`, `status`)
+- **Android & Web Firebase Setup:** Configured in `firebase.json`, `android/app/google-services.json`, `android/app/build.gradle.kts` (`ndkVersion = "28.2.13676358"`), and `lib/firebase_options.dart`.
+- **Firestore Security Rules & Indexes:** Defined in `firestore.rules` and `firestore.indexes.json`.
 
 ---
 
 ## Folder Structure
-
-Empty leaf directories contain `.gitkeep` files so the full structure is preserved in Git.
 
 ```text
 lib/
@@ -60,57 +64,93 @@ lib/
 │
 ├── core/
 │   ├── constants/
-│   ├── theme/
+│   │   ├── app_colors.dart
+│   │   ├── app_dimensions.dart
+│   │   ├── app_strings.dart
+│   │   ├── firestore_constants.dart
+│   │   └── map_constants.dart
 │   ├── router/
 │   │   ├── driver_router.dart
 │   │   └── admin_router.dart
-│   ├── widgets/
-│   └── utils/
+│   ├── utils/
+│   │   ├── booking_utils.dart
+│   │   ├── geohash_utils.dart
+│   │   └── location_service.dart
+│   └── widgets/
+│       └── status_views.dart
 │
 ├── data/
 │   ├── models/
-│   │   ├── user_model.dart
 │   │   ├── area_model.dart
+│   │   ├── model_parsing.dart
+│   │   ├── reservation_model.dart
 │   │   ├── space_model.dart
-│   │   └── reservation_model.dart
-│   ├── repositories/
-│   │   ├── auth_repository.dart
-│   │   ├── area_repository.dart
-│   │   └── reservation_repository.dart
-│   └── datasources/
-│       └── firebase/
+│   │   └── user_model.dart
+│   └── repositories/
+│       ├── admin_area_repository.dart
+│       ├── area_repository.dart
+│       ├── auth_repository.dart
+│       ├── reservation_repository.dart
+│       └── space_repository.dart
 │
 └── features/
     ├── authentication/
     │   ├── screens/
-    │   ├── widgets/
-    │   └── providers/
-    ├── driver/
-    │   ├── home/
-    │   │   ├── screens/
-    │   │   └── widgets/
-    │   ├── parking/
-    │   │   ├── screens/
-    │   │   └── widgets/
-    │   ├── booking/
-    │   │   ├── screens/
-    │   │   └── widgets/
-    │   ├── reservations/
-    │   │   ├── screens/
-    │   │   └── widgets/
-    │   └── profile/
+    │   │   ├── admin_login_screen.dart
+    │   │   ├── forgot_password_screen.dart
+    │   │   ├── login_screen.dart
+    │   │   └── register_screen.dart
+    │   └── widgets/
+    │       ├── auth_primary_button.dart
+    │       └── auth_text_field.dart
+    ├── admin/
+    │   ├── dashboard/
+    │   │   └── screens/
+    │   │       └── admin_dashboard_screen.dart
+    │   └── parking/
     │       ├── screens/
+    │       │   └── admin_areas_screen.dart
     │       └── widgets/
-    └── admin/
-        ├── dashboard/
-        │   ├── screens/
+    │           └── area_form_dialog.dart
+    └── driver/
+        ├── shell/
         │   └── widgets/
-        ├── parking/
+        │       ├── greeting_header.dart
+        │       └── home_bottom_navigation.dart
+        ├── onboarding/
+        │   └── screens/
+        │       └── onboarding_screen.dart
+        ├── home/
+        │   ├── home_map_helpers.dart
         │   ├── screens/
+        │   │   └── home_screen.dart
         │   └── widgets/
-        └── reservations/
+        │       ├── home_map_overlays.dart
+        │       ├── parking_details_card.dart
+        │       ├── parking_marker.dart
+        │       ├── parking_search_bar.dart
+        │       └── search_suggestions_panel.dart
+        ├── booking/
+        │   └── widgets/
+        │       ├── booking_bottom_sheet.dart
+        │       ├── booking_confirmed_step.dart
+        │       ├── booking_review_step.dart
+        │       ├── booking_sheet_widgets.dart
+        │       ├── booking_spaces_step.dart
+        │       └── booking_time_step.dart
+        ├── reservations/
+        │   └── widgets/
+        │       ├── my_bookings_view.dart
+        │       └── reservation_card.dart
+        └── profile/
             ├── screens/
+            │   └── profile_screen.dart
             └── widgets/
+                ├── edit_profile_dialog.dart
+                ├── profile_about_section.dart
+                ├── profile_header.dart
+                ├── profile_menu_item.dart
+                └── profile_menu_section.dart
 ```
 
 ---
@@ -121,26 +161,44 @@ lib/
 | :--- | :--- |
 | `lib/main.dart`, `lib/main_admin.dart` | Application entry points for the Driver Mobile App and Admin Web Dashboard. |
 | `lib/firebase_options.dart` | FlutterFire-generated Firebase configuration options for Android and Web. |
-| `lib/app/` | Root `MaterialApp` configuration for each application (`DriverApp`, `AdminApp`). |
-| `lib/core/` | Shared constants, theme configuration, reusable UI widgets, utility helpers, and separate app routers (`driver_router.dart`, `admin_router.dart`). |
-| `lib/data/models/` | Shared domain data models (`UserModel`, `AreaModel`, `SpaceModel`, `ReservationModel`); Firestore schema is pending. |
-| `lib/data/repositories/` | Application-facing data access contracts (`AuthRepository`, `AreaRepository`, `ReservationRepository`). |
-| `lib/data/datasources/firebase/` | Firebase-specific data source implementations (Firestore / Firebase Auth). |
-| `lib/features/authentication/` | Authentication screens, widgets, and state/providers shared by both applications. |
-| `lib/features/driver/` | Driver-facing features: `home`, `parking`, `booking`, `reservations`, and `profile`. |
-| `lib/features/admin/` | Admin-facing features: `dashboard`, `parking`, and `reservations`. |
+| `lib/app/` | Root `MaterialApp` shells and auth-state listeners (`DriverApp`, `AdminApp`). |
+| `lib/core/` | Shared color/dimension/string/Firestore/map constants, routers, reusable status views, and pure-Dart utilities (`BookingUtils`, `GeohashUtils`, `LocationService`). |
+| `lib/data/models/` | Immutable domain models (`UserModel`, `AreaModel`, `SpaceModel`, `ReservationModel`) and shared Firestore parsing helpers. |
+| `lib/data/repositories/` | Cloud Firestore and Firebase Auth repositories (`AuthRepository`, `AreaRepository`, `AdminAreaRepository`, `SpaceRepository`, `ReservationRepository`). |
+| `lib/features/authentication/` | Shared sign-in, sign-up, password reset, and admin login screens and form widgets. |
+| `lib/features/driver/` | Driver-facing features: `shell`, `onboarding`, `home`, `booking`, `reservations`, and `profile`. |
+| `lib/features/admin/` | Admin-facing web features: `dashboard` and `parking` area management. |
+
+---
+
+## Implemented Features
+
+### Driver Mobile Application
+- **Onboarding & Authentication:** Welcome screen, email/password sign-in, driver registration with Firestore user profile creation, and password reset.
+- **Interactive Map Discovery:** OpenStreetMap (`flutter_map`) discovery with GPS centering, geohash-bounded Firestore viewport queries, name search with nearby suggestions, and floating parking details cards.
+- **Concurrency-Safe Booking Flow:** Multi-step bottom sheet for date/time/duration selection (1–10 hours), live space availability grid backed by `space_locks`, booking review with EGP pricing, and atomic Firestore transaction booking.
+- **My Bookings & Profile:** View reservation history with status badges, cancel upcoming reservations before start time, edit display name, and sign out.
+
+### Admin Web Dashboard
+- **Role-Verified Access:** Dedicated admin sign-in screen backed by Firestore `admins/{uid}` verification and route guards in `AdminRouter`.
+- **Dashboard & Parking Area Management:** Admin overview dashboard and full parking areas CRUD screen (list, add, edit, status toggle, and guarded delete with automatic geohash encoding).
 
 ---
 
 ## Technology Stack
 
-Based on the current `pubspec.yaml`:
+Based on `pubspec.yaml`:
 
 - **Framework & SDK:** Flutter SDK, Dart SDK (`^3.14.0`)
 - **Firebase:**
   - `firebase_core: ^5.2.0`
   - `firebase_auth: ^7.1.0`
   - `cloud_firestore: ^7.2.0`
+- **Maps, Location & Formatting:**
+  - `flutter_map: ^8.4.0`
+  - `latlong2: ^0.10.1`
+  - `geolocator: ^14.1.2`
+  - `intl: ^0.20.3`
 - **UI & Icons:**
   - `material_ui: ^1.1.0`
   - `cupertino_icons: ^1.0.8`
@@ -179,29 +237,3 @@ Based on the current `pubspec.yaml`:
    ```bash
    flutter run -d chrome -t lib/main_admin.dart
    ```
-
----
-
-## Current Implementation Status
-
-> **Note:** This repository is currently at the **architecture scaffolding stage**. Application features and business logic have not been implemented yet.
-
-### Already Configured
-- Flutter project workspace and `pubspec.yaml` dependencies (`firebase_core`, `firebase_auth`, `cloud_firestore`, `material_ui`, `cupertino_icons`).
-- Android platform configuration (`android/app/build.gradle.kts` pinned to `ndkVersion = "28.2.13676358"`) and Android Firebase integration (`smart-parking-cbd24`, `android/app/google-services.json`, `DefaultFirebaseOptions.android`).
-- Flutter `web/` platform directory and Web Firebase integration (`DefaultFirebaseOptions.web` in `lib/firebase_options.dart`).
-- Dual entry points (`lib/main.dart` and `lib/main_admin.dart`), root app shells (`DriverApp`, `AdminApp`), and isolated placeholder routers (`DriverRouter`, `AdminRouter`).
-- Default Flutter counter demo and `test/widget_test.dart` removed.
-
-### Architecture Prepared for Future Implementation
-- Git-tracked folder skeleton (with `.gitkeep` placeholders) for `core/`, `data/` (`models/`, `repositories/`, `datasources/firebase/`), `features/authentication/`, `features/driver/`, and `features/admin/`.
-- Minimal placeholder model and repository declarations (`UserModel`, `AreaModel`, `SpaceModel`, `ReservationModel`, `AuthRepository`, `AreaRepository`, `ReservationRepository`); Firestore schema is pending.
-
-### Not Yet Implemented
-- Authentication (sign-in, sign-up, role resolution, route guards).
-- Parking area and space CRUD operations.
-- Driver parking discovery, booking flow, reservation management, and profile screens.
-- Admin dashboard analytics, parking management UI, and reservation oversight screens.
-- Firestore queries and Firebase data source implementations.
-- `firestore.rules` file and deployed Firestore security rules.
-- Automated unit, widget, and integration tests.

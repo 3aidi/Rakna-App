@@ -21,11 +21,17 @@ class GeohashUtils {
   GeohashUtils._();
 
   static const String _base32 = '0123456789bcdefghjkmnpqrstuvwxyz';
-  static const int maxPrecision = 6;
   static const int minPrecision = 1;
+  static const int maxQueryPrecision = 6;
+  static const int defaultEncodePrecision = 7;
+  static const int maxEncodePrecision = 12;
 
   /// Encodes [latitude] and [longitude] into a base32 geohash of [precision].
-  static String encode(double latitude, double longitude, {int precision = 7}) {
+  static String encode(
+    double latitude,
+    double longitude, {
+    int precision = defaultEncodePrecision,
+  }) {
     if (!latitude.isFinite || latitude < -90.0 || latitude > 90.0) {
       throw ArgumentError.value(latitude, 'latitude', 'must be in [-90, 90]');
     }
@@ -36,8 +42,12 @@ class GeohashUtils {
         'must be in [-180, 180]',
       );
     }
-    if (precision < 1 || precision > 12) {
-      throw ArgumentError.value(precision, 'precision', 'must be in [1, 12]');
+    if (precision < minPrecision || precision > maxEncodePrecision) {
+      throw ArgumentError.value(
+        precision,
+        'precision',
+        'must be in [$minPrecision, $maxEncodePrecision]',
+      );
     }
 
     var minLat = -90.0;
@@ -92,7 +102,7 @@ class GeohashUtils {
     required double latSpan,
     required double lngSpan,
   }) {
-    for (var p = maxPrecision; p >= minPrecision; p--) {
+    for (var p = maxQueryPrecision; p >= minPrecision; p--) {
       final (cellLatDeg, cellLngDeg) = cellDimensionsDegrees(p);
       if (cellLatDeg >= latSpan && cellLngDeg >= lngSpan) {
         return p;

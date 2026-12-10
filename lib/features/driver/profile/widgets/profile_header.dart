@@ -10,7 +10,7 @@ class ProfileHeader extends StatelessWidget {
     required this.displayName,
     required this.email,
     required this.onEditPressed,
-    this.surfaceColor = const Color(0xFFF6F7FB),
+    this.surfaceColor = AppColors.surface,
     this.isEditEnabled = true,
   });
 
@@ -58,7 +58,11 @@ class ProfileHeader extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [AppColors.primary, Color(0xFF535BF8), Color(0xFF7B83FF)],
+              colors: [
+                AppColors.primary,
+                AppColors.primaryLight,
+                AppColors.primaryGradientEnd,
+              ],
             ),
           ),
           child: Stack(
@@ -173,7 +177,7 @@ class ProfileHeader extends StatelessWidget {
             width: _avatarDiameter,
             height: _avatarDiameter,
             decoration: BoxDecoration(
-              color: const Color(0xFF3340E8),
+              color: AppColors.primaryDark,
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 4),
               boxShadow: [

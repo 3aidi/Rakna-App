@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/booking_utils.dart';
+import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/models/space_model.dart';
 import '../../../../data/repositories/reservation_repository.dart';
@@ -88,8 +89,8 @@ class BookingSpacesStep extends StatelessWidget {
           children: [
             _LegendDot(
               label: 'Available',
-              fill: BookingSheetColors.availableFill,
-              border: BookingSheetColors.availableBorder,
+              fill: AppColors.successSoft,
+              border: AppColors.successBorder,
             ),
             _LegendDot(
               label: 'Taken',
@@ -132,9 +133,9 @@ class BookingSpacesStep extends StatelessWidget {
                 borderColor = AppColors.border;
                 textColor = AppColors.textHint;
               } else {
-                bg = BookingSheetColors.availableFill;
-                borderColor = BookingSheetColors.availableBorder;
-                textColor = BookingSheetColors.availableText;
+                bg = AppColors.successSoft;
+                borderColor = AppColors.successBorder;
+                textColor = AppColors.success;
               }
 
               return Semantics(
@@ -221,62 +222,30 @@ class BookingNoSpacesStep extends StatelessWidget {
           onClose: onClose,
         ),
         Expanded(
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 68,
-                  height: 68,
-                  decoration: const BoxDecoration(
-                    color: BookingSheetColors.errorFill,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.event_busy_outlined,
-                    size: 34,
-                    color: BookingSheetColors.errorText,
-                  ),
+          child: StatusEmptyView(
+            icon: Icons.event_busy_outlined,
+            iconBackgroundColor: AppColors.dangerSoft,
+            iconColor: AppColors.danger,
+            iconContainerSize: 68,
+            iconSize: 34,
+            title: 'No Spaces Available',
+            subtitle:
+                'All spaces at ${area.name} are booked during this interval.',
+            extra: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.dangerSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.dangerBorder),
+              ),
+              child: Text(
+                '${BookingUtils.formatShortDate(startLocal)} · ${BookingUtils.formatTimeRange(startLocal, endLocal)}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.danger,
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'No Spaces Available',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'All spaces at ${area.name} are booked during this interval.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: BookingSheetColors.errorFill,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: BookingSheetColors.errorBorder),
-                  ),
-                  child: Text(
-                    '${BookingUtils.formatShortDate(startLocal)} · ${BookingUtils.formatTimeRange(startLocal, endLocal)}',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: BookingSheetColors.errorText,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

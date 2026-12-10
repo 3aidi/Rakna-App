@@ -1,12 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
-import '../../../../core/constants/app_strings.dart';
-import '../../../../data/repositories/auth_repository.dart';
-import '../../../authentication/widgets/auth_primary_button.dart';
-import '../../../authentication/widgets/auth_text_field.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../data/repositories/auth_repository.dart';
+import '../widgets/auth_primary_button.dart';
+import '../widgets/auth_text_field.dart';
 
 /// Sign-in screen for the Rakna Admin Web Dashboard.
 class AdminLoginScreen extends StatefulWidget {
@@ -129,7 +129,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -224,9 +224,9 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFEF2F2),
+                            color: AppColors.dangerSoft,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFFECACA)),
+                            border: Border.all(color: AppColors.dangerBorder),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,7 +234,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                               const Icon(
                                 Icons.error_outline,
                                 size: 18,
-                                color: Color(0xFFDC2626),
+                                color: AppColors.danger,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -242,7 +242,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                                   _errorMessage!,
                                   style: const TextStyle(
                                     fontSize: 13,
-                                    color: Color(0xFFDC2626),
+                                    color: AppColors.danger,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),

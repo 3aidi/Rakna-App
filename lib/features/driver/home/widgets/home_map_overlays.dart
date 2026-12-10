@@ -42,7 +42,7 @@ class HomeStatusBanner extends StatelessWidget {
       return Center(
         child: _StatusPill(
           icon: Icons.error_outline,
-          iconColor: Colors.red,
+          iconColor: AppColors.danger,
           message: areasError!,
           actionLabel: AppStrings.retry,
           onAction: onRetryAreas,
@@ -63,7 +63,7 @@ class HomeStatusBanner extends StatelessWidget {
       return Center(
         child: _StatusPill(
           icon: Icons.warning_amber_rounded,
-          iconColor: Colors.orange,
+          iconColor: AppColors.warning,
           message: tileErrorMessage!,
           actionLabel: AppStrings.retry,
           onAction: onRetryTiles,
@@ -111,7 +111,7 @@ class _StatusPill extends StatelessWidget {
                 message,
                 style: const TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF1F2937),
+                  color: AppColors.textPrimary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -165,7 +165,7 @@ class CurrentLocationMarker extends StatelessWidget {
         width: 16,
         height: 16,
         decoration: BoxDecoration(
-          color: const Color(0xFF2563EB),
+          color: AppColors.locationBlue,
           shape: BoxShape.circle,
           border: Border.all(color: Colors.white, width: 2.5),
           boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],

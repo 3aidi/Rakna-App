@@ -87,7 +87,7 @@ class OnboardingScreen extends StatelessWidget {
                             'incididunt ut labore et dolore magna aliqua.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Color(0xFFD1D5DB),
+                              color: AppColors.borderStrong,
                               fontSize: 15,
                               height: 1.5,
                             ),

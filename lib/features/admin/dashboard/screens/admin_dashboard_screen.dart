@@ -59,7 +59,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final email = _adminEmail;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
+      backgroundColor: AppColors.surface,
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: AppColors.textPrimary,
@@ -93,18 +93,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Color(0xFFDC2626),
+                        color: AppColors.danger,
                       ),
                     )
                   : const Icon(
                       Icons.logout,
                       size: 18,
-                      color: Color(0xFFDC2626),
+                      color: AppColors.danger,
                     ),
               label: const Text(
                 'Log Out',
                 style: TextStyle(
-                  color: Color(0xFFDC2626),
+                  color: AppColors.danger,
                   fontWeight: FontWeight.w600,
                 ),
               ),

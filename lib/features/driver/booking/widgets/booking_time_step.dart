@@ -146,7 +146,7 @@ class BookingTimeStep extends StatelessWidget {
                             color: isSelected
                                 ? AppColors.primary
                                 : (isPast
-                                      ? const Color(0xFFF9FAFB)
+                                      ? AppColors.surfaceLight
                                       : Colors.white),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
@@ -170,7 +170,7 @@ class BookingTimeStep extends StatelessWidget {
                                   color: isSelected
                                       ? Colors.white.withValues(alpha: 0.9)
                                       : (isPast
-                                            ? const Color(0xFFD1D5DB)
+                                            ? AppColors.borderStrong
                                             : AppColors.textSecondary),
                                 ),
                               ),
@@ -183,7 +183,7 @@ class BookingTimeStep extends StatelessWidget {
                                   color: isSelected
                                       ? Colors.white
                                       : (isPast
-                                            ? const Color(0xFFD1D5DB)
+                                            ? AppColors.borderStrong
                                             : AppColors.textPrimary),
                                 ),
                               ),
@@ -208,7 +208,7 @@ class BookingTimeStep extends StatelessWidget {
                         height: 98,
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF9FAFB),
+                          color: AppColors.surfaceLight,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: AppColors.border),
                         ),
@@ -423,16 +423,16 @@ class BookingTimeStep extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: BookingSheetColors.errorFill,
+          color: AppColors.dangerSoft,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: BookingSheetColors.errorBorder),
+          border: Border.all(color: AppColors.dangerBorder),
         ),
         child: Row(
           children: [
             const Icon(
               Icons.error_outline,
               size: 16,
-              color: BookingSheetColors.errorText,
+              color: AppColors.danger,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -441,7 +441,7 @@ class BookingTimeStep extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: BookingSheetColors.errorText,
+                  color: AppColors.danger,
                 ),
               ),
             ),
@@ -460,16 +460,16 @@ class BookingTimeStep extends StatelessWidget {
         key: const Key('booking_preview_no_spaces'),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: BookingSheetColors.errorFill,
+          color: AppColors.dangerSoft,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: BookingSheetColors.errorBorder),
+          border: Border.all(color: AppColors.dangerBorder),
         ),
         child: Row(
           children: [
             const Icon(
               Icons.event_busy,
               size: 16,
-              color: BookingSheetColors.errorText,
+              color: AppColors.danger,
             ),
             const SizedBox(width: 8),
             const Expanded(
@@ -478,7 +478,7 @@ class BookingTimeStep extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: BookingSheetColors.errorText,
+                  color: AppColors.danger,
                 ),
               ),
             ),
@@ -487,7 +487,7 @@ class BookingTimeStep extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: BookingSheetColors.errorText,
+                color: AppColors.danger,
               ),
             ),
           ],
@@ -499,9 +499,9 @@ class BookingTimeStep extends StatelessWidget {
       key: const Key('booking_preview_available'),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: BookingSheetColors.availableFill,
+        color: AppColors.successSoft,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: BookingSheetColors.availableBorder),
+        border: Border.all(color: AppColors.successBorder),
       ),
       child: Row(
         children: [
@@ -509,7 +509,7 @@ class BookingTimeStep extends StatelessWidget {
             width: 8,
             height: 8,
             decoration: const BoxDecoration(
-              color: BookingSheetColors.availableDot,
+              color: AppColors.successAccent,
               shape: BoxShape.circle,
             ),
           ),
@@ -520,7 +520,7 @@ class BookingTimeStep extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: BookingSheetColors.availableText,
+                color: AppColors.success,
               ),
             ),
           ),
@@ -529,7 +529,7 @@ class BookingTimeStep extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: BookingSheetColors.availableText,
+              color: AppColors.success,
             ),
           ),
         ],

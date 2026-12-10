@@ -291,9 +291,9 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: AppColors.dangerSoft,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFFECACA)),
+                        border: Border.all(color: AppColors.dangerBorder),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,7 +301,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                           const Icon(
                             Icons.error_outline,
                             size: 18,
-                            color: Color(0xFFDC2626),
+                            color: AppColors.danger,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -309,7 +309,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                               _errorMessage!,
                               style: const TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFFDC2626),
+                                color: AppColors.danger,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),

@@ -21,7 +21,7 @@ class AdminAreaRepository {
     : _firestoreOverride = firestore;
 
   static const Duration _operationTimeout = Duration(seconds: 10);
-  static const int _geohashPrecision = 7;
+  static const int _geohashPrecision = GeohashUtils.defaultEncodePrecision;
   static const int _maxBatchOperations = 499;
 
   final FirebaseFirestore? _firestoreOverride;

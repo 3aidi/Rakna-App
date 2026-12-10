@@ -1,7 +1,7 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/booking_utils.dart';
 import '../../../../data/models/area_model.dart';
 
 /// Floating summary card displayed above the bottom navigation bar when a
@@ -15,24 +15,10 @@ class ParkingDetailsCard extends StatelessWidget {
     this.spaceCount,
   });
 
-  static final NumberFormat _wholePriceFormat = NumberFormat('#,##0', 'en_US');
-  static final NumberFormat _fractionalPriceFormat = NumberFormat(
-    '#,##0.00',
-    'en_US',
-  );
-
   final AreaModel area;
   final String? distanceLabel;
   final int? spaceCount;
   final VoidCallback onReservePressed;
-
-  /// Formats [area.hourlyRateMinorUnits] (piastres) into EGP display text.
-  static String formatHourlyPrice(int minorUnits, String currency) {
-    final amountText = minorUnits % 100 == 0
-        ? _wholePriceFormat.format(minorUnits ~/ 100)
-        : _fractionalPriceFormat.format(minorUnits / 100);
-    return '$amountText $currency';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,10 +29,7 @@ class ParkingDetailsCard extends StatelessWidget {
       if (trimmedAddress.isNotEmpty) trimmedAddress,
     ];
     final subtitle = subtitleParts.join(' · ');
-    final priceText = formatHourlyPrice(
-      area.hourlyRateMinorUnits,
-      area.currency,
-    );
+    final priceText = BookingUtils.formatEgp(area.hourlyRateMinorUnits);
 
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 520),
@@ -166,7 +149,7 @@ class ParkingDetailsCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF374151),
+                            color: AppColors.textBody,
                           ),
                         ),
                       ],

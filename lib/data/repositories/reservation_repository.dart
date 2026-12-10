@@ -377,74 +377,6 @@ class ReservationRepository {
     });
   }
 
-  /// Updates [reservationId] to [status], clearing its lock slot if [status]
-  /// does not block availability (`cancelled` or `completed`).
-  ///
-  /// Terminal statuses (`cancelled`, `completed`) cannot be reactivated or
-  /// modified, and confirmed reservations cannot revert to `pending`.
-  Future<void> updateReservationStatus({
-    required String reservationId,
-    required ReservationStatus status,
-  }) async {
-    final normalizedReservationId = ModelParsing.validateNonEmpty(
-      reservationId,
-      FirestoreConstants.fieldReservationId,
-    );
-    final reservationRef = _reservationDocument(normalizedReservationId);
-
-    await _runOperation(FirestoreConstants.reservationsCollection, () async {
-      await _firestore.runTransaction<void>((tx) async {
-        final reservationSnap = await tx.get(reservationRef);
-        final reservationData = reservationSnap.data();
-        if (!reservationSnap.exists || reservationData == null) {
-          throw const ReservationRepositoryException(
-            'Reservation was not found.',
-          );
-        }
-        final existing = ReservationModel.fromMap(
-          reservationData,
-          id: normalizedReservationId,
-        );
-        if (!_isAllowedStatusTransition(existing.status, status)) {
-          throw ReservationRepositoryException(
-            'Invalid reservation status transition from ${existing.status.name} to ${status.name}.',
-          );
-        }
-
-        final lockRef = _spaceLockDocument(
-          existing.parkingAreaId,
-          existing.spaceId,
-        );
-        final shouldReleaseLock = !BookingUtils.reservationBlocksAvailability(
-          status,
-        );
-        final lockSnap = shouldReleaseLock ? await tx.get(lockRef) : null;
-        final lockData = lockSnap?.data();
-        final txNow = DateTime.now().toUtc();
-
-        tx.update(reservationRef, <String, dynamic>{
-          FirestoreConstants.fieldStatus: status.name,
-          FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(txNow),
-        });
-
-        if (shouldReleaseLock &&
-            lockSnap != null &&
-            lockSnap.exists &&
-            lockData != null) {
-          _releaseLockSlot(
-            tx: tx,
-            lockRef: lockRef,
-            lockData: lockData,
-            areaId: existing.parkingAreaId,
-            spaceId: existing.spaceId,
-            reservationId: normalizedReservationId,
-            nowUtc: txNow,
-          );
-        }
-      });
-    });
-  }
-
   /// Returns all reservations belonging to [driverId], ordered newest first.
   Future<List<ReservationModel>> getDriverReservations(String driverId) async {
     final normalizedDriverId = ModelParsing.validateNonEmpty(
@@ -537,24 +469,6 @@ class ReservationRepository {
       }
     }
     return parsed;
-  }
-
-  bool _isAllowedStatusTransition(
-    ReservationStatus from,
-    ReservationStatus to,
-  ) {
-    switch (from) {
-      case ReservationStatus.pending:
-        return to == ReservationStatus.confirmed ||
-            to == ReservationStatus.cancelled ||
-            to == ReservationStatus.completed;
-      case ReservationStatus.confirmed:
-        return to == ReservationStatus.cancelled ||
-            to == ReservationStatus.completed;
-      case ReservationStatus.cancelled:
-      case ReservationStatus.completed:
-        return false;
-    }
   }
 
   Future<T> _runOperation<T>(String scope, Future<T> Function() action) async {

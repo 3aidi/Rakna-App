@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/repositories/admin_area_repository.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../features/admin/dashboard/screens/admin_dashboard_screen.dart';
-import '../../features/admin/dashboard/screens/admin_login_screen.dart';
 import '../../features/admin/parking/screens/admin_areas_screen.dart';
+import '../../features/authentication/screens/admin_login_screen.dart';
 
 /// Route configuration and access guard for the Admin web dashboard.
 class AdminRouter {
@@ -13,7 +13,6 @@ class AdminRouter {
   static const String loginRoute = '/login';
   static const String dashboardRoute = '/dashboard';
   static const String areasRoute = '/areas';
-  static const String initialRoute = loginRoute;
 
   /// Returns the startup route based on verified admin authentication state.
   static String resolveInitialRoute({required bool isAdminAuthenticated}) =>

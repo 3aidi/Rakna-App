@@ -147,7 +147,7 @@ class ReservationCard extends StatelessWidget {
                     : const Text(
                         'Cancel Reservation',
                         style: TextStyle(
-                          color: Color(0xFFDC2626),
+                          color: AppColors.danger,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -166,20 +166,20 @@ class ReservationCard extends StatelessWidget {
       case ReservationStatus.confirmed:
         return (
           label: 'Confirmed',
-          fill: const Color(0xFFECFDF5),
-          text: const Color(0xFF047857),
+          fill: AppColors.successSoft,
+          text: AppColors.success,
         );
       case ReservationStatus.pending:
         return (
           label: 'Pending',
-          fill: const Color(0xFFFEF3C7),
-          text: const Color(0xFFB45309),
+          fill: AppColors.warningSoft,
+          text: AppColors.warning,
         );
       case ReservationStatus.cancelled:
         return (
           label: 'Cancelled',
-          fill: const Color(0xFFFEF2F2),
-          text: const Color(0xFFDC2626),
+          fill: AppColors.dangerSoft,
+          text: AppColors.danger,
         );
       case ReservationStatus.completed:
         return (

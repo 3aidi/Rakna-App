@@ -8,6 +8,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/booking_utils.dart';
+import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/admin_area_repository.dart';
 import '../../../../data/repositories/auth_repository.dart';
@@ -157,7 +158,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
             child: const Text(
               'Delete',
               style: TextStyle(
-                color: Color(0xFFDC2626),
+                color: AppColors.danger,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -213,7 +214,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     final email = _adminEmail;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
+      backgroundColor: AppColors.surface,
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: AppColors.textPrimary,
@@ -246,18 +247,18 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Color(0xFFDC2626),
+                        color: AppColors.danger,
                       ),
                     )
                   : const Icon(
                       Icons.logout,
                       size: 18,
-                      color: Color(0xFFDC2626),
+                      color: AppColors.danger,
                     ),
               label: const Text(
                 'Log Out',
                 style: TextStyle(
-                  color: Color(0xFFDC2626),
+                  color: AppColors.danger,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -368,93 +369,31 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
   Widget _buildBody() {
     if (_isLoading) {
       return _buildMessageCard(
-        child: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(color: AppColors.primary),
-            SizedBox(height: 14),
-            Text(
-              AppStrings.loadingParkingAreas,
-              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-            ),
-          ],
-        ),
+        child: const StatusLoadingView(message: AppStrings.loadingParkingAreas),
       );
     }
 
     if (_errorMessage != null) {
       return _buildMessageCard(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline, size: 40, color: Color(0xFFDC2626)),
-            const SizedBox(height: 12),
-            Text(
-              _errorMessage!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _loadAreas,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text(AppStrings.retry),
-            ),
-          ],
+        child: StatusErrorView(
+          message: _errorMessage!,
+          onRetry: _loadAreas,
         ),
       );
     }
 
     if (_areas.isEmpty) {
       return _buildMessageCard(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: const BoxDecoration(
-                color: AppColors.primarySoft,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.local_parking_outlined,
-                size: 28,
-                color: AppColors.primary,
-              ),
-            ),
-            const SizedBox(height: 14),
-            const Text(
-              'No parking areas yet',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
+        child: StatusEmptyView(
+          icon: Icons.local_parking_outlined,
+          iconContainerSize: 56,
+          iconSize: 28,
+          title: 'No parking areas yet',
+          subtitle:
               'Add your first parking area to make it available in Rakna.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 18),
-            ElevatedButton.icon(
-              onPressed: _handleAddArea,
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Parking Area'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-              ),
-            ),
-          ],
+          actionLabel: 'Add Parking Area',
+          actionIcon: Icons.add,
+          onAction: _handleAddArea,
         ),
       );
     }
@@ -474,7 +413,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
               constraints: BoxConstraints(minWidth: constraints.maxWidth),
               child: DataTable(
                 headingRowColor: WidgetStateProperty.all(
-                  const Color(0xFFF9FAFB),
+                  AppColors.surfaceLight,
                 ),
                 dataRowMinHeight: 56,
                 dataRowMaxHeight: 72,
@@ -588,17 +527,17 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
                         height: 15,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Color(0xFFDC2626),
+                          color: AppColors.danger,
                         ),
                       )
                     : const Icon(
                         Icons.delete_outline,
                         size: 17,
-                        color: Color(0xFFDC2626),
+                        color: AppColors.danger,
                       ),
                 label: const Text(
                   'Delete',
-                  style: TextStyle(color: Color(0xFFDC2626)),
+                  style: TextStyle(color: AppColors.danger),
                 ),
               ),
             ],

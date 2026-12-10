@@ -125,7 +125,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                   _errorMessage!,
                   style: const TextStyle(
                     fontSize: 13,
-                    color: Color(0xFFDC2626),
+                    color: AppColors.danger,
                   ),
                 ),
               ],
