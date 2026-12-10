@@ -117,6 +117,54 @@ class AreaRepository {
     }
   }
 
+  /// Searches all active [AreaModel] records in `parking_areas` matching
+  /// [query] by area name (case-insensitive), regardless of map viewport bounds.
+  Future<List<AreaModel>> searchActiveAreasByName(String query) async {
+    final trimmedQuery = query.trim().toLowerCase();
+    if (trimmedQuery.isEmpty) {
+      return const <AreaModel>[];
+    }
+
+    try {
+      final snapshot = await _firestore
+          .collection(FirestoreConstants.parkingAreasCollection)
+          .where(
+            FirestoreConstants.fieldStatus,
+            isEqualTo: ParkingAreaStatus.active.name,
+          )
+          .get()
+          .timeout(_queryTimeout);
+
+      final results = <AreaModel>[];
+      for (final doc in snapshot.docs) {
+        try {
+          final area = AreaModel.fromMap(doc.data(), id: doc.id);
+          if (area.status == ParkingAreaStatus.active &&
+              area.name.toLowerCase().contains(trimmedQuery)) {
+            results.add(area);
+          }
+        } on FormatException {
+          // Skip malformed records instead of failing search.
+        }
+      }
+      return results;
+    } on TimeoutException {
+      throw const AreaRepositoryException(
+        'Loading parking areas timed out. Please try again.',
+      );
+    } on FirebaseException catch (e) {
+      if (kDebugMode) {
+        debugPrint(
+          'Firestore ${FirestoreConstants.parkingAreasCollection} '
+          'search error [${e.code}]: ${e.message}',
+        );
+      }
+      throw AreaRepositoryException(_mapFirestoreError(e.code));
+    } catch (_) {
+      throw const AreaRepositoryException(AppStrings.loadParkingAreasFailed);
+    }
+  }
+
   /// Fetches a single [AreaModel] by [areaId], returning `null` if not found.
   Future<AreaModel?> getAreaById(String areaId) async {
     final normalizedId = ModelParsing.validateNonEmpty(areaId, 'areaId');

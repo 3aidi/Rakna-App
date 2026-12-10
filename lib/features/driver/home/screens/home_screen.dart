@@ -44,6 +44,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   static const Duration _viewportDebounceDuration = Duration(milliseconds: 450);
+  static const Duration _searchDebounceDuration = Duration(milliseconds: 250);
   static const int _maxNearbySuggestions = 3;
 
   late final MapController _mapController;
@@ -71,8 +72,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool _isSearchOpen = false;
   String _searchQuery = '';
+  Timer? _searchDebounce;
+  int _searchSequence = 0;
+  List<AreaModel> _searchAreas = const <AreaModel>[];
+  bool _isSearchingAreas = false;
+  String? _searchError;
 
   String? _selectedAreaKey;
+  AreaModel? _selectedAreaFallback;
   int? _selectedAreaSpaceCount;
   int _spaceCountRequestId = 0;
   LatLng? _currentLocation;
@@ -126,6 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _viewportDebounce?.cancel();
+    _searchDebounce?.cancel();
     _tileResetController.close();
     _searchFocusNode
       ..removeListener(_handleSearchFocusChange)
@@ -201,8 +209,33 @@ class _HomeScreenState extends State<HomeScreen> {
           .toList(growable: false);
       _lastLoadedBounds = bounds;
       _inFlightBounds = null;
+      AreaModel? refreshedSelected;
+      if (_selectedAreaKey != null) {
+        for (final area in activeOnly) {
+          if (HomeMapHelpers.areaKey(area) == _selectedAreaKey) {
+            refreshedSelected = area;
+            break;
+          }
+        }
+      }
+      final shouldClearMissingSelected =
+          _selectedAreaKey != null &&
+          refreshedSelected == null &&
+          _selectedAreaFallback != null &&
+          bounds.contains(
+            _selectedAreaFallback!.latitude,
+            _selectedAreaFallback!.longitude,
+          );
       setState(() {
         _areas = activeOnly;
+        if (refreshedSelected != null) {
+          _selectedAreaFallback = refreshedSelected;
+        } else if (shouldClearMissingSelected) {
+          _selectedAreaKey = null;
+          _selectedAreaFallback = null;
+          _selectedAreaSpaceCount = null;
+          _spaceCountRequestId++;
+        }
         _hasLoadedOnce = true;
         _isLoadingAreas = false;
       });
@@ -274,12 +307,22 @@ class _HomeScreenState extends State<HomeScreen> {
   void _handleSearchFocusChange() {
     if (_searchFocusNode.hasFocus && !_isSearchOpen && mounted) {
       setState(() => _isSearchOpen = true);
+      if (_searchQuery.trim().isNotEmpty &&
+          _searchAreas.isEmpty &&
+          !_isSearchingAreas) {
+        unawaited(_executeGlobalSearch(_searchQuery));
+      }
     }
   }
 
   void _openSearch() {
     if (!_isSearchOpen) {
       setState(() => _isSearchOpen = true);
+      if (_searchQuery.trim().isNotEmpty &&
+          _searchAreas.isEmpty &&
+          !_isSearchingAreas) {
+        unawaited(_executeGlobalSearch(_searchQuery));
+      }
     }
     if (!_searchFocusNode.hasFocus) {
       _searchFocusNode.requestFocus();
@@ -294,22 +337,85 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      _searchSequence++;
+      setState(() {
+        _searchQuery = value;
+        _isSearchOpen = true;
+        _searchAreas = const <AreaModel>[];
+        _isSearchingAreas = false;
+        _searchError = null;
+      });
+      return;
+    }
+
     setState(() {
       _searchQuery = value;
       _isSearchOpen = true;
+      _isSearchingAreas = true;
+      _searchError = null;
+    });
+    _searchDebounce = Timer(_searchDebounceDuration, () {
+      if (!mounted) return;
+      unawaited(_executeGlobalSearch(value));
     });
   }
 
+  Future<void> _executeGlobalSearch(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+
+    final requestId = ++_searchSequence;
+    if (mounted) {
+      setState(() {
+        _isSearchingAreas = true;
+        _searchError = null;
+      });
+    }
+
+    try {
+      final matches = await _areaRepository.searchActiveAreasByName(trimmed);
+      if (!mounted || requestId != _searchSequence) return;
+      setState(() {
+        _searchAreas = matches;
+        _isSearchingAreas = false;
+        _searchError = null;
+      });
+    } on AreaRepositoryException catch (e) {
+      if (!mounted || requestId != _searchSequence) return;
+      setState(() {
+        _searchAreas = const <AreaModel>[];
+        _isSearchingAreas = false;
+        _searchError = e.message;
+      });
+    } catch (_) {
+      if (!mounted || requestId != _searchSequence) return;
+      setState(() {
+        _searchAreas = const <AreaModel>[];
+        _isSearchingAreas = false;
+        _searchError = AppStrings.loadParkingAreasFailed;
+      });
+    }
+  }
+
   void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchSequence++;
     _searchController.clear();
     setState(() {
       _searchQuery = '';
       _isSearchOpen = true;
+      _searchAreas = const <AreaModel>[];
+      _isSearchingAreas = false;
+      _searchError = null;
     });
     _searchFocusNode.requestFocus();
   }
 
   void _selectSearchResult(AreaModel area) {
+    _searchDebounce?.cancel();
     _searchFocusNode.unfocus();
     _searchController.value = TextEditingValue(
       text: area.name,
@@ -319,6 +425,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _searchQuery = area.name;
       _isSearchOpen = false;
       _selectedAreaKey = HomeMapHelpers.areaKey(area);
+      _selectedAreaFallback = area;
       _selectedAreaSpaceCount = null;
     });
     unawaited(_loadSelectedAreaSpaceCount(area));
@@ -350,8 +457,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<({AreaModel area, String distanceLabel})> _buildSearchResults() {
+    final hasQuery = _searchQuery.trim().isNotEmpty;
     return HomeMapHelpers.filterAndSortAreas(
-      areas: _areas,
+      areas: hasQuery ? _searchAreas : _areas,
       query: _searchQuery,
       reference: _searchReferencePoint(),
       maxNearbySuggestions: _maxNearbySuggestions,
@@ -406,17 +514,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _refreshHomeScreen() async {
     _viewportDebounce?.cancel();
-    _searchFocusNode.unfocus();
-    _searchController.clear();
     final hadTileError = _tileErrorMessage != null;
 
     setState(() {
       _activeTab = DriverHomeTab.explore;
-      _selectedAreaKey = null;
-      _selectedAreaSpaceCount = null;
-      _spaceCountRequestId++;
-      _searchQuery = '';
-      _isSearchOpen = false;
       _tileErrorMessage = null;
       _areasError = null;
       _lastLoadedBounds = null;
@@ -426,16 +527,16 @@ class _HomeScreenState extends State<HomeScreen> {
       _tileResetController.add(null);
     }
 
-    try {
-      _mapController.move(
-        HomeScreen.defaultEgyptCenter,
-        HomeScreen.defaultZoom,
-      );
-    } catch (_) {
-      // Ignore if map controller is not attached yet.
-    }
-
     await _loadAreasForCurrentViewport(force: true);
+    if (!mounted) return;
+
+    final selectedArea = _selectedArea();
+    if (selectedArea != null) {
+      unawaited(_loadSelectedAreaSpaceCount(selectedArea));
+    }
+    if (_isSearchOpen && _searchQuery.trim().isNotEmpty) {
+      unawaited(_executeGlobalSearch(_searchQuery));
+    }
   }
 
   void _onTileLoadError(TileImage tile, Object error, StackTrace? stackTrace) {
@@ -467,6 +568,10 @@ class _HomeScreenState extends State<HomeScreen> {
     if (key == null) return null;
     for (final area in _areas) {
       if (HomeMapHelpers.areaKey(area) == key) return area;
+    }
+    final fallback = _selectedAreaFallback;
+    if (fallback != null && HomeMapHelpers.areaKey(fallback) == key) {
+      return fallback;
     }
     return null;
   }
@@ -525,6 +630,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   if (_selectedAreaKey != null) {
                     setState(() {
                       _selectedAreaKey = null;
+                      _selectedAreaFallback = null;
                       _selectedAreaSpaceCount = null;
                       _spaceCountRequestId++;
                     });
@@ -611,12 +717,19 @@ class _HomeScreenState extends State<HomeScreen> {
                               if (_isSearchOpen) ...[
                                 const SizedBox(height: 8),
                                 SearchSuggestionsPanel(
-                                  isLoading: _isLoadingAreas && _areas.isEmpty,
-                                  errorMessage: _areas.isEmpty
-                                      ? _areasError
-                                      : null,
-                                  onRetryLoad: () =>
-                                      _loadAreasForCurrentViewport(force: true),
+                                  isLoading: _searchQuery.trim().isNotEmpty
+                                      ? _isSearchingAreas
+                                      : (_isLoadingAreas && _areas.isEmpty),
+                                  errorMessage: _searchQuery.trim().isNotEmpty
+                                      ? _searchError
+                                      : (_areas.isEmpty ? _areasError : null),
+                                  onRetryLoad: _searchQuery.trim().isNotEmpty
+                                      ? () => unawaited(
+                                          _executeGlobalSearch(_searchQuery),
+                                        )
+                                      : () => _loadAreasForCurrentViewport(
+                                          force: true,
+                                        ),
                                   query: _searchQuery,
                                   results: _buildSearchResults(),
                                   areaKeyOf: HomeMapHelpers.areaKey,
@@ -741,12 +854,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (isSelected) {
                   setState(() {
                     _selectedAreaKey = null;
+                    _selectedAreaFallback = null;
                     _selectedAreaSpaceCount = null;
                     _spaceCountRequestId++;
                   });
                 } else {
                   setState(() {
                     _selectedAreaKey = key;
+                    _selectedAreaFallback = area;
                     _selectedAreaSpaceCount = null;
                   });
                   unawaited(_loadSelectedAreaSpaceCount(area));
