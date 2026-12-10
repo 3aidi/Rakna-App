@@ -9,16 +9,9 @@ import '../core/router/driver_router.dart';
 
 /// Root widget for the Driver mobile application.
 class DriverApp extends StatefulWidget {
-  const DriverApp({
-    super.key,
-    this.initialIsAuthenticated,
-    this.authStateChanges,
-    this.onGenerateRoute,
-  });
+  const DriverApp({super.key, this.initialIsAuthenticated});
 
   final bool? initialIsAuthenticated;
-  final Stream<bool>? authStateChanges;
-  final RouteFactory? onGenerateRoute;
 
   @override
   State<DriverApp> createState() => _DriverAppState();
@@ -34,7 +27,7 @@ class _DriverAppState extends State<DriverApp> {
     super.initState();
     _isAuthenticated = widget.initialIsAuthenticated ?? _readCurrentAuthState();
 
-    final stream = widget.authStateChanges ?? _defaultAuthStateStream();
+    final stream = _defaultAuthStateStream();
     _authSubscription = stream?.listen((signedIn) {
       final wasSignedIn = _isAuthenticated;
       _isAuthenticated = signedIn;
@@ -75,7 +68,7 @@ class _DriverAppState extends State<DriverApp> {
       initialRoute: DriverRouter.resolveInitialRoute(
         isAuthenticated: _isAuthenticated,
       ),
-      onGenerateRoute: widget.onGenerateRoute ?? DriverRouter.onGenerateRoute,
+      onGenerateRoute: DriverRouter.onGenerateRoute,
     );
   }
 }

@@ -28,15 +28,11 @@ class BookingBottomSheet extends StatefulWidget {
     required this.area,
     required this.reservationRepository,
     required this.driverId,
-    this.currentTime,
   });
 
   final AreaModel area;
   final ReservationRepository reservationRepository;
   final String? driverId;
-
-  /// Optional clock override for deterministic widget tests.
-  final DateTime? currentTime;
 
   /// Opens the expandable booking sheet over the Explore map.
   ///
@@ -47,7 +43,6 @@ class BookingBottomSheet extends StatefulWidget {
     required AreaModel area,
     required ReservationRepository reservationRepository,
     required String? driverId,
-    DateTime? currentTime,
   }) {
     return showModalBottomSheet<bool>(
       context: context,
@@ -64,7 +59,6 @@ class BookingBottomSheet extends StatefulWidget {
           area: area,
           reservationRepository: reservationRepository,
           driverId: driverId,
-          currentTime: currentTime,
         ),
       ),
     );
@@ -108,7 +102,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
   @override
   void initState() {
     super.initState();
-    final nowLocal = (widget.currentTime ?? DateTime.now()).toLocal();
+    final nowLocal = DateTime.now().toLocal();
     _todayDateOnly = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
     // Include 2 disabled past days + Today + 13 upcoming days.
     _dateOptions = List<DateTime>.generate(
@@ -142,7 +136,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     super.dispose();
   }
 
-  DateTime _nowLocal() => (widget.currentTime ?? DateTime.now()).toLocal();
+  DateTime _nowLocal() => DateTime.now().toLocal();
 
   DateTime _selectedStartLocal() => DateTime(
     _selectedDate.year,

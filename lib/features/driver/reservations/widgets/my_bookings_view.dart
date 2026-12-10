@@ -22,7 +22,6 @@ class MyBookingsView extends StatefulWidget {
     required this.spaceRepository,
     required this.driverId,
     this.onExplorePressed,
-    this.currentTime,
   });
 
   final ReservationRepository reservationRepository;
@@ -30,9 +29,6 @@ class MyBookingsView extends StatefulWidget {
   final SpaceRepository spaceRepository;
   final String? driverId;
   final VoidCallback? onExplorePressed;
-
-  /// Optional clock override for deterministic widget tests.
-  final DateTime? currentTime;
 
   @override
   State<MyBookingsView> createState() => _MyBookingsViewState();
@@ -62,8 +58,6 @@ class _MyBookingsViewState extends State<MyBookingsView> {
   }
 
   String _spaceLookupKey(String areaId, String spaceId) => '$areaId::$spaceId';
-
-  DateTime _currentUtcTime() => (widget.currentTime ?? DateTime.now()).toUtc();
 
   Future<void> _loadReservations() async {
     final driverId = widget.driverId?.trim() ?? '';
@@ -378,7 +372,7 @@ class _MyBookingsViewState extends State<MyBookingsView> {
               reservation.spaceId,
             )] ??
             reservation.spaceId;
-        final nowUtc = _currentUtcTime();
+        final nowUtc = DateTime.now().toUtc();
         final canCancel =
             BookingUtils.reservationBlocksAvailability(reservation.status) &&
             reservation.startTime.isAfter(nowUtc);

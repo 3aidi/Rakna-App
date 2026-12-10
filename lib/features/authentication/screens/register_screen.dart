@@ -12,17 +12,12 @@ class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
     super.key,
     this.authRepository,
-    this.onRegister,
     this.onSuccess,
     this.onSignInTap,
   });
 
-  /// Repository used for Firebase registration when [onRegister] is not provided.
+  /// Repository used for Firebase registration.
   final AuthRepository? authRepository;
-
-  /// Optional override for registration logic.
-  final Future<void> Function(String name, String email, String password)?
-  onRegister;
 
   /// Called after registration succeeds to navigate to the Driver Home screen.
   final VoidCallback? onSuccess;
@@ -63,17 +58,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final email = _emailController.text.trim();
       final password = _passwordController.text;
 
-      final register = widget.onRegister;
-      if (register != null) {
-        await register(name, email, password);
-      } else {
-        final repository = widget.authRepository ?? AuthRepository();
-        await repository.registerWithEmailAndPassword(
-          name: name,
-          email: email,
-          password: password,
-        );
-      }
+      final repository = widget.authRepository ?? AuthRepository();
+      await repository.registerWithEmailAndPassword(
+        name: name,
+        email: email,
+        password: password,
+      );
 
       if (!mounted) return;
       final onSuccess = widget.onSuccess;

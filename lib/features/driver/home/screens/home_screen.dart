@@ -30,37 +30,12 @@ import '../widgets/search_suggestions_panel.dart';
 
 /// Map-first Driver Home screen backed by OpenStreetMap and Firestore.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({
-    super.key,
-    this.areaRepository,
-    this.spaceRepository,
-    this.reservationRepository,
-    this.driverIdOverride,
-    this.locationService,
-    this.tileProvider,
-    this.tileUrlTemplate = defaultOsmTileUrl,
-    this.authDisplayName,
-    this.loadFirestoreDisplayName,
-    this.currentTime,
-  });
-
-  static const String defaultOsmTileUrl = MapConstants.osmTileUrl;
+  const HomeScreen({super.key});
 
   /// Default map center around King Salman International University, El Tur,
   /// South Sinai, Egypt.
   static const LatLng defaultEgyptCenter = MapConstants.defaultEgyptCenter;
   static const double defaultZoom = MapConstants.defaultZoom;
-
-  final AreaRepository? areaRepository;
-  final SpaceRepository? spaceRepository;
-  final ReservationRepository? reservationRepository;
-  final String? driverIdOverride;
-  final LocationService? locationService;
-  final TileProvider? tileProvider;
-  final String tileUrlTemplate;
-  final String? authDisplayName;
-  final Future<String?> Function()? loadFirestoreDisplayName;
-  final DateTime? currentTime;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -109,12 +84,12 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _mapController = MapController();
     _authRepository = AuthRepository();
-    _areaRepository = widget.areaRepository ?? AreaRepository();
-    _spaceRepository = widget.spaceRepository ?? SpaceRepository();
-    _reservationRepository =
-        widget.reservationRepository ??
-        ReservationRepository(spaceRepository: _spaceRepository);
-    _locationService = widget.locationService ?? const LocationService();
+    _areaRepository = AreaRepository();
+    _spaceRepository = SpaceRepository();
+    _reservationRepository = ReservationRepository(
+      spaceRepository: _spaceRepository,
+    );
+    _locationService = const LocationService();
     _searchController = TextEditingController();
     _searchFocusNode = FocusNode()..addListener(_handleSearchFocusChange);
     _resolveGreetingDisplayName();
@@ -124,17 +99,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final authName = _readAuthDisplayName();
     if (_hasUsableName(authName)) {
       _greetingDisplayName = authName;
-      return;
-    }
-
-    final firestoreLoader = widget.loadFirestoreDisplayName;
-    if (firestoreLoader != null) {
-      try {
-        final loaded = await firestoreLoader();
-        if (mounted && _hasUsableName(loaded)) {
-          setState(() => _greetingDisplayName = loaded);
-        }
-      } catch (_) {}
       return;
     }
 
@@ -149,9 +113,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String? _readAuthDisplayName() {
-    if (widget.authDisplayName != null) {
-      return widget.authDisplayName;
-    }
     if (Firebase.apps.isEmpty) return null;
     return FirebaseAuth.instance.currentUser?.displayName;
   }
@@ -403,9 +364,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String? _currentDriverId() {
-    if (widget.driverIdOverride != null) {
-      return widget.driverIdOverride;
-    }
     if (Firebase.apps.isEmpty) return null;
     return FirebaseAuth.instance.currentUser?.uid;
   }
@@ -416,7 +374,6 @@ class _HomeScreenState extends State<HomeScreen> {
       area: area,
       reservationRepository: _reservationRepository,
       driverId: _currentDriverId(),
-      currentTime: widget.currentTime,
     );
     if (!mounted) return;
     if (viewBookings == true) {
@@ -514,9 +471,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final selectedKey = HomeMapHelpers.areaKey(area);
     final reqId = ++_spaceCountRequestId;
 
-    if (areaId == null ||
-        areaId.isEmpty ||
-        (widget.spaceRepository == null && Firebase.apps.isEmpty)) {
+    if (areaId == null || areaId.isEmpty || Firebase.apps.isEmpty) {
       return;
     }
 
@@ -573,9 +528,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               children: [
                 TileLayer(
-                  urlTemplate: widget.tileUrlTemplate,
+                  urlTemplate: MapConstants.osmTileUrl,
                   userAgentPackageName: MapConstants.tileUserAgentPackageName,
-                  tileProvider: widget.tileProvider,
                   evictErrorTileStrategy: EvictErrorTileStrategy.notVisible,
                   reset: _tileResetController.stream,
                   errorTileCallback: _onTileLoadError,
@@ -629,10 +583,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        GreetingHeader(
-                          displayName: _greetingDisplayName,
-                          currentTime: widget.currentTime,
-                        ),
+                        GreetingHeader(displayName: _greetingDisplayName),
                         const SizedBox(height: 12),
                         TapRegion(
                           onTapOutside: (_) {
@@ -745,7 +696,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 spaceRepository: _spaceRepository,
                 driverId: _currentDriverId(),
                 onExplorePressed: () => unawaited(_refreshHomeScreen()),
-                currentTime: widget.currentTime,
               ),
             ),
         ],
