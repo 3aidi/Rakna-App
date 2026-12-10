@@ -28,15 +28,11 @@ class BookingBottomSheet extends StatefulWidget {
     required this.area,
     required this.reservationRepository,
     required this.driverId,
-    this.currentTime,
   });
 
   final AreaModel area;
   final ReservationRepository reservationRepository;
   final String? driverId;
-
-  /// Optional clock override for deterministic widget tests.
-  final DateTime? currentTime;
 
   /// Opens the expandable booking sheet over the Explore map.
   ///
@@ -47,7 +43,6 @@ class BookingBottomSheet extends StatefulWidget {
     required AreaModel area,
     required ReservationRepository reservationRepository,
     required String? driverId,
-    DateTime? currentTime,
   }) {
     return showModalBottomSheet<bool>(
       context: context,
@@ -64,7 +59,6 @@ class BookingBottomSheet extends StatefulWidget {
           area: area,
           reservationRepository: reservationRepository,
           driverId: driverId,
-          currentTime: currentTime,
         ),
       ),
     );
@@ -75,6 +69,10 @@ class BookingBottomSheet extends StatefulWidget {
 }
 
 class _BookingBottomSheetState extends State<BookingBottomSheet> {
+  static const Duration _availabilityDebounceDuration = Duration(
+    milliseconds: 300,
+  );
+
   late final FixedExtentScrollController _hourController;
   late final FixedExtentScrollController _minuteController;
 
@@ -86,10 +84,15 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
   int _durationHours = 1;
 
   _BookingStep _step = _BookingStep.timeSelection;
+  Timer? _availabilityDebounce;
   int _availabilityRequestId = 0;
   bool _isCheckingAvailability = false;
   SpaceAvailabilitySnapshot? _availability;
   String? _availabilityError;
+  ({String areaId, DateTime startLocal, int durationHours})?
+  _lastAvailabilityQuery;
+  ({String areaId, DateTime startLocal, int durationHours})?
+  _inFlightAvailabilityQuery;
 
   SpaceModel? _selectedSpace;
   bool _isConfirming = false;
@@ -99,7 +102,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
   @override
   void initState() {
     super.initState();
-    final nowLocal = (widget.currentTime ?? DateTime.now()).toLocal();
+    final nowLocal = DateTime.now().toLocal();
     _todayDateOnly = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
     // Include 2 disabled past days + Today + 13 upcoming days.
     _dateOptions = List<DateTime>.generate(
@@ -127,12 +130,13 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
 
   @override
   void dispose() {
+    _availabilityDebounce?.cancel();
     _hourController.dispose();
     _minuteController.dispose();
     super.dispose();
   }
 
-  DateTime _nowLocal() => (widget.currentTime ?? DateTime.now()).toLocal();
+  DateTime _nowLocal() => DateTime.now().toLocal();
 
   DateTime _selectedStartLocal() => DateTime(
     _selectedDate.year,
@@ -156,9 +160,23 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     durationHours: _durationHours,
   );
 
-  Future<SpaceAvailabilitySnapshot?> _refreshAvailabilityPreview() async {
+  void _scheduleAvailabilityPreview() {
+    _availabilityDebounce?.cancel();
+    _availabilityDebounce = Timer(_availabilityDebounceDuration, () {
+      if (!mounted) return;
+      unawaited(_refreshAvailabilityPreview());
+    });
+  }
+
+  Future<SpaceAvailabilitySnapshot?> _refreshAvailabilityPreview({
+    bool force = false,
+  }) async {
+    _availabilityDebounce?.cancel();
+
     final areaId = widget.area.id;
     if (areaId == null || areaId.trim().isEmpty) {
+      _lastAvailabilityQuery = null;
+      _inFlightAvailabilityQuery = null;
       if (mounted) {
         setState(() {
           _availabilityError = 'Parking area identifier is missing.';
@@ -169,6 +187,8 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     }
 
     if (_isStartInPast()) {
+      _lastAvailabilityQuery = null;
+      _inFlightAvailabilityQuery = null;
       if (mounted) {
         setState(() {
           _availability = null;
@@ -179,7 +199,26 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
       return null;
     }
 
+    final startLocal = _selectedStartLocal();
+    final query = (
+      areaId: areaId,
+      startLocal: startLocal,
+      durationHours: _durationHours,
+    );
+
+    if (!force) {
+      if (_availability != null &&
+          _availabilityError == null &&
+          _lastAvailabilityQuery == query) {
+        return _availability;
+      }
+      if (_isCheckingAvailability && _inFlightAvailabilityQuery == query) {
+        return null;
+      }
+    }
+
     final reqId = ++_availabilityRequestId;
+    _inFlightAvailabilityQuery = query;
     if (mounted) {
       setState(() {
         _isCheckingAvailability = true;
@@ -191,10 +230,12 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
       final snapshot = await widget.reservationRepository
           .getAvailabilityForArea(
             parkingAreaId: areaId,
-            startTime: _selectedStartLocal(),
-            durationHours: _durationHours,
+            startTime: startLocal,
+            durationHours: query.durationHours,
           );
       if (!mounted || reqId != _availabilityRequestId) return null;
+      _lastAvailabilityQuery = query;
+      _inFlightAvailabilityQuery = null;
       setState(() {
         _availability = snapshot;
         _isCheckingAvailability = false;
@@ -207,6 +248,8 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
       return snapshot;
     } on ReservationRepositoryException catch (e) {
       if (!mounted || reqId != _availabilityRequestId) return null;
+      _lastAvailabilityQuery = null;
+      _inFlightAvailabilityQuery = null;
       setState(() {
         _isCheckingAvailability = false;
         _availabilityError = e.message;
@@ -214,6 +257,8 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
       return null;
     } catch (_) {
       if (!mounted || reqId != _availabilityRequestId) return null;
+      _lastAvailabilityQuery = null;
+      _inFlightAvailabilityQuery = null;
       setState(() {
         _isCheckingAvailability = false;
         _availabilityError = 'Could not check space availability.';
@@ -223,12 +268,13 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
   }
 
   Future<void> _onSeeAvailableSpacesPressed() async {
+    _availabilityDebounce?.cancel();
     if (_isStartInPast()) {
       setState(() => _availabilityError = 'Start time cannot be in the past.');
       return;
     }
 
-    final snapshot = await _refreshAvailabilityPreview();
+    final snapshot = await _refreshAvailabilityPreview(force: true);
     if (!mounted || snapshot == null) return;
 
     if (!snapshot.hasAvailableSpaces) {
@@ -297,7 +343,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
         _confirmError = e.message;
         _selectedSpace = null;
       });
-      unawaited(_refreshAvailabilityPreview());
+      unawaited(_refreshAvailabilityPreview(force: true));
     } on ReservationRepositoryException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -420,20 +466,24 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
       availability: _availability,
       availabilityError: _availabilityError,
       onDateSelected: (day) {
+        if (day == _selectedDate) return;
         setState(() => _selectedDate = day);
-        unawaited(_refreshAvailabilityPreview());
+        _scheduleAvailabilityPreview();
       },
       onHourChanged: (value) {
+        if (value == _selectedHour) return;
         setState(() => _selectedHour = value);
-        unawaited(_refreshAvailabilityPreview());
+        _scheduleAvailabilityPreview();
       },
       onMinuteChanged: (value) {
+        if (value == _selectedMinute) return;
         setState(() => _selectedMinute = value);
-        unawaited(_refreshAvailabilityPreview());
+        _scheduleAvailabilityPreview();
       },
       onDurationChanged: (hours) {
+        if (hours == _durationHours) return;
         setState(() => _durationHours = hours);
-        unawaited(_refreshAvailabilityPreview());
+        _scheduleAvailabilityPreview();
       },
       onSeeSpacesPressed: _onSeeAvailableSpacesPressed,
       onClose: _closeSheet,

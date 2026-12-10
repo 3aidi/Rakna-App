@@ -1,8 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart'
-    show debugPrint, kDebugMode, visibleForTesting;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 
 import '../../core/constants/app_strings.dart';
 import '../../core/constants/firestore_constants.dart';
@@ -55,29 +54,14 @@ class AreaRepositoryException implements Exception {
   String toString() => message;
 }
 
-/// Raw document payload returned by a range query before model parsing.
-@visibleForTesting
-typedef RawAreaDocument = ({String id, Map<String, dynamic> data});
-
 /// Repository for querying parking area records from Cloud Firestore.
 class AreaRepository {
-  AreaRepository({
-    FirebaseFirestore? firestore,
-    @visibleForTesting
-    Future<List<RawAreaDocument>> Function(GeohashRange range)? queryRange,
-    @visibleForTesting
-    Future<RawAreaDocument?> Function(String areaId)? fetchAreaById,
-  }) : _firestoreOverride = firestore,
-       _queryRangeOverride = queryRange,
-       _fetchAreaByIdOverride = fetchAreaById;
+  AreaRepository({FirebaseFirestore? firestore})
+    : _firestoreOverride = firestore;
 
   static const Duration _queryTimeout = Duration(seconds: 10);
 
   final FirebaseFirestore? _firestoreOverride;
-  final Future<List<RawAreaDocument>> Function(GeohashRange range)?
-  _queryRangeOverride;
-  final Future<RawAreaDocument?> Function(String areaId)?
-  _fetchAreaByIdOverride;
 
   FirebaseFirestore get _firestore =>
       _firestoreOverride ?? FirebaseFirestore.instance;
@@ -94,17 +78,17 @@ class AreaRepository {
         east: bounds.east,
       );
 
-      final rangeResults = await Future.wait(ranges.map(_executeRangeQuery))
+      final rangeSnapshots = await Future.wait(ranges.map(_executeRangeQuery))
           .timeout(_queryTimeout);
 
       final seenIds = <String>{};
       final results = <AreaModel>[];
 
-      for (final docs in rangeResults) {
-        for (final doc in docs) {
+      for (final snapshot in rangeSnapshots) {
+        for (final doc in snapshot.docs) {
           if (!seenIds.add(doc.id)) continue;
           try {
-            final area = AreaModel.fromMap(doc.data, id: doc.id);
+            final area = AreaModel.fromMap(doc.data(), id: doc.id);
             if (area.status == ParkingAreaStatus.active &&
                 bounds.contains(area.latitude, area.longitude)) {
               results.add(area);
@@ -138,9 +122,14 @@ class AreaRepository {
     final normalizedId = ModelParsing.validateNonEmpty(areaId, 'areaId');
 
     try {
-      final raw = await _fetchSingleArea(normalizedId).timeout(_queryTimeout);
-      if (raw == null) return null;
-      return AreaModel.fromMap(raw.data, id: raw.id);
+      final doc = await _firestore
+          .collection(FirestoreConstants.parkingAreasCollection)
+          .doc(normalizedId)
+          .get()
+          .timeout(_queryTimeout);
+      final data = doc.data();
+      if (!doc.exists || data == null) return null;
+      return AreaModel.fromMap(data, id: doc.id);
     } on TimeoutException {
       throw const AreaRepositoryException(
         'Loading parking areas timed out. Please try again.',
@@ -160,21 +149,6 @@ class AreaRepository {
     }
   }
 
-  Future<RawAreaDocument?> _fetchSingleArea(String areaId) async {
-    final override = _fetchAreaByIdOverride;
-    if (override != null) {
-      return override(areaId);
-    }
-
-    final doc = await _firestore
-        .collection(FirestoreConstants.parkingAreasCollection)
-        .doc(areaId)
-        .get();
-    final data = doc.data();
-    if (!doc.exists || data == null) return null;
-    return (id: doc.id, data: data);
-  }
-
   String _mapFirestoreError(String code) {
     switch (code) {
       case 'unavailable':
@@ -192,13 +166,10 @@ class AreaRepository {
     }
   }
 
-  Future<List<RawAreaDocument>> _executeRangeQuery(GeohashRange range) async {
-    final override = _queryRangeOverride;
-    if (override != null) {
-      return override(range);
-    }
-
-    final snapshot = await _firestore
+  Future<QuerySnapshot<Map<String, dynamic>>> _executeRangeQuery(
+    GeohashRange range,
+  ) {
+    return _firestore
         .collection(FirestoreConstants.parkingAreasCollection)
         .where(
           FirestoreConstants.fieldStatus,
@@ -208,9 +179,5 @@ class AreaRepository {
         .startAt(<Object?>[range.start])
         .endAt(<Object?>[range.end])
         .get();
-
-    return snapshot.docs
-        .map((doc) => (id: doc.id, data: doc.data()))
-        .toList(growable: false);
   }
 }

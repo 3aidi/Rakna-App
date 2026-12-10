@@ -2,8 +2,11 @@
 class AppStrings {
   AppStrings._();
 
-  static const String driverAppTitle = 'Smart Parking';
-  static const String adminAppTitle = 'Smart Parking Admin';
+  static const String driverAppTitle = 'Rakna';
+  static const String adminAppTitle = 'Rakna Admin';
+
+  /// Matches `version: 1.0.0+1` in `pubspec.yaml`.
+  static const String appVersion = '1.0.0';
 
   static const String loadParkingAreasFailed =
       'Could not load parking areas right now.';

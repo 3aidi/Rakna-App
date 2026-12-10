@@ -3,7 +3,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/constants/firestore_constants.dart';
 import 'model_parsing.dart';
 
-/// Operational status of a space in `parking_areas/{areaId}/spaces/{spaceId}`.
+/// Admin-managed static status field on `parking_areas/{areaId}/spaces/{spaceId}`.
+///
+/// Time-interval booking availability is driven exclusively by
+/// `parking_areas/{areaId}/space_locks/{spaceId}` (`activeSlots`), not by this
+/// field, and driver reservations/cancellations do not mutate `spaces.status`.
 enum SpaceStatus {
   free,
   reserved;

@@ -18,6 +18,7 @@ import '../../../../data/repositories/auth_repository.dart';
 import '../../../../data/repositories/reservation_repository.dart';
 import '../../../../data/repositories/space_repository.dart';
 import '../../booking/widgets/booking_bottom_sheet.dart';
+import '../../profile/screens/profile_screen.dart';
 import '../../reservations/widgets/my_bookings_view.dart';
 import '../home_map_helpers.dart';
 import '../widgets/greeting_header.dart';
@@ -30,37 +31,12 @@ import '../widgets/search_suggestions_panel.dart';
 
 /// Map-first Driver Home screen backed by OpenStreetMap and Firestore.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({
-    super.key,
-    this.areaRepository,
-    this.spaceRepository,
-    this.reservationRepository,
-    this.driverIdOverride,
-    this.locationService,
-    this.tileProvider,
-    this.tileUrlTemplate = defaultOsmTileUrl,
-    this.authDisplayName,
-    this.loadFirestoreDisplayName,
-    this.currentTime,
-  });
-
-  static const String defaultOsmTileUrl = MapConstants.osmTileUrl;
+  const HomeScreen({super.key});
 
   /// Default map center around King Salman International University, El Tur,
   /// South Sinai, Egypt.
   static const LatLng defaultEgyptCenter = MapConstants.defaultEgyptCenter;
   static const double defaultZoom = MapConstants.defaultZoom;
-
-  final AreaRepository? areaRepository;
-  final SpaceRepository? spaceRepository;
-  final ReservationRepository? reservationRepository;
-  final String? driverIdOverride;
-  final LocationService? locationService;
-  final TileProvider? tileProvider;
-  final String tileUrlTemplate;
-  final String? authDisplayName;
-  final Future<String?> Function()? loadFirestoreDisplayName;
-  final DateTime? currentTime;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -97,6 +73,8 @@ class _HomeScreenState extends State<HomeScreen> {
   String _searchQuery = '';
 
   String? _selectedAreaKey;
+  int? _selectedAreaSpaceCount;
+  int _spaceCountRequestId = 0;
   LatLng? _currentLocation;
   bool _isLocating = false;
   DriverHomeTab _activeTab = DriverHomeTab.explore;
@@ -107,12 +85,12 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _mapController = MapController();
     _authRepository = AuthRepository();
-    _areaRepository = widget.areaRepository ?? AreaRepository();
-    _spaceRepository = widget.spaceRepository ?? SpaceRepository();
-    _reservationRepository =
-        widget.reservationRepository ??
-        ReservationRepository(spaceRepository: _spaceRepository);
-    _locationService = widget.locationService ?? const LocationService();
+    _areaRepository = AreaRepository();
+    _spaceRepository = SpaceRepository();
+    _reservationRepository = ReservationRepository(
+      spaceRepository: _spaceRepository,
+    );
+    _locationService = const LocationService();
     _searchController = TextEditingController();
     _searchFocusNode = FocusNode()..addListener(_handleSearchFocusChange);
     _resolveGreetingDisplayName();
@@ -122,17 +100,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final authName = _readAuthDisplayName();
     if (_hasUsableName(authName)) {
       _greetingDisplayName = authName;
-      return;
-    }
-
-    final firestoreLoader = widget.loadFirestoreDisplayName;
-    if (firestoreLoader != null) {
-      try {
-        final loaded = await firestoreLoader();
-        if (mounted && _hasUsableName(loaded)) {
-          setState(() => _greetingDisplayName = loaded);
-        }
-      } catch (_) {}
       return;
     }
 
@@ -147,9 +114,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String? _readAuthDisplayName() {
-    if (widget.authDisplayName != null) {
-      return widget.authDisplayName;
-    }
     if (Firebase.apps.isEmpty) return null;
     return FirebaseAuth.instance.currentUser?.displayName;
   }
@@ -355,7 +319,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _searchQuery = area.name;
       _isSearchOpen = false;
       _selectedAreaKey = HomeMapHelpers.areaKey(area);
+      _selectedAreaSpaceCount = null;
     });
+    unawaited(_loadSelectedAreaSpaceCount(area));
 
     final targetZoom = _safeMapZoom() < MapConstants.focusedZoom
         ? MapConstants.focusedZoom
@@ -399,9 +365,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String? _currentDriverId() {
-    if (widget.driverIdOverride != null) {
-      return widget.driverIdOverride;
-    }
     if (Firebase.apps.isEmpty) return null;
     return FirebaseAuth.instance.currentUser?.uid;
   }
@@ -412,7 +375,6 @@ class _HomeScreenState extends State<HomeScreen> {
       area: area,
       reservationRepository: _reservationRepository,
       driverId: _currentDriverId(),
-      currentTime: widget.currentTime,
     );
     if (!mounted) return;
     if (viewBookings == true) {
@@ -430,7 +392,11 @@ class _HomeScreenState extends State<HomeScreen> {
         });
         return;
       case DriverHomeTab.profile:
-        _showMessage('Profile is not built yet.');
+        setState(() {
+          _isSearchOpen = false;
+          _searchFocusNode.unfocus();
+          _activeTab = DriverHomeTab.profile;
+        });
         return;
       case DriverHomeTab.explore:
         unawaited(_refreshHomeScreen());
@@ -447,6 +413,8 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _activeTab = DriverHomeTab.explore;
       _selectedAreaKey = null;
+      _selectedAreaSpaceCount = null;
+      _spaceCountRequestId++;
       _searchQuery = '';
       _isSearchOpen = false;
       _tileErrorMessage = null;
@@ -503,6 +471,28 @@ class _HomeScreenState extends State<HomeScreen> {
     return null;
   }
 
+  Future<void> _loadSelectedAreaSpaceCount(AreaModel area) async {
+    final areaId = area.id?.trim();
+    final selectedKey = HomeMapHelpers.areaKey(area);
+    final reqId = ++_spaceCountRequestId;
+
+    if (areaId == null || areaId.isEmpty || Firebase.apps.isEmpty) {
+      return;
+    }
+
+    try {
+      final count = await _spaceRepository.getSpaceCountForArea(areaId);
+      if (!mounted ||
+          reqId != _spaceCountRequestId ||
+          _selectedAreaKey != selectedKey) {
+        return;
+      }
+      setState(() => _selectedAreaSpaceCount = count);
+    } catch (_) {
+      // Keep fallback count when live aggregation fails.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final selectedArea = _selectedArea();
@@ -533,15 +523,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     _closeSearch();
                   }
                   if (_selectedAreaKey != null) {
-                    setState(() => _selectedAreaKey = null);
+                    setState(() {
+                      _selectedAreaKey = null;
+                      _selectedAreaSpaceCount = null;
+                      _spaceCountRequestId++;
+                    });
                   }
                 },
               ),
               children: [
                 TileLayer(
-                  urlTemplate: widget.tileUrlTemplate,
+                  urlTemplate: MapConstants.osmTileUrl,
                   userAgentPackageName: MapConstants.tileUserAgentPackageName,
-                  tileProvider: widget.tileProvider,
                   evictErrorTileStrategy: EvictErrorTileStrategy.notVisible,
                   reset: _tileResetController.stream,
                   errorTileCallback: _onTileLoadError,
@@ -595,10 +588,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        GreetingHeader(
-                          displayName: _greetingDisplayName,
-                          currentTime: widget.currentTime,
-                        ),
+                        GreetingHeader(displayName: _greetingDisplayName),
                         const SizedBox(height: 12),
                         TapRegion(
                           onTapOutside: (_) {
@@ -695,6 +685,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         selectedArea,
                         _searchReferencePoint(),
                       ),
+                      spaceCount: _selectedAreaSpaceCount,
                       onReservePressed: () => _openBookingSheet(selectedArea),
                     ),
                   ),
@@ -710,7 +701,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 spaceRepository: _spaceRepository,
                 driverId: _currentDriverId(),
                 onExplorePressed: () => unawaited(_refreshHomeScreen()),
-                currentTime: widget.currentTime,
+              ),
+            ),
+          if (_activeTab == DriverHomeTab.profile)
+            Positioned.fill(
+              child: ProfileScreen(
+                authRepository: _authRepository,
+                initialDisplayName: _greetingDisplayName,
+                onMyBookingsPressed: () =>
+                    _onNavigationTabSelected(DriverHomeTab.bookings),
+                onDisplayNameChanged: (name) {
+                  if (mounted) {
+                    setState(() => _greetingDisplayName = name);
+                  }
+                },
               ),
             ),
         ],
@@ -734,9 +738,19 @@ class _HomeScreenState extends State<HomeScreen> {
             child: GestureDetector(
               key: Key('parking_marker_$key'),
               onTap: () {
-                setState(() {
-                  _selectedAreaKey = isSelected ? null : key;
-                });
+                if (isSelected) {
+                  setState(() {
+                    _selectedAreaKey = null;
+                    _selectedAreaSpaceCount = null;
+                    _spaceCountRequestId++;
+                  });
+                } else {
+                  setState(() {
+                    _selectedAreaKey = key;
+                    _selectedAreaSpaceCount = null;
+                  });
+                  unawaited(_loadSelectedAreaSpaceCount(area));
+                }
               },
               child: ParkingMarkerPin(isSelected: isSelected),
             ),

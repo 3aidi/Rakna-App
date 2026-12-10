@@ -22,7 +22,6 @@ class MyBookingsView extends StatefulWidget {
     required this.spaceRepository,
     required this.driverId,
     this.onExplorePressed,
-    this.currentTime,
   });
 
   final ReservationRepository reservationRepository;
@@ -30,9 +29,6 @@ class MyBookingsView extends StatefulWidget {
   final SpaceRepository spaceRepository;
   final String? driverId;
   final VoidCallback? onExplorePressed;
-
-  /// Optional clock override for deterministic widget tests.
-  final DateTime? currentTime;
 
   @override
   State<MyBookingsView> createState() => _MyBookingsViewState();
@@ -62,8 +58,6 @@ class _MyBookingsViewState extends State<MyBookingsView> {
   }
 
   String _spaceLookupKey(String areaId, String spaceId) => '$areaId::$spaceId';
-
-  DateTime _currentUtcTime() => (widget.currentTime ?? DateTime.now()).toUtc();
 
   Future<void> _loadReservations() async {
     final driverId = widget.driverId?.trim() ?? '';
@@ -137,6 +131,45 @@ class _MyBookingsViewState extends State<MyBookingsView> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _confirmAndCancelReservation(
+    ReservationModel reservation,
+  ) async {
+    if (reservation.id == null ||
+        (widget.driverId?.trim().isEmpty ?? true) ||
+        _cancellingId != null) {
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cancel Reservation?'),
+        content: const Text(
+          'Are you sure you want to cancel this reservation? Your reserved space will be released.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Keep it'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(
+              'Yes, cancel',
+              style: TextStyle(
+                color: Color(0xFFDC2626),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    await _cancelReservation(reservation);
   }
 
   Future<void> _cancelReservation(ReservationModel reservation) async {
@@ -339,7 +372,7 @@ class _MyBookingsViewState extends State<MyBookingsView> {
               reservation.spaceId,
             )] ??
             reservation.spaceId;
-        final nowUtc = _currentUtcTime();
+        final nowUtc = DateTime.now().toUtc();
         final canCancel =
             BookingUtils.reservationBlocksAvailability(reservation.status) &&
             reservation.startTime.isAfter(nowUtc);
@@ -347,10 +380,13 @@ class _MyBookingsViewState extends State<MyBookingsView> {
 
         return ReservationCard(
           reservation: reservation,
-          areaName: area?.name ?? reservation.parkingAreaId,
+          areaName: area?.name ?? 'Parking area details unavailable',
           spaceNumber: spaceNumber,
           isCancelling: isCancelling,
-          onCancel: canCancel ? () => _cancelReservation(reservation) : null,
+          displayStatus: reservation.effectiveStatus(now: nowUtc),
+          onCancel: canCancel
+              ? () => _confirmAndCancelReservation(reservation)
+              : null,
         );
       },
     );

@@ -116,6 +116,88 @@ class AuthRepository {
     );
   }
 
+  /// Signs out the currently authenticated Firebase user.
+  Future<void> signOut() {
+    return _executeAuthAction(
+      () => _auth.signOut(),
+      fallbackMessage: 'Unable to log out right now. Please try again.',
+    );
+  }
+
+  /// Updates the signed-in user's full name in Firestore `users/{uid}` and
+  /// syncs the Firebase Auth display name best-effort.
+  Future<String> updateDisplayName(String displayName) async {
+    final trimmedName = displayName.trim();
+    if (trimmedName.isEmpty) {
+      throw const AuthException('Please enter your full name.');
+    }
+    if (trimmedName.length > 80) {
+      throw const AuthException('Full name must be 80 characters or fewer.');
+    }
+
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthException('Please sign in again to update your profile.');
+    }
+
+    final userDoc = _firestore
+        .collection(FirestoreConstants.usersCollection)
+        .doc(user.uid);
+
+    try {
+      final snap = await userDoc.get();
+      if (kDebugMode) {
+        debugPrint('exists=${snap.exists} data=${snap.data()}');
+      }
+
+      if (!snap.exists) {
+        final email = user.email?.trim() ?? '';
+        if (email.isEmpty) {
+          throw const AuthException(
+            'Could not update your name right now. Please try again.',
+          );
+        }
+        final now = DateTime.now().toUtc();
+        final profile = UserModel(
+          uid: user.uid,
+          displayName: trimmedName,
+          email: email,
+          createdAt: now,
+          updatedAt: now,
+        );
+        await userDoc.set(profile.toMap());
+      } else {
+        await userDoc.update(<String, dynamic>{
+          FirestoreConstants.fieldDisplayName: trimmedName,
+          FirestoreConstants.fieldUpdatedAt: FieldValue.serverTimestamp(),
+        });
+      }
+    } on AuthException {
+      rethrow;
+    } on FirebaseException catch (e) {
+      if (kDebugMode) {
+        debugPrint('Firestore profile update error [${e.code}]: ${e.message}');
+      }
+      throw const AuthException(
+        'Could not update your name right now. Please try again.',
+      );
+    } catch (_) {
+      throw const AuthException(
+        'Could not update your name right now. Please try again.',
+      );
+    }
+
+    try {
+      await user.updateDisplayName(trimmedName);
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('Auth displayName sync failed (ignored): $e');
+      }
+    }
+
+    return trimmedName;
+  }
+
   /// Fetches the user's saved `displayName` from `users/{uid}`, returning
   /// `null` if unavailable.
   Future<String?> getUserDisplayName(String uid) async {

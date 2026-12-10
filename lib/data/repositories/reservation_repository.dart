@@ -1,8 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart'
-    show debugPrint, kDebugMode, visibleForTesting;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 
 import '../../core/constants/firestore_constants.dart';
 import '../../core/utils/booking_utils.dart';
@@ -30,10 +29,6 @@ class ReservationConflictException extends ReservationRepositoryException {
   ]);
 }
 
-/// Raw document payload returned by a Firestore query before model parsing.
-@visibleForTesting
-typedef RawReservationDocument = ({String id, Map<String, dynamic> data});
-
 /// Availability breakdown for a parking area across a requested interval.
 class SpaceAvailabilitySnapshot {
   const SpaceAvailabilitySnapshot({
@@ -57,82 +52,20 @@ class SpaceAvailabilitySnapshot {
   bool get hasAvailableSpaces => availableCount > 0;
 }
 
-/// Minimal transaction abstraction so production Firestore transactions and
-/// deterministic concurrency tests execute the exact same booking algorithm.
-@visibleForTesting
-abstract class ReservationTransaction {
-  Future<Map<String, dynamic>?> get(String docPath);
-  void set(String docPath, Map<String, dynamic> data);
-  void update(String docPath, Map<String, dynamic> data);
-}
-
-@visibleForTesting
-typedef ReservationTransactionRunner = Future<T> Function<T>(
-  Future<T> Function(ReservationTransaction tx) handler,
-);
-
-class _FirestoreReservationTransaction implements ReservationTransaction {
-  _FirestoreReservationTransaction(this._tx, this._firestore);
-
-  final Transaction _tx;
-  final FirebaseFirestore _firestore;
-
-  @override
-  Future<Map<String, dynamic>?> get(String docPath) async {
-    final snapshot = await _tx.get(_firestore.doc(docPath));
-    final data = snapshot.data();
-    if (!snapshot.exists || data == null) return null;
-    return data;
-  }
-
-  @override
-  void set(String docPath, Map<String, dynamic> data) {
-    _tx.set(_firestore.doc(docPath), data);
-  }
-
-  @override
-  void update(String docPath, Map<String, dynamic> data) {
-    _tx.update(_firestore.doc(docPath), data);
-  }
-}
-
 /// Repository handling availability lookup, concurrency-safe booking creation,
 /// driver booking history, and cancellation in Cloud Firestore.
 class ReservationRepository {
   ReservationRepository({
     FirebaseFirestore? firestore,
     SpaceRepository? spaceRepository,
-    @visibleForTesting DateTime Function()? now,
-    @visibleForTesting String Function()? generateReservationId,
-    @visibleForTesting
-    Future<List<RawReservationDocument>> Function(String lockCollectionPath)?
-    querySpaceLocks,
-    @visibleForTesting
-    Future<List<RawReservationDocument>> Function(String driverId)?
-    queryDriverReservations,
-    @visibleForTesting ReservationTransactionRunner? runTransaction,
   }) : _firestoreOverride = firestore,
-       _spaceRepositoryOverride = spaceRepository,
-       _nowOverride = now,
-       _generateIdOverride = generateReservationId,
-       _querySpaceLocksOverride = querySpaceLocks,
-       _queryDriverReservationsOverride = queryDriverReservations,
-       _runTransactionOverride = runTransaction;
+       _spaceRepositoryOverride = spaceRepository;
 
   static const Duration _operationTimeout = Duration(seconds: 10);
   static const Duration _submitPastTolerance = Duration(minutes: 2);
 
   final FirebaseFirestore? _firestoreOverride;
   final SpaceRepository? _spaceRepositoryOverride;
-  final DateTime Function()? _nowOverride;
-  final String Function()? _generateIdOverride;
-  final Future<List<RawReservationDocument>> Function(
-    String lockCollectionPath,
-  )?
-  _querySpaceLocksOverride;
-  final Future<List<RawReservationDocument>> Function(String driverId)?
-  _queryDriverReservationsOverride;
-  final ReservationTransactionRunner? _runTransactionOverride;
 
   FirebaseFirestore get _firestore =>
       _firestoreOverride ?? FirebaseFirestore.instance;
@@ -140,42 +73,41 @@ class ReservationRepository {
   SpaceRepository get _spaceRepository =>
       _spaceRepositoryOverride ?? SpaceRepository(firestore: _firestore);
 
-  DateTime _currentUtcTime() =>
-      (_nowOverride?.call() ?? DateTime.now()).toUtc();
-
-  String _nextReservationId() {
-    final override = _generateIdOverride;
-    if (override != null) {
-      return override();
-    }
+  DocumentReference<Map<String, dynamic>> _areaDocument(String areaId) {
     return _firestore
-        .collection(FirestoreConstants.reservationsCollection)
-        .doc()
-        .id;
+        .collection(FirestoreConstants.parkingAreasCollection)
+        .doc(areaId);
   }
 
-  /// Returns `parking_areas/{areaId}`.
-  @visibleForTesting
-  static String areaDocumentPath(String areaId) =>
-      '${FirestoreConstants.parkingAreasCollection}/$areaId';
+  DocumentReference<Map<String, dynamic>> _spaceDocument(
+    String areaId,
+    String spaceId,
+  ) {
+    return _areaDocument(areaId)
+        .collection(FirestoreConstants.spacesSubcollection)
+        .doc(spaceId);
+  }
 
-  /// Returns `parking_areas/{areaId}/space_locks`.
-  @visibleForTesting
-  static String spaceLocksCollectionPath(String areaId) =>
-      '${FirestoreConstants.parkingAreasCollection}/$areaId/${FirestoreConstants.spaceLocksSubcollection}';
+  DocumentReference<Map<String, dynamic>> _spaceLockDocument(
+    String areaId,
+    String spaceId,
+  ) {
+    return _areaDocument(areaId)
+        .collection(FirestoreConstants.spaceLocksSubcollection)
+        .doc(spaceId);
+  }
 
-  /// Returns `parking_areas/{areaId}/space_locks/{spaceId}`.
-  @visibleForTesting
-  static String spaceLockDocumentPath(String areaId, String spaceId) =>
-      '${spaceLocksCollectionPath(areaId)}/$spaceId';
-
-  /// Returns `reservations/{reservationId}`.
-  @visibleForTesting
-  static String reservationDocumentPath(String reservationId) =>
-      '${FirestoreConstants.reservationsCollection}/$reservationId';
+  DocumentReference<Map<String, dynamic>> _reservationDocument(
+    String reservationId,
+  ) {
+    return _firestore
+        .collection(FirestoreConstants.reservationsCollection)
+        .doc(reservationId);
+  }
 
   /// Computes which spaces in [parkingAreaId] are free or taken across
-  /// `[startTime, startTime + durationHours)`.
+  /// `[startTime, startTime + durationHours)` using `space_locks` as the single
+  /// source of truth for booking availability (ignoring `spaces/{spaceId}.status`).
   Future<SpaceAvailabilitySnapshot> getAvailabilityForArea({
     required String parkingAreaId,
     required DateTime startTime,
@@ -192,16 +124,18 @@ class ReservationRepository {
     return _runOperation(FirestoreConstants.spaceLocksSubcollection, () async {
       final results = await Future.wait<Object>([
         _spaceRepository.getSpacesForArea(normalizedAreaId),
-        _fetchSpaceLocks(normalizedAreaId),
+        _areaDocument(normalizedAreaId)
+            .collection(FirestoreConstants.spaceLocksSubcollection)
+            .get(),
       ]);
       final rawSpaces = results[0] as List<SpaceModel>;
-      final lockDocs = results[1] as List<RawReservationDocument>;
+      final lockSnapshot = results[1] as QuerySnapshot<Map<String, dynamic>>;
 
       final sortedSpaces = BookingUtils.sortSpacesByNumber(rawSpaces);
       final slotsBySpace =
           <String, List<({DateTime startTime, DateTime endTime})>>{};
-      for (final doc in lockDocs) {
-        final slots = _parseActiveSlots(doc.data);
+      for (final doc in lockSnapshot.docs) {
+        final slots = _parseActiveSlots(doc.data());
         slotsBySpace[doc.id] = slots
             .map((s) => (startTime: s.startTime, endTime: s.endTime))
             .toList(growable: false);
@@ -253,7 +187,7 @@ class ReservationRepository {
       spaceId,
       FirestoreConstants.fieldSpaceId,
     );
-    final nowUtc = _currentUtcTime();
+    final nowUtc = DateTime.now().toUtc();
     final interval = BookingUtils.validateBookingInterval(
       startTime: startTime,
       durationHours: durationHours,
@@ -261,18 +195,16 @@ class ReservationRepository {
       pastTolerance: _submitPastTolerance,
     );
 
-    final areaPath = areaDocumentPath(normalizedAreaId);
-    final spacePath = SpaceRepository.spaceDocumentPath(
-      normalizedAreaId,
-      normalizedSpaceId,
-    );
-    final lockPath = spaceLockDocumentPath(normalizedAreaId, normalizedSpaceId);
+    final areaRef = _areaDocument(normalizedAreaId);
+    final spaceRef = _spaceDocument(normalizedAreaId, normalizedSpaceId);
+    final lockRef = _spaceLockDocument(normalizedAreaId, normalizedSpaceId);
 
     return _runOperation(FirestoreConstants.reservationsCollection, () async {
-      return _executeTransaction<ReservationModel>((tx) async {
+      return _firestore.runTransaction<ReservationModel>((tx) async {
         // Firestore transactions require all reads before any writes.
-        final areaData = await tx.get(areaPath);
-        if (areaData == null) {
+        final areaSnap = await tx.get(areaRef);
+        final areaData = areaSnap.data();
+        if (!areaSnap.exists || areaData == null) {
           throw const ReservationRepositoryException(
             'Selected parking area was not found.',
           );
@@ -284,15 +216,16 @@ class ReservationRepository {
           );
         }
 
-        final spaceData = await tx.get(spacePath);
-        if (spaceData == null) {
+        final spaceSnap = await tx.get(spaceRef);
+        if (!spaceSnap.exists || spaceSnap.data() == null) {
           throw const ReservationRepositoryException(
             'Selected parking space was not found.',
           );
         }
 
-        final lockData = await tx.get(lockPath);
-        final txNow = _currentUtcTime();
+        final lockSnap = await tx.get(lockRef);
+        final lockData = lockSnap.data();
+        final txNow = DateTime.now().toUtc();
         if (BookingUtils.isStartTimeInPast(
           interval.startUtc,
           now: txNow,
@@ -305,7 +238,7 @@ class ReservationRepository {
           );
         }
 
-        final existingSlots = lockData == null
+        final existingSlots = (!lockSnap.exists || lockData == null)
             ? const <_LockSlot>[]
             : _parseActiveSlots(lockData)
                   .where((slot) => slot.endTime.isAfter(txNow))
@@ -322,7 +255,10 @@ class ReservationRepository {
           }
         }
 
-        final reservationId = _nextReservationId();
+        final reservationRef = _firestore
+            .collection(FirestoreConstants.reservationsCollection)
+            .doc();
+        final reservationId = reservationRef.id;
         final totalPriceMinorUnits = BookingUtils.calculateTotalPriceMinorUnits(
           hourlyRateMinorUnits: area.hourlyRateMinorUnits,
           durationHours: durationHours,
@@ -351,8 +287,8 @@ class ReservationRepository {
           ),
         ];
 
-        tx.set(reservationDocumentPath(reservationId), reservation.toMap());
-        tx.set(lockPath, <String, dynamic>{
+        tx.set(reservationRef, reservation.toMap());
+        tx.set(lockRef, <String, dynamic>{
           FirestoreConstants.fieldParkingAreaId: normalizedAreaId,
           FirestoreConstants.fieldSpaceId: normalizedSpaceId,
           FirestoreConstants.fieldActiveSlots: updatedSlots
@@ -380,12 +316,13 @@ class ReservationRepository {
       driverId,
       FirestoreConstants.fieldDriverId,
     );
-    final reservationPath = reservationDocumentPath(normalizedReservationId);
+    final reservationRef = _reservationDocument(normalizedReservationId);
 
     await _runOperation(FirestoreConstants.reservationsCollection, () async {
-      await _executeTransaction<void>((tx) async {
-        final reservationData = await tx.get(reservationPath);
-        if (reservationData == null) {
+      await _firestore.runTransaction<void>((tx) async {
+        final reservationSnap = await tx.get(reservationRef);
+        final reservationData = reservationSnap.data();
+        if (!reservationSnap.exists || reservationData == null) {
           throw const ReservationRepositoryException(
             'Reservation was not found.',
           );
@@ -406,12 +343,13 @@ class ReservationRepository {
           );
         }
 
-        final lockPath = spaceLockDocumentPath(
+        final lockRef = _spaceLockDocument(
           existing.parkingAreaId,
           existing.spaceId,
         );
-        final lockData = await tx.get(lockPath);
-        final txNow = _currentUtcTime();
+        final lockSnap = await tx.get(lockRef);
+        final lockData = lockSnap.data();
+        final txNow = DateTime.now().toUtc();
 
         if (!existing.startTime.isAfter(txNow)) {
           throw const ReservationRepositoryException(
@@ -419,15 +357,15 @@ class ReservationRepository {
           );
         }
 
-        tx.update(reservationPath, <String, dynamic>{
+        tx.update(reservationRef, <String, dynamic>{
           FirestoreConstants.fieldStatus: ReservationStatus.cancelled.name,
           FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(txNow),
         });
 
-        if (lockData != null) {
+        if (lockSnap.exists && lockData != null) {
           _releaseLockSlot(
             tx: tx,
-            lockPath: lockPath,
+            lockRef: lockRef,
             lockData: lockData,
             areaId: existing.parkingAreaId,
             spaceId: existing.spaceId,
@@ -452,12 +390,13 @@ class ReservationRepository {
       reservationId,
       FirestoreConstants.fieldReservationId,
     );
-    final reservationPath = reservationDocumentPath(normalizedReservationId);
+    final reservationRef = _reservationDocument(normalizedReservationId);
 
     await _runOperation(FirestoreConstants.reservationsCollection, () async {
-      await _executeTransaction<void>((tx) async {
-        final reservationData = await tx.get(reservationPath);
-        if (reservationData == null) {
+      await _firestore.runTransaction<void>((tx) async {
+        final reservationSnap = await tx.get(reservationRef);
+        final reservationData = reservationSnap.data();
+        if (!reservationSnap.exists || reservationData == null) {
           throw const ReservationRepositoryException(
             'Reservation was not found.',
           );
@@ -472,25 +411,29 @@ class ReservationRepository {
           );
         }
 
-        final lockPath = spaceLockDocumentPath(
+        final lockRef = _spaceLockDocument(
           existing.parkingAreaId,
           existing.spaceId,
         );
         final shouldReleaseLock = !BookingUtils.reservationBlocksAvailability(
           status,
         );
-        final lockData = shouldReleaseLock ? await tx.get(lockPath) : null;
-        final txNow = _currentUtcTime();
+        final lockSnap = shouldReleaseLock ? await tx.get(lockRef) : null;
+        final lockData = lockSnap?.data();
+        final txNow = DateTime.now().toUtc();
 
-        tx.update(reservationPath, <String, dynamic>{
+        tx.update(reservationRef, <String, dynamic>{
           FirestoreConstants.fieldStatus: status.name,
           FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(txNow),
         });
 
-        if (shouldReleaseLock && lockData != null) {
+        if (shouldReleaseLock &&
+            lockSnap != null &&
+            lockSnap.exists &&
+            lockData != null) {
           _releaseLockSlot(
             tx: tx,
-            lockPath: lockPath,
+            lockRef: lockRef,
             lockData: lockData,
             areaId: existing.parkingAreaId,
             spaceId: existing.spaceId,
@@ -510,11 +453,19 @@ class ReservationRepository {
     );
 
     return _runOperation(FirestoreConstants.reservationsCollection, () async {
-      final docs = await _fetchDriverReservations(normalizedDriverId);
+      final snapshot = await _firestore
+          .collection(FirestoreConstants.reservationsCollection)
+          .where(
+            FirestoreConstants.fieldDriverId,
+            isEqualTo: normalizedDriverId,
+          )
+          .orderBy(FirestoreConstants.fieldStartTime, descending: true)
+          .get();
+
       final reservations = <ReservationModel>[];
-      for (final doc in docs) {
+      for (final doc in snapshot.docs) {
         try {
-          reservations.add(ReservationModel.fromMap(doc.data, id: doc.id));
+          reservations.add(ReservationModel.fromMap(doc.data(), id: doc.id));
         } on FormatException catch (e) {
           if (kDebugMode) {
             debugPrint('Skipping malformed reservation ${doc.id}: $e');
@@ -526,8 +477,8 @@ class ReservationRepository {
   }
 
   void _releaseLockSlot({
-    required ReservationTransaction tx,
-    required String lockPath,
+    required Transaction tx,
+    required DocumentReference<Map<String, dynamic>> lockRef,
     required Map<String, dynamic> lockData,
     required String areaId,
     required String spaceId,
@@ -542,7 +493,7 @@ class ReservationRepository {
         )
         .toList(growable: false);
 
-    tx.set(lockPath, <String, dynamic>{
+    tx.set(lockRef, <String, dynamic>{
       FirestoreConstants.fieldParkingAreaId: areaId,
       FirestoreConstants.fieldSpaceId: spaceId,
       FirestoreConstants.fieldActiveSlots: remainingSlots
@@ -550,55 +501,6 @@ class ReservationRepository {
           .toList(growable: false),
       FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(nowUtc),
     });
-  }
-
-  Future<T> _executeTransaction<T>(
-    Future<T> Function(ReservationTransaction tx) handler,
-  ) {
-    final override = _runTransactionOverride;
-    if (override != null) {
-      return override<T>(handler);
-    }
-    return _firestore.runTransaction<T>(
-      (tx) => handler(_FirestoreReservationTransaction(tx, _firestore)),
-    );
-  }
-
-  Future<List<RawReservationDocument>> _fetchSpaceLocks(String areaId) async {
-    final path = spaceLocksCollectionPath(areaId);
-    final override = _querySpaceLocksOverride;
-    if (override != null) {
-      return override(path);
-    }
-
-    final snapshot = await _firestore
-        .collection(FirestoreConstants.parkingAreasCollection)
-        .doc(areaId)
-        .collection(FirestoreConstants.spaceLocksSubcollection)
-        .get();
-
-    return snapshot.docs
-        .map((doc) => (id: doc.id, data: doc.data()))
-        .toList(growable: false);
-  }
-
-  Future<List<RawReservationDocument>> _fetchDriverReservations(
-    String driverId,
-  ) async {
-    final override = _queryDriverReservationsOverride;
-    if (override != null) {
-      return override(driverId);
-    }
-
-    final snapshot = await _firestore
-        .collection(FirestoreConstants.reservationsCollection)
-        .where(FirestoreConstants.fieldDriverId, isEqualTo: driverId)
-        .orderBy(FirestoreConstants.fieldStartTime, descending: true)
-        .get();
-
-    return snapshot.docs
-        .map((doc) => (id: doc.id, data: doc.data()))
-        .toList(growable: false);
   }
 
   List<_LockSlot> _parseActiveSlots(Map<String, dynamic> data) {

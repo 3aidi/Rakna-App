@@ -137,6 +137,21 @@ class ReservationModel {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Returns the effective display status at [now] (UTC) without mutating the
+  /// stored Firestore [status].
+  ///
+  /// Only `confirmed` reservations whose [endTime] is at or before [now]
+  /// resolve to [ReservationStatus.completed]; `pending`, `cancelled`, and
+  /// `completed` remain unchanged.
+  ReservationStatus effectiveStatus({DateTime? now}) {
+    final referenceUtc = (now ?? DateTime.now()).toUtc();
+    if (status == ReservationStatus.confirmed &&
+        !endTime.isAfter(referenceUtc)) {
+      return ReservationStatus.completed;
+    }
+    return status;
+  }
+
   /// Serializes this reservation to a Firestore-compatible map.
   Map<String, dynamic> toMap() {
     return <String, dynamic>{

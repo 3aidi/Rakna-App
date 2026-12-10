@@ -5,15 +5,12 @@ import '../../../../core/constants/app_colors.dart';
 /// Top Driver Home header displaying a time-based greeting, user first name,
 /// and uppercase initial avatar.
 class GreetingHeader extends StatelessWidget {
-  const GreetingHeader({super.key, this.displayName, this.currentTime});
+  const GreetingHeader({super.key, this.displayName});
 
   static const String fallbackName = 'Driver';
 
   /// Raw display name from Firebase Auth or Firestore `users/{uid}`.
   final String? displayName;
-
-  /// Optional clock override for deterministic tests; defaults to local time.
-  final DateTime? currentTime;
 
   /// Returns the greeting line for [time] in local Egypt hours:
   /// - 05:00–11:59 -> `Good morning,`
@@ -46,7 +43,7 @@ class GreetingHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final greeting = greetingForTime(currentTime ?? DateTime.now());
+    final greeting = greetingForTime(DateTime.now());
     final firstName = resolveFirstName(displayName);
     final initial = initialForName(firstName);
 

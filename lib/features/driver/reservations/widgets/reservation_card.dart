@@ -14,6 +14,7 @@ class ReservationCard extends StatelessWidget {
     required this.areaName,
     required this.spaceNumber,
     required this.isCancelling,
+    this.displayStatus,
     this.onCancel,
   });
 
@@ -21,11 +22,12 @@ class ReservationCard extends StatelessWidget {
   final String areaName;
   final String spaceNumber;
   final bool isCancelling;
+  final ReservationStatus? displayStatus;
   final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
-    final badge = _statusStyle(reservation.status);
+    final badge = _statusStyle(displayStatus ?? reservation.status);
 
     return Container(
       key: Key('reservation_card_${reservation.id ?? ''}'),
