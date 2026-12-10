@@ -105,12 +105,15 @@ class _LoginScreenState extends State<LoginScreen> {
         appBar: AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.black),
-            onPressed: _isLoading
-                ? null
-                : () => Navigator.of(context).maybePop(),
-          ),
+          automaticallyImplyLeading: false,
+          leading: Navigator.canPop(context)
+              ? IconButton(
+                  icon: const Icon(Icons.arrow_back, color: Colors.black),
+                  onPressed: _isLoading
+                      ? null
+                      : () => Navigator.maybePop(context),
+                )
+              : null,
         ),
         body: SafeArea(
           child: SingleChildScrollView(

@@ -18,6 +18,7 @@ import '../../../../data/repositories/auth_repository.dart';
 import '../../../../data/repositories/reservation_repository.dart';
 import '../../../../data/repositories/space_repository.dart';
 import '../../booking/widgets/booking_bottom_sheet.dart';
+import '../../profile/screens/profile_screen.dart';
 import '../../reservations/widgets/my_bookings_view.dart';
 import '../home_map_helpers.dart';
 import '../widgets/greeting_header.dart';
@@ -391,7 +392,11 @@ class _HomeScreenState extends State<HomeScreen> {
         });
         return;
       case DriverHomeTab.profile:
-        _showMessage('Profile is not built yet.');
+        setState(() {
+          _isSearchOpen = false;
+          _searchFocusNode.unfocus();
+          _activeTab = DriverHomeTab.profile;
+        });
         return;
       case DriverHomeTab.explore:
         unawaited(_refreshHomeScreen());
@@ -696,6 +701,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 spaceRepository: _spaceRepository,
                 driverId: _currentDriverId(),
                 onExplorePressed: () => unawaited(_refreshHomeScreen()),
+              ),
+            ),
+          if (_activeTab == DriverHomeTab.profile)
+            Positioned.fill(
+              child: ProfileScreen(
+                authRepository: _authRepository,
+                initialDisplayName: _greetingDisplayName,
+                onMyBookingsPressed: () =>
+                    _onNavigationTabSelected(DriverHomeTab.bookings),
+                onDisplayNameChanged: (name) {
+                  if (mounted) {
+                    setState(() => _greetingDisplayName = name);
+                  }
+                },
               ),
             ),
         ],

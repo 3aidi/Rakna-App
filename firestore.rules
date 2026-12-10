@@ -20,24 +20,11 @@ service cloud.firestore {
 
     // Driver profiles
     match /users/{uid} {
-
       allow read: if isOwner(uid);
 
       allow create: if isOwner(uid)
-        && request.resource.data.keys().hasAll([
-          'uid',
-          'displayName',
-          'email',
-          'createdAt',
-          'updatedAt'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'uid',
-          'displayName',
-          'email',
-          'createdAt',
-          'updatedAt'
-        ])
+        && request.resource.data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
         && request.resource.data.uid == uid
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
@@ -47,14 +34,10 @@ service cloud.firestore {
         && request.resource.data.updatedAt is timestamp;
 
       allow update: if isOwner(uid)
-        && request.resource.data.uid == resource.data.uid
-        && request.resource.data.email == resource.data.email
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly(['displayName', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt'])
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 80
         && request.resource.data.updatedAt is timestamp;
 
       allow delete: if false;

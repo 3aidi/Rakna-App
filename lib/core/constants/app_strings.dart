@@ -5,6 +5,9 @@ class AppStrings {
   static const String driverAppTitle = 'Rakna';
   static const String adminAppTitle = 'Rakna Admin';
 
+  /// Matches `version: 1.0.0+1` in `pubspec.yaml`.
+  static const String appVersion = '1.0.0';
+
   static const String loadParkingAreasFailed =
       'Could not load parking areas right now.';
   static const String determineLocationFailed =
