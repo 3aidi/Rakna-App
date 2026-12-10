@@ -29,17 +29,34 @@ class _DriverAppState extends State<DriverApp> {
 
     final stream = _defaultAuthStateStream();
     _authSubscription = stream?.listen((signedIn) {
+      if (signedIn == _isAuthenticated) return;
       final wasSignedIn = _isAuthenticated;
       _isAuthenticated = signedIn;
 
-      // Only redirect when an authenticated session signs out explicitly.
-      // Login and registration navigate via onSuccess after profile persistence.
       if (wasSignedIn && !signedIn) {
-        _navigatorKey.currentState?.pushNamedAndRemoveUntil(
-          DriverRouter.loginRoute,
-          (route) => false,
-        );
+        _navigateToRoute(DriverRouter.loginRoute);
+      } else if (!wasSignedIn && signedIn) {
+        _navigateToRoute(DriverRouter.homeRoute);
       }
+    });
+  }
+
+  void _navigateToRoute(String routeName) {
+    final navigator = _navigatorKey.currentState;
+    if (navigator != null) {
+      navigator.pushNamedAndRemoveUntil(routeName, (route) => false);
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final expectedRoute = _isAuthenticated
+          ? DriverRouter.homeRoute
+          : DriverRouter.loginRoute;
+      if (expectedRoute != routeName) return;
+      _navigatorKey.currentState?.pushNamedAndRemoveUntil(
+        routeName,
+        (route) => false,
+      );
     });
   }
 
