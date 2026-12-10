@@ -177,6 +177,24 @@ class SpaceRepository {
     });
   }
 
+  /// Returns the current count of space documents under [areaId] using a
+  /// lightweight Firestore `count()` aggregation query.
+  Future<int> getSpaceCountForArea(String areaId) async {
+    final normalizedAreaId = ModelParsing.validateNonEmpty(areaId, 'areaId');
+    final collectionPath = spacesCollectionPath(normalizedAreaId);
+
+    return _runOperation(normalizedAreaId, () async {
+      final override = _querySpacesOverride;
+      if (override != null) {
+        final docs = await override(collectionPath);
+        return docs.length;
+      }
+
+      final aggregate = await _spacesCollection(normalizedAreaId).count().get();
+      return aggregate.count ?? 0;
+    });
+  }
+
   /// Creates a single [SpaceModel] with [SpaceStatus.free] under [areaId].
   Future<SpaceModel> createSpace({
     required String areaId,

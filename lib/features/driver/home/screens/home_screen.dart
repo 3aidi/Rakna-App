@@ -97,6 +97,8 @@ class _HomeScreenState extends State<HomeScreen> {
   String _searchQuery = '';
 
   String? _selectedAreaKey;
+  int? _selectedAreaSpaceCount;
+  int _spaceCountRequestId = 0;
   LatLng? _currentLocation;
   bool _isLocating = false;
   DriverHomeTab _activeTab = DriverHomeTab.explore;
@@ -355,7 +357,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _searchQuery = area.name;
       _isSearchOpen = false;
       _selectedAreaKey = HomeMapHelpers.areaKey(area);
+      _selectedAreaSpaceCount = null;
     });
+    unawaited(_loadSelectedAreaSpaceCount(area));
 
     final targetZoom = _safeMapZoom() < MapConstants.focusedZoom
         ? MapConstants.focusedZoom
@@ -447,6 +451,8 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _activeTab = DriverHomeTab.explore;
       _selectedAreaKey = null;
+      _selectedAreaSpaceCount = null;
+      _spaceCountRequestId++;
       _searchQuery = '';
       _isSearchOpen = false;
       _tileErrorMessage = null;
@@ -503,6 +509,30 @@ class _HomeScreenState extends State<HomeScreen> {
     return null;
   }
 
+  Future<void> _loadSelectedAreaSpaceCount(AreaModel area) async {
+    final areaId = area.id?.trim();
+    final selectedKey = HomeMapHelpers.areaKey(area);
+    final reqId = ++_spaceCountRequestId;
+
+    if (areaId == null ||
+        areaId.isEmpty ||
+        (widget.spaceRepository == null && Firebase.apps.isEmpty)) {
+      return;
+    }
+
+    try {
+      final count = await _spaceRepository.getSpaceCountForArea(areaId);
+      if (!mounted ||
+          reqId != _spaceCountRequestId ||
+          _selectedAreaKey != selectedKey) {
+        return;
+      }
+      setState(() => _selectedAreaSpaceCount = count);
+    } catch (_) {
+      // Keep fallback count when live aggregation fails.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final selectedArea = _selectedArea();
@@ -533,7 +563,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     _closeSearch();
                   }
                   if (_selectedAreaKey != null) {
-                    setState(() => _selectedAreaKey = null);
+                    setState(() {
+                      _selectedAreaKey = null;
+                      _selectedAreaSpaceCount = null;
+                      _spaceCountRequestId++;
+                    });
                   }
                 },
               ),
@@ -695,6 +729,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         selectedArea,
                         _searchReferencePoint(),
                       ),
+                      spaceCount: _selectedAreaSpaceCount,
                       onReservePressed: () => _openBookingSheet(selectedArea),
                     ),
                   ),
@@ -734,9 +769,19 @@ class _HomeScreenState extends State<HomeScreen> {
             child: GestureDetector(
               key: Key('parking_marker_$key'),
               onTap: () {
-                setState(() {
-                  _selectedAreaKey = isSelected ? null : key;
-                });
+                if (isSelected) {
+                  setState(() {
+                    _selectedAreaKey = null;
+                    _selectedAreaSpaceCount = null;
+                    _spaceCountRequestId++;
+                  });
+                } else {
+                  setState(() {
+                    _selectedAreaKey = key;
+                    _selectedAreaSpaceCount = null;
+                  });
+                  unawaited(_loadSelectedAreaSpaceCount(area));
+                }
               },
               child: ParkingMarkerPin(isSelected: isSelected),
             ),

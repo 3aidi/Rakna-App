@@ -12,6 +12,7 @@ class ParkingDetailsCard extends StatelessWidget {
     required this.area,
     required this.onReservePressed,
     this.distanceLabel,
+    this.spaceCount,
   });
 
   static final NumberFormat _wholePriceFormat = NumberFormat('#,##0', 'en_US');
@@ -22,6 +23,7 @@ class ParkingDetailsCard extends StatelessWidget {
 
   final AreaModel area;
   final String? distanceLabel;
+  final int? spaceCount;
   final VoidCallback onReservePressed;
 
   /// Formats [area.hourlyRateMinorUnits] (piastres) into EGP display text.
@@ -160,7 +162,7 @@ class ParkingDetailsCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          '${area.totalSpaces} spaces',
+                          '${spaceCount ?? area.totalSpaces} spaces',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,

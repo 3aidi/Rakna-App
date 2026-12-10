@@ -175,7 +175,8 @@ class ReservationRepository {
       '${FirestoreConstants.reservationsCollection}/$reservationId';
 
   /// Computes which spaces in [parkingAreaId] are free or taken across
-  /// `[startTime, startTime + durationHours)`.
+  /// `[startTime, startTime + durationHours)` using `space_locks` as the single
+  /// source of truth for booking availability (ignoring `spaces/{spaceId}.status`).
   Future<SpaceAvailabilitySnapshot> getAvailabilityForArea({
     required String parkingAreaId,
     required DateTime startTime,

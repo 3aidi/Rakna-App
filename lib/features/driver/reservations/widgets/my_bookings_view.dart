@@ -139,6 +139,45 @@ class _MyBookingsViewState extends State<MyBookingsView> {
     }
   }
 
+  Future<void> _confirmAndCancelReservation(
+    ReservationModel reservation,
+  ) async {
+    if (reservation.id == null ||
+        (widget.driverId?.trim().isEmpty ?? true) ||
+        _cancellingId != null) {
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cancel Reservation?'),
+        content: const Text(
+          'Are you sure you want to cancel this reservation? Your reserved space will be released.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Keep it'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(
+              'Yes, cancel',
+              style: TextStyle(
+                color: Color(0xFFDC2626),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    await _cancelReservation(reservation);
+  }
+
   Future<void> _cancelReservation(ReservationModel reservation) async {
     final reservationId = reservation.id;
     final driverId = widget.driverId?.trim() ?? '';
@@ -347,10 +386,13 @@ class _MyBookingsViewState extends State<MyBookingsView> {
 
         return ReservationCard(
           reservation: reservation,
-          areaName: area?.name ?? reservation.parkingAreaId,
+          areaName: area?.name ?? 'Parking area details unavailable',
           spaceNumber: spaceNumber,
           isCancelling: isCancelling,
-          onCancel: canCancel ? () => _cancelReservation(reservation) : null,
+          displayStatus: reservation.effectiveStatus(now: nowUtc),
+          onCancel: canCancel
+              ? () => _confirmAndCancelReservation(reservation)
+              : null,
         );
       },
     );
