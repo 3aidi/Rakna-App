@@ -394,18 +394,69 @@ class ReservationRepository {
           .orderBy(FirestoreConstants.fieldStartTime, descending: true)
           .get();
 
-      final reservations = <ReservationModel>[];
-      for (final doc in snapshot.docs) {
-        try {
-          reservations.add(ReservationModel.fromMap(doc.data(), id: doc.id));
-        } on FormatException catch (e) {
-          if (kDebugMode) {
-            debugPrint('Skipping malformed reservation ${doc.id}: $e');
-          }
+      return _parseReservationDocs(snapshot.docs);
+    });
+  }
+
+  /// Returns reservations with `startTime` in `[startUtc, endUtc)` using a
+  /// single-field range query on `startTime` (no composite index required).
+  Future<List<ReservationModel>> getReservationsInRange({
+    required DateTime startUtc,
+    required DateTime endUtc,
+  }) async {
+    final normalizedStart = startUtc.toUtc();
+    final normalizedEnd = endUtc.toUtc();
+    if (!normalizedEnd.isAfter(normalizedStart)) {
+      return const <ReservationModel>[];
+    }
+
+    return _runOperation(FirestoreConstants.reservationsCollection, () async {
+      final snapshot = await _firestore
+          .collection(FirestoreConstants.reservationsCollection)
+          .where(
+            FirestoreConstants.fieldStartTime,
+            isGreaterThanOrEqualTo: Timestamp.fromDate(normalizedStart),
+          )
+          .where(
+            FirestoreConstants.fieldStartTime,
+            isLessThan: Timestamp.fromDate(normalizedEnd),
+          )
+          .get();
+
+      return _parseReservationDocs(snapshot.docs);
+    });
+  }
+
+  /// Returns the latest [limit] reservations across all parking areas ordered
+  /// by `startTime` descending (single-field index, no composite index needed).
+  Future<List<ReservationModel>> getRecentReservations({int limit = 6}) async {
+    if (limit <= 0) return const <ReservationModel>[];
+
+    return _runOperation(FirestoreConstants.reservationsCollection, () async {
+      final snapshot = await _firestore
+          .collection(FirestoreConstants.reservationsCollection)
+          .orderBy(FirestoreConstants.fieldStartTime, descending: true)
+          .limit(limit)
+          .get();
+
+      return _parseReservationDocs(snapshot.docs);
+    });
+  }
+
+  List<ReservationModel> _parseReservationDocs(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+  ) {
+    final reservations = <ReservationModel>[];
+    for (final doc in docs) {
+      try {
+        reservations.add(ReservationModel.fromMap(doc.data(), id: doc.id));
+      } on FormatException catch (e) {
+        if (kDebugMode) {
+          debugPrint('Skipping malformed reservation ${doc.id}: $e');
         }
       }
-      return reservations;
-    });
+    }
+    return reservations;
   }
 
   void _releaseLockSlot({

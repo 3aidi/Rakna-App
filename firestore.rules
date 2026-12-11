@@ -20,7 +20,7 @@ service cloud.firestore {
 
     // Driver profiles
     match /users/{uid} {
-      allow read: if isOwner(uid);
+      allow read: if isOwner(uid) || isAdmin();
 
       allow create: if isOwner(uid)
         && request.resource.data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])

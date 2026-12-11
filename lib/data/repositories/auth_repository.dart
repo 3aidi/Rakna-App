@@ -243,6 +243,38 @@ class AuthRepository {
     }
   }
 
+  /// Fetches `users/{uid}` profiles for each unique ID in [uids], skipping any
+  /// missing or unreadable documents.
+  Future<Map<String, UserModel>> getUserProfilesByIds(
+    Iterable<String> uids,
+  ) async {
+    final uniqueIds = uids
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    if (uniqueIds.isEmpty) {
+      return const <String, UserModel>{};
+    }
+
+    final profiles = <String, UserModel>{};
+    await Future.wait(
+      uniqueIds.map((uid) async {
+        try {
+          final doc = await _firestore
+              .collection(FirestoreConstants.usersCollection)
+              .doc(uid)
+              .get();
+          final data = doc.data();
+          if (!doc.exists || data == null) return;
+          profiles[uid] = UserModel.fromMap(data);
+        } catch (_) {
+          // Best-effort lookup; caller falls back when a profile is unavailable.
+        }
+      }),
+    );
+    return profiles;
+  }
+
   Future<void> _updateDisplayNameBestEffort(
     User user,
     String displayName,

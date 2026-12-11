@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/repositories/admin_area_repository.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/reservation_repository.dart';
 import '../../data/repositories/space_repository.dart';
 import '../../features/admin/dashboard/screens/admin_dashboard_screen.dart';
 import '../../features/admin/parking/screens/admin_areas_screen.dart';
@@ -24,6 +25,7 @@ class AdminRouter {
     required AuthRepository authRepository,
     required AdminAreaRepository adminAreaRepository,
     required SpaceRepository spaceRepository,
+    required ReservationRepository reservationRepository,
     required bool Function() isVerifiedAdmin,
     required VoidCallback onAdminSignedIn,
     ValueChanged<bool>? onSigningInChanged,
@@ -42,7 +44,13 @@ class AdminRouter {
             initialErrorMessage: initialErrorMessage,
           );
         }
-        return _buildDashboardRoute(settings, authRepository: authRepository);
+        return _buildDashboardRoute(
+          settings,
+          authRepository: authRepository,
+          adminAreaRepository: adminAreaRepository,
+          spaceRepository: spaceRepository,
+          reservationRepository: reservationRepository,
+        );
       case areasRoute:
         if (!isAdmin) {
           return _buildLoginRoute(
@@ -65,6 +73,9 @@ class AdminRouter {
           return _buildDashboardRoute(
             const RouteSettings(name: dashboardRoute),
             authRepository: authRepository,
+            adminAreaRepository: adminAreaRepository,
+            spaceRepository: spaceRepository,
+            reservationRepository: reservationRepository,
           );
         }
         return _buildLoginRoute(
@@ -98,12 +109,20 @@ class AdminRouter {
   static Route<dynamic> _buildDashboardRoute(
     RouteSettings settings, {
     required AuthRepository authRepository,
+    required AdminAreaRepository adminAreaRepository,
+    required SpaceRepository spaceRepository,
+    required ReservationRepository reservationRepository,
   }) {
     return MaterialPageRoute<void>(
       settings: settings,
       builder: (context) => AdminDashboardScreen(
         authRepository: authRepository,
-        onOpenParkingAreas: () => Navigator.of(context).pushNamed(areasRoute),
+        adminAreaRepository: adminAreaRepository,
+        spaceRepository: spaceRepository,
+        reservationRepository: reservationRepository,
+        onOpenParkingAreas: () async {
+          await Navigator.of(context).pushNamed(areasRoute);
+        },
       ),
     );
   }

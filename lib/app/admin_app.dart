@@ -8,6 +8,7 @@ import '../core/constants/app_strings.dart';
 import '../core/router/admin_router.dart';
 import '../data/repositories/admin_area_repository.dart';
 import '../data/repositories/auth_repository.dart';
+import '../data/repositories/reservation_repository.dart';
 import '../data/repositories/space_repository.dart';
 
 /// Root widget for the Admin web dashboard application.
@@ -30,6 +31,8 @@ class _AdminAppState extends State<AdminApp> {
   final AuthRepository _authRepository = AuthRepository();
   final AdminAreaRepository _adminAreaRepository = AdminAreaRepository();
   final SpaceRepository _spaceRepository = SpaceRepository();
+  late final ReservationRepository _reservationRepository =
+      ReservationRepository(spaceRepository: _spaceRepository);
 
   StreamSubscription<User?>? _authSubscription;
   late bool _isVerifiedAdmin;
@@ -137,6 +140,7 @@ class _AdminAppState extends State<AdminApp> {
           authRepository: _authRepository,
           adminAreaRepository: _adminAreaRepository,
           spaceRepository: _spaceRepository,
+          reservationRepository: _reservationRepository,
           isVerifiedAdmin: () => _isVerifiedAdmin,
           onAdminSignedIn: _markAdminSignedIn,
           onSigningInChanged: (inProgress) => _isLoginInProgress = inProgress,
