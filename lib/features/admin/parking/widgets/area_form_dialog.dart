@@ -1,8 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/admin_area_repository.dart';
+import '../../../../data/repositories/space_repository.dart';
 
 /// Validated form values submitted from [AreaFormDialog].
 class AreaFormValues {
@@ -12,6 +14,7 @@ class AreaFormValues {
     required this.latitude,
     required this.longitude,
     required this.hourlyRateEgp,
+    this.numberOfSpaces,
   });
 
   final String name;
@@ -19,6 +22,7 @@ class AreaFormValues {
   final double latitude;
   final double longitude;
   final double hourlyRateEgp;
+  final int? numberOfSpaces;
 }
 
 /// Dialog for creating or editing a parking area in the Admin Web Dashboard.
@@ -47,12 +51,16 @@ class AreaFormDialog extends StatefulWidget {
 }
 
 class _AreaFormDialogState extends State<AreaFormDialog> {
+  static const int _defaultSpaceCount = 20;
+  static const int _maxSpaceCount = 100;
+
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _addressController;
   late final TextEditingController _latitudeController;
   late final TextEditingController _longitudeController;
   late final TextEditingController _hourlyRateController;
+  late final TextEditingController _spaceCountController;
 
   bool _isSaving = false;
   String? _errorMessage;
@@ -74,6 +82,9 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     _hourlyRateController = TextEditingController(
       text: area != null ? _formatInitialEgp(area.hourlyRateMinorUnits) : '',
     );
+    _spaceCountController = TextEditingController(
+      text: _defaultSpaceCount.toString(),
+    );
   }
 
   String _formatInitialEgp(int minorUnits) {
@@ -90,6 +101,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     _latitudeController.dispose();
     _longitudeController.dispose();
     _hourlyRateController.dispose();
+    _spaceCountController.dispose();
     super.dispose();
   }
 
@@ -103,6 +115,9 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
       latitude: double.parse(_latitudeController.text.trim()),
       longitude: double.parse(_longitudeController.text.trim()),
       hourlyRateEgp: double.parse(_hourlyRateController.text.trim()),
+      numberOfSpaces: _isEditing
+          ? null
+          : int.parse(_spaceCountController.text.trim()),
     );
 
     setState(() {
@@ -115,6 +130,12 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on AreaRepositoryException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _errorMessage = e.message;
+      });
+    } on SpaceRepositoryException catch (e) {
       if (!mounted) return;
       setState(() {
         _isSaving = false;
@@ -168,6 +189,18 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     final parsed = double.tryParse(trimmed);
     if (parsed == null || !parsed.isFinite || parsed <= 0) {
       return 'Hourly rate must be a positive EGP amount';
+    }
+    return null;
+  }
+
+  String? _validateSpaceCount(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'Please enter number of spaces';
+    }
+    final parsed = int.tryParse(trimmed);
+    if (parsed == null || parsed < 1 || parsed > _maxSpaceCount) {
+      return 'Must be between 1 and $_maxSpaceCount';
     }
     return null;
   }
@@ -278,14 +311,32 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    textInputAction: TextInputAction.done,
-                    onFieldSubmitted: (_) => _handleSubmit(),
+                    textInputAction: _isEditing
+                        ? TextInputAction.done
+                        : TextInputAction.next,
+                    onFieldSubmitted: _isEditing ? (_) => _handleSubmit() : null,
                     decoration: _fieldDecoration(
                       'Hourly Rate (EGP)',
                       hint: 'e.g. 20',
                     ),
                     validator: _validateHourlyRate,
                   ),
+                  if (!_isEditing) ...[
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _spaceCountController,
+                      enabled: !_isSaving,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) => _handleSubmit(),
+                      decoration: _fieldDecoration(
+                        'Number of spaces',
+                        hint: 'e.g. 20',
+                      ),
+                      validator: _validateSpaceCount,
+                    ),
+                  ],
                   if (_errorMessage != null) ...[
                     const SizedBox(height: 14),
                     Container(

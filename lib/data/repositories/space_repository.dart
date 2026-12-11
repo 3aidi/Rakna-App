@@ -17,13 +17,15 @@ class SpaceRepositoryException implements Exception {
   String toString() => message;
 }
 
-/// Repository for reading parking space records in Cloud Firestore under
+/// Repository for managing parking space records in Cloud Firestore under
 /// `parking_areas/{areaId}/spaces/{spaceId}`.
 class SpaceRepository {
   SpaceRepository({FirebaseFirestore? firestore})
     : _firestoreOverride = firestore;
 
   static const Duration _operationTimeout = Duration(seconds: 10);
+  // Reserve 1 operation per WriteBatch for syncing parking_areas.totalSpaces.
+  static const int _maxBatchSize = 499;
 
   final FirebaseFirestore? _firestoreOverride;
 
@@ -35,6 +37,12 @@ class SpaceRepository {
         .collection(FirestoreConstants.parkingAreasCollection)
         .doc(areaId)
         .collection(FirestoreConstants.spacesSubcollection);
+  }
+
+  DocumentReference<Map<String, dynamic>> _areaDocument(String areaId) {
+    return _firestore
+        .collection(FirestoreConstants.parkingAreasCollection)
+        .doc(areaId);
   }
 
   /// Returns all [SpaceModel] records belonging to [areaId].
@@ -72,6 +80,109 @@ class SpaceRepository {
     return _runOperation(normalizedAreaId, () async {
       final aggregate = await _spacesCollection(normalizedAreaId).count().get();
       return aggregate.count ?? 0;
+    });
+  }
+
+  /// Creates multiple [SpaceModel] documents with [SpaceStatus.free] under
+  /// [areaId] using batched writes.
+  ///
+  /// Rejects the entire batch before writing anything if [spaceNumbers]
+  /// contains case-insensitive duplicates or collides with any existing space
+  /// number under [areaId].
+  Future<List<SpaceModel>> createSpacesBatch({
+    required String areaId,
+    required List<String> spaceNumbers,
+  }) async {
+    final normalizedAreaId = ModelParsing.validateNonEmpty(areaId, 'areaId');
+    if (spaceNumbers.isEmpty) {
+      return const <SpaceModel>[];
+    }
+
+    final normalizedNumbers = <String>[];
+    final seenInBatch = <String>{};
+    final batchDuplicates = <String>[];
+    for (final rawNumber in spaceNumbers) {
+      final normalized = ModelParsing.validateNonEmpty(
+        rawNumber,
+        FirestoreConstants.fieldSpaceNumber,
+      );
+      if (!seenInBatch.add(normalized.toLowerCase())) {
+        batchDuplicates.add(normalized);
+      }
+      normalizedNumbers.add(normalized);
+    }
+
+    if (batchDuplicates.isNotEmpty) {
+      final preview = batchDuplicates.toSet().take(5).join(', ');
+      throw SpaceRepositoryException(
+        'Batch contains duplicate space numbers: $preview.',
+      );
+    }
+
+    final now = DateTime.now().toUtc();
+    final drafts = normalizedNumbers
+        .map(
+          (number) => SpaceModel(
+            spaceNumber: number,
+            status: SpaceStatus.free,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        )
+        .toList(growable: false);
+    final entries = drafts
+        .map((space) => space.toMap())
+        .toList(growable: false);
+
+    return _runOperation(normalizedAreaId, () async {
+      final collection = _spacesCollection(normalizedAreaId);
+      final existingSnapshot = await collection.get();
+      final existingKeys = <String>{};
+      for (final doc in existingSnapshot.docs) {
+        final existingNumber = doc.data()[FirestoreConstants.fieldSpaceNumber];
+        if (existingNumber is String && existingNumber.trim().isNotEmpty) {
+          existingKeys.add(existingNumber.trim().toLowerCase());
+        }
+      }
+
+      final conflicts = normalizedNumbers
+          .where((number) => existingKeys.contains(number.toLowerCase()))
+          .toList(growable: false);
+      if (conflicts.isNotEmpty) {
+        final preview = conflicts.length <= 5
+            ? conflicts.join(', ')
+            : '${conflicts.take(5).join(', ')} (+${conflicts.length - 5} more)';
+        throw SpaceRepositoryException(
+          'Space numbers already exist in this area: $preview.',
+        );
+      }
+
+      final areaRef = _areaDocument(normalizedAreaId);
+      final createdIds = <String>[];
+
+      for (var start = 0; start < entries.length; start += _maxBatchSize) {
+        final end = (start + _maxBatchSize > entries.length)
+            ? entries.length
+            : start + _maxBatchSize;
+        final chunkCount = end - start;
+        final batch = _firestore.batch();
+        for (var i = start; i < end; i++) {
+          final docRef = collection.doc();
+          createdIds.add(docRef.id);
+          batch.set(docRef, entries[i]);
+        }
+        batch.update(areaRef, <String, dynamic>{
+          'totalSpaces': FieldValue.increment(chunkCount),
+          FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(now),
+        });
+        await batch.commit();
+      }
+
+      return List<SpaceModel>.generate(
+        drafts.length,
+        (index) => drafts[index].copyWith(id: createdIds[index]),
+        growable: false,
+      );
     });
   }
 

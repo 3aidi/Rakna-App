@@ -12,6 +12,7 @@ import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/admin_area_repository.dart';
 import '../../../../data/repositories/auth_repository.dart';
+import '../../../../data/repositories/space_repository.dart';
 import '../widgets/area_form_dialog.dart';
 
 /// Admin web screen for viewing, adding, editing, and deleting parking areas.
@@ -20,10 +21,12 @@ class AdminAreasScreen extends StatefulWidget {
     super.key,
     required this.authRepository,
     required this.adminAreaRepository,
+    required this.spaceRepository,
   });
 
   final AuthRepository authRepository;
   final AdminAreaRepository adminAreaRepository;
+  final SpaceRepository spaceRepository;
 
   @override
   State<AdminAreasScreen> createState() => _AdminAreasScreenState();
@@ -87,10 +90,11 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
       return;
     }
 
+    AreaModel? createdArea;
     final saved = await AreaFormDialog.show(
       context,
       onSubmit: (values) async {
-        await widget.adminAreaRepository.createArea(
+        createdArea ??= await widget.adminAreaRepository.createArea(
           name: values.name,
           address: values.address,
           latitude: values.latitude,
@@ -98,11 +102,26 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
           hourlyRateEgp: values.hourlyRateEgp,
           ownerAdminId: ownerUid,
         );
+        final areaId = createdArea!.id;
+        final spaceCount = values.numberOfSpaces ?? 0;
+        if (areaId != null && spaceCount > 0) {
+          final spaceNumbers = List<String>.generate(
+            spaceCount,
+            (index) => 'A${(index + 1).toString().padLeft(2, '0')}',
+            growable: false,
+          );
+          await widget.spaceRepository.createSpacesBatch(
+            areaId: areaId,
+            spaceNumbers: spaceNumbers,
+          );
+        }
       },
     );
 
     if (saved == true && mounted) {
       _showSnackBar('Parking area created.');
+      await _loadAreas();
+    } else if (createdArea != null && mounted) {
       await _loadAreas();
     }
   }
@@ -250,11 +269,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
                         color: AppColors.danger,
                       ),
                     )
-                  : const Icon(
-                      Icons.logout,
-                      size: 18,
-                      color: AppColors.danger,
-                    ),
+                  : const Icon(Icons.logout, size: 18, color: AppColors.danger),
               label: const Text(
                 'Log Out',
                 style: TextStyle(
@@ -375,10 +390,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
 
     if (_errorMessage != null) {
       return _buildMessageCard(
-        child: StatusErrorView(
-          message: _errorMessage!,
-          onRetry: _loadAreas,
-        ),
+        child: StatusErrorView(message: _errorMessage!, onRetry: _loadAreas),
       );
     }
 

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/repositories/admin_area_repository.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/space_repository.dart';
 import '../../features/admin/dashboard/screens/admin_dashboard_screen.dart';
 import '../../features/admin/parking/screens/admin_areas_screen.dart';
 import '../../features/authentication/screens/admin_login_screen.dart';
@@ -22,6 +23,7 @@ class AdminRouter {
     RouteSettings settings, {
     required AuthRepository authRepository,
     required AdminAreaRepository adminAreaRepository,
+    required SpaceRepository spaceRepository,
     required bool Function() isVerifiedAdmin,
     required VoidCallback onAdminSignedIn,
     ValueChanged<bool>? onSigningInChanged,
@@ -55,6 +57,7 @@ class AdminRouter {
           settings,
           authRepository: authRepository,
           adminAreaRepository: adminAreaRepository,
+          spaceRepository: spaceRepository,
         );
       case loginRoute:
       default:
@@ -109,12 +112,14 @@ class AdminRouter {
     RouteSettings settings, {
     required AuthRepository authRepository,
     required AdminAreaRepository adminAreaRepository,
+    required SpaceRepository spaceRepository,
   }) {
     return MaterialPageRoute<void>(
       settings: settings,
       builder: (_) => AdminAreasScreen(
         authRepository: authRepository,
         adminAreaRepository: adminAreaRepository,
+        spaceRepository: spaceRepository,
       ),
     );
   }
