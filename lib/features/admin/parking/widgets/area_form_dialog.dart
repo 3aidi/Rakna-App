@@ -1,7 +1,10 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/map_constants.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/admin_area_repository.dart';
 import '../../../../data/repositories/space_repository.dart';
@@ -61,6 +64,8 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
   late final TextEditingController _longitudeController;
   late final TextEditingController _hourlyRateController;
   late final TextEditingController _spaceCountController;
+  late final MapController _pickerMapController;
+  late final LatLng _initialMapCenter;
 
   bool _isSaving = false;
   String? _errorMessage;
@@ -85,6 +90,10 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     _spaceCountController = TextEditingController(
       text: _defaultSpaceCount.toString(),
     );
+    _pickerMapController = MapController();
+    _initialMapCenter = area != null
+        ? LatLng(area.latitude, area.longitude)
+        : MapConstants.defaultEgyptCenter;
   }
 
   String _formatInitialEgp(int minorUnits) {
@@ -102,7 +111,30 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     _longitudeController.dispose();
     _hourlyRateController.dispose();
     _spaceCountController.dispose();
+    _pickerMapController.dispose();
     super.dispose();
+  }
+
+  LatLng? get _mapPoint {
+    final lat = double.tryParse(_latitudeController.text.trim());
+    final lng = double.tryParse(_longitudeController.text.trim());
+    if (lat == null ||
+        lng == null ||
+        !lat.isFinite ||
+        !lng.isFinite ||
+        lat.abs() > 90 ||
+        lng.abs() > 180) {
+      return null;
+    }
+    return LatLng(lat, lng);
+  }
+
+  void _handleMapTap(TapPosition _, LatLng point) {
+    if (_isSaving) return;
+    setState(() {
+      _latitudeController.text = point.latitude.toStringAsFixed(6);
+      _longitudeController.text = point.longitude.toStringAsFixed(6);
+    });
   }
 
   Future<void> _handleSubmit() async {
@@ -254,6 +286,79 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                       hint: 'e.g. Corniche Road, El Tur',
                     ),
                     validator: (v) => _validateRequired(v, 'the address'),
+                  ),
+                  const SizedBox(height: 14),
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.map_outlined,
+                        size: 16,
+                        color: AppColors.textSecondary,
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'Location',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      Spacer(),
+                      Text(
+                        'Tap the map to pick the spot',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  RepaintBoundary(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        height: 200,
+                        child: FlutterMap(
+                          mapController: _pickerMapController,
+                          options: MapOptions(
+                            initialCenter: _initialMapCenter,
+                            initialZoom: MapConstants.defaultZoom,
+                            minZoom: MapConstants.minZoom,
+                            maxZoom: MapConstants.maxZoom,
+                            interactionOptions: const InteractionOptions(
+                              flags:
+                                  InteractiveFlag.all & ~InteractiveFlag.rotate,
+                            ),
+                            onTap: _handleMapTap,
+                          ),
+                          children: [
+                            TileLayer(
+                              urlTemplate: MapConstants.osmTileUrl,
+                              userAgentPackageName:
+                                  MapConstants.tileUserAgentPackageName,
+                              tileDisplay: const TileDisplay.instantaneous(),
+                            ),
+                            if (_mapPoint != null)
+                              MarkerLayer(
+                                markers: [
+                                  Marker(
+                                    point: _mapPoint!,
+                                    width: 40,
+                                    height: 40,
+                                    child: const Icon(
+                                      Icons.location_pin,
+                                      size: 40,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 14),
                   Row(
