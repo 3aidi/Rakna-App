@@ -427,9 +427,9 @@ class ReservationRepository {
     });
   }
 
-  /// Returns the latest [limit] reservations across all parking areas ordered
-  /// by `startTime` descending (single-field index, no composite index needed).
-  Future<List<ReservationModel>> getRecentReservations({int limit = 6}) async {
+  /// Returns up to [limit] reservations across all parking areas ordered by
+  /// `startTime` descending (single-field index, no composite index needed).
+  Future<List<ReservationModel>> getReservations({int limit = 200}) async {
     if (limit <= 0) return const <ReservationModel>[];
 
     return _runOperation(FirestoreConstants.reservationsCollection, () async {
@@ -442,6 +442,11 @@ class ReservationRepository {
       return _parseReservationDocs(snapshot.docs);
     });
   }
+
+  /// Returns the latest [limit] reservations across all parking areas ordered
+  /// by `startTime` descending (single-field index, no composite index needed).
+  Future<List<ReservationModel>> getRecentReservations({int limit = 6}) =>
+      getReservations(limit: limit);
 
   List<ReservationModel> _parseReservationDocs(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,

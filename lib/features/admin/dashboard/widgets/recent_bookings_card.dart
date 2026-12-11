@@ -5,9 +5,10 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/reservation_model.dart';
+import '../../widgets/booking_status_pill.dart';
 
-/// Display classification used for Admin Overview booking badges.
-enum DashboardBookingDisplayStatus { active, upcoming, completed, cancelled }
+export '../../widgets/booking_status_pill.dart'
+    show DashboardBookingDisplayStatus;
 
 /// Enriched row data for the Recent Bookings table.
 class RecentBookingRowData {
@@ -330,71 +331,7 @@ class _RecentBookingRow extends StatelessWidget {
             flex: 1,
             child: Align(
               alignment: Alignment.centerRight,
-              child: _BookingStatusPill(status: data.displayStatus),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BookingStatusPill extends StatelessWidget {
-  const _BookingStatusPill({required this.status});
-
-  final DashboardBookingDisplayStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final ({String label, Color dot, Color fill, Color text}) style =
-        switch (status) {
-          DashboardBookingDisplayStatus.active => (
-            label: 'Active',
-            dot: AppColors.statusActive,
-            fill: AppColors.successSoft,
-            text: AppColors.success,
-          ),
-          DashboardBookingDisplayStatus.upcoming => (
-            label: 'Upcoming',
-            dot: AppColors.primary,
-            fill: AppColors.primarySoft,
-            text: AppColors.primary,
-          ),
-          DashboardBookingDisplayStatus.completed => (
-            label: 'Completed',
-            dot: AppColors.statusCompleted,
-            fill: AppColors.surfaceSubtle,
-            text: AppColors.textSecondary,
-          ),
-          DashboardBookingDisplayStatus.cancelled => (
-            label: 'Cancelled',
-            dot: AppColors.danger,
-            fill: AppColors.dangerSoft,
-            text: AppColors.danger,
-          ),
-        };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: style.fill,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: style.dot, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            style.label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: style.text,
+              child: BookingStatusPill(status: data.displayStatus),
             ),
           ),
         ],

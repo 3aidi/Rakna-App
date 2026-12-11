@@ -6,6 +6,7 @@ import '../../data/repositories/reservation_repository.dart';
 import '../../data/repositories/space_repository.dart';
 import '../../features/admin/dashboard/screens/admin_dashboard_screen.dart';
 import '../../features/admin/parking/screens/admin_areas_screen.dart';
+import '../../features/admin/reservations/screens/admin_reservations_screen.dart';
 import '../../features/authentication/screens/admin_login_screen.dart';
 
 /// Route configuration and access guard for the Admin web dashboard.
@@ -15,6 +16,7 @@ class AdminRouter {
   static const String loginRoute = '/login';
   static const String dashboardRoute = '/dashboard';
   static const String areasRoute = '/areas';
+  static const String reservationsRoute = '/reservations';
 
   /// Returns the startup route based on verified admin authentication state.
   static String resolveInitialRoute({required bool isAdminAuthenticated}) =>
@@ -66,6 +68,23 @@ class AdminRouter {
           authRepository: authRepository,
           adminAreaRepository: adminAreaRepository,
           spaceRepository: spaceRepository,
+        );
+      case reservationsRoute:
+        if (!isAdmin) {
+          return _buildLoginRoute(
+            const RouteSettings(name: loginRoute),
+            authRepository: authRepository,
+            onAdminSignedIn: onAdminSignedIn,
+            onSigningInChanged: onSigningInChanged,
+            initialErrorMessage: initialErrorMessage,
+          );
+        }
+        return _buildReservationsRoute(
+          settings,
+          authRepository: authRepository,
+          adminAreaRepository: adminAreaRepository,
+          spaceRepository: spaceRepository,
+          reservationRepository: reservationRepository,
         );
       case loginRoute:
       default:
@@ -123,6 +142,8 @@ class AdminRouter {
         onOpenParkingAreas: () async {
           await Navigator.of(context).pushNamed(areasRoute);
         },
+        onOpenReservations: () =>
+            Navigator.of(context).pushNamed(reservationsRoute),
       ),
     );
   }
@@ -139,6 +160,33 @@ class AdminRouter {
         authRepository: authRepository,
         adminAreaRepository: adminAreaRepository,
         spaceRepository: spaceRepository,
+      ),
+    );
+  }
+
+  static Route<dynamic> _buildReservationsRoute(
+    RouteSettings settings, {
+    required AuthRepository authRepository,
+    required AdminAreaRepository adminAreaRepository,
+    required SpaceRepository spaceRepository,
+    required ReservationRepository reservationRepository,
+  }) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (context) => AdminReservationsScreen(
+        authRepository: authRepository,
+        adminAreaRepository: adminAreaRepository,
+        spaceRepository: spaceRepository,
+        reservationRepository: reservationRepository,
+        onOpenDashboard: () {
+          final navigator = Navigator.of(context);
+          if (navigator.canPop()) {
+            navigator.pop();
+          } else {
+            navigator.pushReplacementNamed(dashboardRoute);
+          }
+        },
+        onOpenParkingAreas: () => Navigator.of(context).pushNamed(areasRoute),
       ),
     );
   }

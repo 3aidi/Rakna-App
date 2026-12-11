@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_colors.dart';
 
 /// Top-level sections represented in the Admin Web Dashboard icon rail.
 enum AdminNavSection {

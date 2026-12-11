@@ -16,6 +16,7 @@ class TodayBookingsCard extends StatelessWidget {
     required this.completedCount,
     required this.upcomingCount,
     required this.deltaPercent,
+    this.isNewDelta = false,
     required this.peakHourRange,
   });
 
@@ -27,6 +28,7 @@ class TodayBookingsCard extends StatelessWidget {
   final int completedCount;
   final int upcomingCount;
   final int? deltaPercent;
+  final bool isNewDelta;
   final String? peakHourRange;
 
   @override
@@ -68,7 +70,8 @@ class TodayBookingsCard extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            if (deltaPercent != null) _DeltaPill(percentChange: deltaPercent!),
+            if (isNewDelta || deltaPercent != null)
+              _DeltaPill(percentChange: deltaPercent, isNew: isNewDelta),
           ],
         ),
         const SizedBox(height: 8),
@@ -141,13 +144,33 @@ class TodayBookingsCard extends StatelessWidget {
 }
 
 class _DeltaPill extends StatelessWidget {
-  const _DeltaPill({required this.percentChange});
+  const _DeltaPill({required this.percentChange, this.isNew = false});
 
-  final int percentChange;
+  final int? percentChange;
+  final bool isNew;
 
   @override
   Widget build(BuildContext context) {
-    final isNegative = percentChange < 0;
+    if (isNew) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppColors.successSoft,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: const Text(
+          'New',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: AppColors.success,
+          ),
+        ),
+      );
+    }
+
+    final value = percentChange!;
+    final isNegative = value < 0;
     final bgColor = isNegative ? AppColors.dangerSoft : AppColors.successSoft;
     final fgColor = isNegative ? AppColors.danger : AppColors.success;
     final icon = isNegative
@@ -166,7 +189,7 @@ class _DeltaPill extends StatelessWidget {
           Icon(icon, size: 15, color: fgColor),
           const SizedBox(width: 2),
           Text(
-            '${percentChange.abs()}%',
+            '${value.abs()}%',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,

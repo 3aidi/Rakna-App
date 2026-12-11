@@ -16,7 +16,8 @@ import '../../../../data/repositories/auth_repository.dart';
 import '../../../../data/repositories/reservation_repository.dart';
 import '../../../../data/repositories/space_repository.dart';
 import '../../parking/widgets/area_form_dialog.dart';
-import '../widgets/admin_icon_rail.dart';
+import '../../widgets/admin_icon_rail.dart';
+import '../../widgets/booking_status_pill.dart';
 import '../widgets/overview_header.dart';
 import '../widgets/parking_areas_card.dart';
 import '../widgets/quick_actions_card.dart';
@@ -71,6 +72,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   List<AreaModel> _areas = const <AreaModel>[];
   List<ReservationModel> _weekReservations = const <ReservationModel>[];
+  List<ReservationModel> _lastWeekReservations = const <ReservationModel>[];
   List<ReservationModel> _recentReservations = const <ReservationModel>[];
   Map<String, Map<String, String>> _spaceNumbersByArea =
       const <String, Map<String, String>>{};
@@ -156,25 +158,27 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
-    final yesterdayStart = todayStart.subtract(const Duration(days: 1));
     final weekStart = _startOfSatWeek(todayStart);
-    final queryStart = weekStart.isBefore(yesterdayStart)
-        ? weekStart
-        : yesterdayStart;
-    final queryEnd = weekStart.add(const Duration(days: 7));
+    final weekEnd = weekStart.add(const Duration(days: 7));
+    final lastWeekStart = weekStart.subtract(const Duration(days: 7));
 
     try {
       final results = await Future.wait<List<ReservationModel>>([
         widget.reservationRepository.getReservationsInRange(
-          startUtc: queryStart.toUtc(),
-          endUtc: queryEnd.toUtc(),
+          startUtc: weekStart.toUtc(),
+          endUtc: weekEnd.toUtc(),
+        ),
+        widget.reservationRepository.getReservationsInRange(
+          startUtc: lastWeekStart.toUtc(),
+          endUtc: weekStart.toUtc(),
         ),
         widget.reservationRepository.getRecentReservations(limit: 6),
       ]);
       if (!mounted) return;
 
       final weekList = results[0];
-      final recentList = results[1];
+      final lastWeekList = results[1];
+      final recentList = results[2];
       final lookups = await Future.wait<Object>([
         _loadSpaceNumbersFor(recentList),
         widget.authRepository.getUserProfilesByIds(
@@ -186,6 +190,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       setState(() {
         _referenceNow = now;
         _weekReservations = weekList;
+        _lastWeekReservations = lastWeekList;
         _recentReservations = recentList;
         _spaceNumbersByArea = lookups[0] as Map<String, Map<String, String>>;
         _driversById = lookups[1] as Map<String, UserModel>;
@@ -246,26 +251,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   DashboardBookingDisplayStatus _classifyBooking(
     ReservationModel reservation,
     DateTime nowUtc,
-  ) {
-    final effective = reservation.effectiveStatus(now: nowUtc);
-    switch (effective) {
-      case ReservationStatus.cancelled:
-        return DashboardBookingDisplayStatus.cancelled;
-      case ReservationStatus.completed:
-        return DashboardBookingDisplayStatus.completed;
-      case ReservationStatus.pending:
-      case ReservationStatus.confirmed:
-        if (reservation.startTime.isAfter(nowUtc)) {
-          return DashboardBookingDisplayStatus.upcoming;
-        }
-        return DashboardBookingDisplayStatus.active;
-    }
-  }
+  ) => classifyAdminBookingStatus(reservation, nowUtc);
 
-  int? _computeDeltaPercent(int todayValue, int yesterdayValue) {
-    if (todayValue == 0 && yesterdayValue == 0) return null;
-    if (yesterdayValue == 0) return 100;
-    return (((todayValue - yesterdayValue) / yesterdayValue) * 100).round();
+  ({int? percent, bool isNew}) _computeDelta(int current, int previous) {
+    if (current == 0 && previous == 0) {
+      return (percent: null, isNew: false);
+    }
+    if (previous == 0 && current > 0) {
+      return (percent: null, isNew: true);
+    }
+    final pct = (((current - previous) / previous) * 100).round();
+    return (percent: pct, isNew: false);
   }
 
   String? _computePeakHourRange(List<ReservationModel> todayNonCancelled) {
@@ -539,6 +535,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final todayStart = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
     final yesterdayStart = todayStart.subtract(const Duration(days: 1));
     final weekStart = _startOfSatWeek(todayStart);
+    final lastWeekStart = weekStart.subtract(const Duration(days: 7));
 
     // Areas metrics
     final activeAreas = _areas
@@ -553,10 +550,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         if (area.id != null) area.id!: area,
     };
 
-    // Today & yesterday non-cancelled reservations
+    // This week & last week non-cancelled reservations
     final todayNonCancelled = <ReservationModel>[];
     final yesterdayNonCancelled = <ReservationModel>[];
     final dailyRevenue = List<int>.filled(7, 0);
+    final lastWeekDailyRevenue = List<int>.filled(7, 0);
 
     for (final r in _weekReservations) {
       if (r.status == ReservationStatus.cancelled) continue;
@@ -578,6 +576,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       }
     }
 
+    for (final r in _lastWeekReservations) {
+      if (r.status == ReservationStatus.cancelled) continue;
+      final localStart = r.startTime.toLocal();
+
+      if (_isSameLocalDay(localStart, yesterdayStart)) {
+        yesterdayNonCancelled.add(r);
+      }
+
+      final dayDiff = DateTime(
+        localStart.year,
+        localStart.month,
+        localStart.day,
+      ).difference(lastWeekStart).inDays;
+      if (dayDiff >= 0 && dayDiff < 7) {
+        lastWeekDailyRevenue[dayDiff] += r.totalPriceMinorUnits;
+      }
+    }
+
     var activeCount = 0;
     var completedCount = 0;
     var upcomingCount = 0;
@@ -596,9 +612,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       }
     }
 
-    final yesterdayRevenueMinorUnits = yesterdayNonCancelled.fold<int>(
+    final thisWeekRevenueMinorUnits = dailyRevenue.fold<int>(
       0,
-      (sum, r) => sum + r.totalPriceMinorUnits,
+      (sum, v) => sum + v,
+    );
+    final lastWeekRevenueMinorUnits = lastWeekDailyRevenue.fold<int>(
+      0,
+      (sum, v) => sum + v,
     );
 
     final todayIndex = todayStart.difference(weekStart).inDays;
@@ -612,11 +632,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       growable: false,
     );
 
-    final revenueDelta = _computeDeltaPercent(
-      todayRevenueMinorUnits,
-      yesterdayRevenueMinorUnits,
+    final revenueDelta = _computeDelta(
+      thisWeekRevenueMinorUnits,
+      lastWeekRevenueMinorUnits,
     );
-    final bookingsDelta = _computeDeltaPercent(
+    final bookingsDelta = _computeDelta(
       todayNonCancelled.length,
       yesterdayNonCancelled.length,
     );
@@ -667,8 +687,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           onRetry: _loadReservations,
                           todayRevenueMinorUnits: todayRevenueMinorUnits,
                           todayBookingsCount: todayNonCancelled.length,
-                          deltaPercent: revenueDelta,
+                          deltaPercent: revenueDelta.percent,
+                          isNewDelta: revenueDelta.isNew,
                           weeklyBars: weeklyBars,
+                          lastWeekValues: lastWeekDailyRevenue,
                         ),
                       ),
                       const SizedBox(width: 20),
@@ -682,7 +704,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           activeCount: activeCount,
                           completedCount: completedCount,
                           upcomingCount: upcomingCount,
-                          deltaPercent: bookingsDelta,
+                          deltaPercent: bookingsDelta.percent,
+                          isNewDelta: bookingsDelta.isNew,
                           peakHourRange: peakHourRange,
                         ),
                       ),
