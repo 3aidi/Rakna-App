@@ -4,14 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/rakna_logo.dart';
 
 /// Top-level sections represented in the Admin Web Dashboard icon rail.
-enum AdminNavSection {
-  dashboard,
-  areas,
-  reservations,
-  drivers,
-  reports,
-  settings,
-}
+enum AdminNavSection { dashboard, areas, reservations }
 
 /// Fixed 88px vertical icon rail for the Admin Web Dashboard.
 class AdminIconRail extends StatelessWidget {
@@ -73,27 +66,6 @@ class AdminIconRail extends StatelessWidget {
             tooltip: 'Reservations',
             isActive: activeSection == AdminNavSection.reservations,
             onTap: () => onSectionSelected(AdminNavSection.reservations),
-          ),
-          const SizedBox(height: 12),
-          _RailNavButton(
-            icon: Icons.notifications_none_rounded,
-            tooltip: 'Drivers',
-            isActive: activeSection == AdminNavSection.drivers,
-            onTap: () => onSectionSelected(AdminNavSection.drivers),
-          ),
-          const SizedBox(height: 12),
-          _RailNavButton(
-            icon: Icons.bar_chart_rounded,
-            tooltip: 'Reports',
-            isActive: activeSection == AdminNavSection.reports,
-            onTap: () => onSectionSelected(AdminNavSection.reports),
-          ),
-          const SizedBox(height: 12),
-          _RailNavButton(
-            icon: Icons.settings_outlined,
-            tooltip: 'Settings',
-            isActive: activeSection == AdminNavSection.settings,
-            onTap: () => onSectionSelected(AdminNavSection.settings),
           ),
           const Spacer(),
           Tooltip(

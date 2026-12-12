@@ -42,6 +42,9 @@ class ReservationsTableCard extends StatelessWidget {
     required this.isLoading,
     required this.errorMessage,
     required this.onRetry,
+    required this.searchController,
+    required this.hasSearchQuery,
+    required this.onRefreshPressed,
     required this.selectedFilter,
     required this.onFilterChanged,
     required this.allCount,
@@ -57,6 +60,9 @@ class ReservationsTableCard extends StatelessWidget {
   final bool isLoading;
   final String? errorMessage;
   final VoidCallback onRetry;
+  final TextEditingController searchController;
+  final bool hasSearchQuery;
+  final VoidCallback onRefreshPressed;
   final ReservationFilterTab selectedFilter;
   final ValueChanged<ReservationFilterTab> onFilterChanged;
   final int allCount;
@@ -81,7 +87,136 @@ class ReservationsTableCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Reservations',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                          height: 1.15,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 16,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _StatusCountBadge(
+                            dotColor: AppColors.statusActive,
+                            label: 'Active',
+                            count: activeCount,
+                          ),
+                          _StatusCountBadge(
+                            dotColor: AppColors.primary,
+                            label: 'Upcoming',
+                            count: upcomingCount,
+                          ),
+                          _StatusCountBadge(
+                            dotColor: AppColors.statusCompleted,
+                            label: 'Completed',
+                            count: completedCount,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                SizedBox(
+                  width: 260,
+                  height: 40,
+                  child: TextField(
+                    controller: searchController,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      color: AppColors.textPrimary,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Search reservations',
+                      hintStyle: const TextStyle(
+                        fontSize: 13.5,
+                        color: AppColors.textHint,
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        size: 18,
+                        color: AppColors.textHint,
+                      ),
+                      suffixIcon: hasSearchQuery
+                          ? IconButton(
+                              onPressed: searchController.clear,
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                size: 16,
+                                color: AppColors.textSecondary,
+                              ),
+                            )
+                          : null,
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 0,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(
+                          color: AppColors.cardBorder,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(
+                          color: AppColors.primary,
+                          width: 1.4,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Tooltip(
+                  message: 'Refresh',
+                  child: Material(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    child: InkWell(
+                      onTap: isLoading ? null : onRefreshPressed,
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.cardBorder),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.refresh_rounded,
+                          size: 19,
+                          color: isLoading
+                              ? AppColors.textHint
+                              : AppColors.textBody,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.cardBorder),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -184,6 +319,46 @@ class ReservationsTableCard extends StatelessWidget {
             onTap: () => onRowSelected(items[i]),
           ),
         ],
+      ],
+    );
+  }
+}
+
+class _StatusCountBadge extends StatelessWidget {
+  const _StatusCountBadge({
+    required this.dotColor,
+    required this.label,
+    required this.count,
+  });
+
+  final Color dotColor;
+  final String label;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          '$count',
+          style: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
+        ),
       ],
     );
   }

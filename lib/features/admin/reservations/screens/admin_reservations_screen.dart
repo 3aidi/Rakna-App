@@ -16,8 +16,6 @@ import '../../../../data/repositories/space_repository.dart';
 import '../../widgets/admin_icon_rail.dart';
 import '../../widgets/booking_status_pill.dart';
 import '../widgets/reservation_detail_drawer.dart';
-import '../widgets/reservations_header.dart';
-import '../widgets/reservations_summary_strip.dart';
 import '../widgets/reservations_table_card.dart';
 
 /// Admin web screen for viewing and inspecting all driver reservations.
@@ -60,7 +58,6 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
   DateTime _referenceNow = DateTime.now();
   String _searchQuery = '';
   ReservationFilterTab _selectedFilter = ReservationFilterTab.all;
-  ReservationsSortOrder _sortOrder = ReservationsSortOrder.newestFirst;
   String? _selectedReservationId;
 
   @override
@@ -207,24 +204,6 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
         .toList(growable: false);
   }
 
-  String _formatAvgStay(List<AdminReservationItem> nonCancelled) {
-    if (nonCancelled.isEmpty) return '—';
-    final totalMinutes = nonCancelled.fold<int>(
-      0,
-      (sum, item) =>
-          sum +
-          item.reservation.endTime
-              .difference(item.reservation.startTime)
-              .inMinutes,
-    );
-    final avgMinutes = (totalMinutes / nonCancelled.length).round();
-    final hours = avgMinutes ~/ 60;
-    final mins = avgMinutes % 60;
-    if (hours == 0) return '${mins}m';
-    if (mins == 0) return '${hours}h';
-    return '${hours}h ${mins}m';
-  }
-
   String _shortId(String value) {
     final trimmed = value.trim();
     return trimmed.length <= 6 ? trimmed : trimmed.substring(0, 6);
@@ -270,12 +249,6 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
         widget.onOpenParkingAreas();
       case AdminNavSection.reservations:
         return;
-      case AdminNavSection.drivers:
-        _showSnackBar('Drivers section is not available yet.');
-      case AdminNavSection.reports:
-        _showSnackBar('Reports section is not available yet.');
-      case AdminNavSection.settings:
-        _showSnackBar('Settings section is not available yet.');
     }
   }
 
@@ -303,15 +276,12 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final nowLocal = _referenceNow.toLocal();
     final nowUtc = _referenceNow.toUtc();
     final allItems = _buildItems(nowUtc);
 
     var activeCount = 0;
     var upcomingCount = 0;
     var completedCount = 0;
-    var revenueTodayMinorUnits = 0;
-    final nonCancelled = <AdminReservationItem>[];
 
     for (final item in allItems) {
       switch (item.displayStatus) {
@@ -324,38 +294,26 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
         case DashboardBookingDisplayStatus.cancelled:
           break;
       }
-
-      if (item.reservation.status != ReservationStatus.cancelled) {
-        nonCancelled.add(item);
-        final startLocal = item.reservation.startTime.toLocal();
-        if (startLocal.year == nowLocal.year &&
-            startLocal.month == nowLocal.month &&
-            startLocal.day == nowLocal.day) {
-          revenueTodayMinorUnits += item.reservation.totalPriceMinorUnits;
-        }
-      }
     }
 
-    var filtered = allItems.where((item) {
-      final matchesFilter = switch (_selectedFilter) {
-        ReservationFilterTab.all => true,
-        ReservationFilterTab.active =>
-          item.displayStatus == DashboardBookingDisplayStatus.active,
-        ReservationFilterTab.upcoming =>
-          item.displayStatus == DashboardBookingDisplayStatus.upcoming,
-        ReservationFilterTab.completed =>
-          item.displayStatus == DashboardBookingDisplayStatus.completed,
-      };
-      if (!matchesFilter) return false;
-      if (_searchQuery.isEmpty) return true;
-      return item.driverName.toLowerCase().contains(_searchQuery) ||
-          item.driverEmail.toLowerCase().contains(_searchQuery) ||
-          item.areaName.toLowerCase().contains(_searchQuery);
-    }).toList();
-
-    if (_sortOrder == ReservationsSortOrder.oldestFirst) {
-      filtered = filtered.reversed.toList(growable: false);
-    }
+    final filtered = allItems
+        .where((item) {
+          final matchesFilter = switch (_selectedFilter) {
+            ReservationFilterTab.all => true,
+            ReservationFilterTab.active =>
+              item.displayStatus == DashboardBookingDisplayStatus.active,
+            ReservationFilterTab.upcoming =>
+              item.displayStatus == DashboardBookingDisplayStatus.upcoming,
+            ReservationFilterTab.completed =>
+              item.displayStatus == DashboardBookingDisplayStatus.completed,
+          };
+          if (!matchesFilter) return false;
+          if (_searchQuery.isEmpty) return true;
+          return item.driverName.toLowerCase().contains(_searchQuery) ||
+              item.driverEmail.toLowerCase().contains(_searchQuery) ||
+              item.areaName.toLowerCase().contains(_searchQuery);
+        })
+        .toList(growable: false);
 
     AdminReservationItem? selectedItem;
     if (_selectedReservationId != null) {
@@ -379,10 +337,6 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
               .take(5)
               .toList(growable: false);
 
-    final activeAreasCount = _areas
-        .where((area) => area.status == ParkingAreaStatus.active)
-        .length;
-
     return Scaffold(
       backgroundColor: AppColors.dashboardBackground,
       body: Stack(
@@ -400,54 +354,28 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(32),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ReservationsHeader(
-                        reservationsCount: allItems.length,
-                        areasCount: activeAreasCount > 0
-                            ? activeAreasCount
-                            : _areas.length,
-                        searchController: _searchController,
-                        hasSearchQuery: _searchQuery.isNotEmpty,
-                        isLoading: _isLoading,
-                        onRefreshPressed: _loadData,
-                        onExportPressed: () =>
-                            _showSnackBar('Export is not implemented yet.'),
-                      ),
-                      const SizedBox(height: 20),
-                      ReservationsSummaryStrip(
-                        activeCount: activeCount,
-                        upcomingCount: upcomingCount,
-                        completedCount: completedCount,
-                        revenueTodayMinorUnits: revenueTodayMinorUnits,
-                        avgStayLabel: _formatAvgStay(nonCancelled),
-                        sortOrder: _sortOrder,
-                        onSortOrderChanged: (order) =>
-                            setState(() => _sortOrder = order),
-                      ),
-                      const SizedBox(height: 20),
-                      ReservationsTableCard(
-                        isLoading: _isLoading,
-                        errorMessage: _errorMessage,
-                        onRetry: _loadData,
-                        selectedFilter: _selectedFilter,
-                        onFilterChanged: (tab) =>
-                            setState(() => _selectedFilter = tab),
-                        allCount: allItems.length,
-                        activeCount: activeCount,
-                        upcomingCount: upcomingCount,
-                        completedCount: completedCount,
-                        items: filtered,
-                        selectedReservationId: _selectedReservationId,
-                        hasActiveFilters:
-                            _selectedFilter != ReservationFilterTab.all ||
-                            _searchQuery.isNotEmpty,
-                        onRowSelected: (item) => setState(
-                          () => _selectedReservationId = item.reservation.id,
-                        ),
-                      ),
-                    ],
+                  child: ReservationsTableCard(
+                    isLoading: _isLoading,
+                    errorMessage: _errorMessage,
+                    onRetry: _loadData,
+                    searchController: _searchController,
+                    hasSearchQuery: _searchQuery.isNotEmpty,
+                    onRefreshPressed: _loadData,
+                    selectedFilter: _selectedFilter,
+                    onFilterChanged: (tab) =>
+                        setState(() => _selectedFilter = tab),
+                    allCount: allItems.length,
+                    activeCount: activeCount,
+                    upcomingCount: upcomingCount,
+                    completedCount: completedCount,
+                    items: filtered,
+                    selectedReservationId: _selectedReservationId,
+                    hasActiveFilters:
+                        _selectedFilter != ReservationFilterTab.all ||
+                        _searchQuery.isNotEmpty,
+                    onRowSelected: (item) => setState(
+                      () => _selectedReservationId = item.reservation.id,
+                    ),
                   ),
                 ),
               ),

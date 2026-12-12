@@ -497,12 +497,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         unawaited(_handleOpenParkingAreas());
       case AdminNavSection.reservations:
         _handleOpenReservations();
-      case AdminNavSection.drivers:
-        _showSnackBar('Drivers section is not available yet.');
-      case AdminNavSection.reports:
-        _showSnackBar('Reports section is not available yet.');
-      case AdminNavSection.settings:
-        _showSnackBar('Settings section is not available yet.');
     }
   }
 
