@@ -8,6 +8,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/booking_utils.dart';
+import '../../../../core/widgets/rakna_logo.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/admin_area_repository.dart';
@@ -238,9 +239,16 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
         backgroundColor: Colors.white,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
-        title: const Text(
-          'Parking Areas',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RaknaLogo(size: 28),
+            SizedBox(width: 10),
+            Text(
+              'Parking Areas',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            ),
+          ],
         ),
         actions: [
           if (email != null && email.isNotEmpty)

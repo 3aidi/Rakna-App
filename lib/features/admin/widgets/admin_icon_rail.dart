@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/rakna_logo.dart';
 
 /// Top-level sections represented in the Admin Web Dashboard icon rail.
 enum AdminNavSection {
@@ -46,18 +47,11 @@ class AdminIconRail extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: AppColors.primary,
+              color: AppColors.primarySoft,
               borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,
-            child: const Text(
-              'R',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+            child: const RaknaLogo(size: 28),
           ),
           const SizedBox(height: 28),
           _RailNavButton(

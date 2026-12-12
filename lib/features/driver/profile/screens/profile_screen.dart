@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/rakna_logo.dart';
 import '../../../../data/repositories/auth_repository.dart';
 import '../../shell/widgets/greeting_header.dart';
 import '../../shell/widgets/home_bottom_navigation.dart';
@@ -145,12 +146,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text(
-          'About Rakna',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
+        title: const Row(
+          children: [
+            RaknaLogo(size: 32),
+            SizedBox(width: 10),
+            Text(
+              'About Rakna',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
         ),
         content: const Column(
           mainAxisSize: MainAxisSize.min,

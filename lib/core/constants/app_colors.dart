@@ -44,6 +44,6 @@ class AppColors {
   static const Color warningSoft = Color(0xFFFEF3C7);
 
   // Map markers
-  static const Color markerDefault = Color(0xFF6B6B6B);
-  static const Color markerSelected = Color(0xFF3F3F3F);
+  static const Color markerDefault = primary;
+  static const Color markerSelected = primaryDark;
 }

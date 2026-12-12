@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/widgets/rakna_logo.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_primary_button.dart';
 import '../widgets/auth_text_field.dart';
@@ -166,11 +167,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             alignment: Alignment.center,
-                            child: const Icon(
-                              Icons.admin_panel_settings_outlined,
-                              color: AppColors.primary,
-                              size: 24,
-                            ),
+                            child: const RaknaLogo(size: 28),
                           ),
                           const SizedBox(width: 12),
                           const Expanded(
