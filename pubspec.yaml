@@ -103,11 +103,11 @@ flutter_native_splash:
   ios: false
   web: false
   color: "#FFFFFF"
-  image: assets/icon/rakna_name.png
+  image: assets/icon/splash.png
   android_gravity: center
   android_12:
     color: "#FFFFFF"
-    image: assets/icon/rakna_name.png
+    image: assets/icon/splash.png
 
 flutter_launcher_icons:
   android: true
