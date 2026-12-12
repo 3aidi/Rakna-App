@@ -377,74 +377,6 @@ class ReservationRepository {
     });
   }
 
-  /// Updates [reservationId] to [status], clearing its lock slot if [status]
-  /// does not block availability (`cancelled` or `completed`).
-  ///
-  /// Terminal statuses (`cancelled`, `completed`) cannot be reactivated or
-  /// modified, and confirmed reservations cannot revert to `pending`.
-  Future<void> updateReservationStatus({
-    required String reservationId,
-    required ReservationStatus status,
-  }) async {
-    final normalizedReservationId = ModelParsing.validateNonEmpty(
-      reservationId,
-      FirestoreConstants.fieldReservationId,
-    );
-    final reservationRef = _reservationDocument(normalizedReservationId);
-
-    await _runOperation(FirestoreConstants.reservationsCollection, () async {
-      await _firestore.runTransaction<void>((tx) async {
-        final reservationSnap = await tx.get(reservationRef);
-        final reservationData = reservationSnap.data();
-        if (!reservationSnap.exists || reservationData == null) {
-          throw const ReservationRepositoryException(
-            'Reservation was not found.',
-          );
-        }
-        final existing = ReservationModel.fromMap(
-          reservationData,
-          id: normalizedReservationId,
-        );
-        if (!_isAllowedStatusTransition(existing.status, status)) {
-          throw ReservationRepositoryException(
-            'Invalid reservation status transition from ${existing.status.name} to ${status.name}.',
-          );
-        }
-
-        final lockRef = _spaceLockDocument(
-          existing.parkingAreaId,
-          existing.spaceId,
-        );
-        final shouldReleaseLock = !BookingUtils.reservationBlocksAvailability(
-          status,
-        );
-        final lockSnap = shouldReleaseLock ? await tx.get(lockRef) : null;
-        final lockData = lockSnap?.data();
-        final txNow = DateTime.now().toUtc();
-
-        tx.update(reservationRef, <String, dynamic>{
-          FirestoreConstants.fieldStatus: status.name,
-          FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(txNow),
-        });
-
-        if (shouldReleaseLock &&
-            lockSnap != null &&
-            lockSnap.exists &&
-            lockData != null) {
-          _releaseLockSlot(
-            tx: tx,
-            lockRef: lockRef,
-            lockData: lockData,
-            areaId: existing.parkingAreaId,
-            spaceId: existing.spaceId,
-            reservationId: normalizedReservationId,
-            nowUtc: txNow,
-          );
-        }
-      });
-    });
-  }
-
   /// Returns all reservations belonging to [driverId], ordered newest first.
   Future<List<ReservationModel>> getDriverReservations(String driverId) async {
     final normalizedDriverId = ModelParsing.validateNonEmpty(
@@ -462,18 +394,74 @@ class ReservationRepository {
           .orderBy(FirestoreConstants.fieldStartTime, descending: true)
           .get();
 
-      final reservations = <ReservationModel>[];
-      for (final doc in snapshot.docs) {
-        try {
-          reservations.add(ReservationModel.fromMap(doc.data(), id: doc.id));
-        } on FormatException catch (e) {
-          if (kDebugMode) {
-            debugPrint('Skipping malformed reservation ${doc.id}: $e');
-          }
+      return _parseReservationDocs(snapshot.docs);
+    });
+  }
+
+  /// Returns reservations with `startTime` in `[startUtc, endUtc)` using a
+  /// single-field range query on `startTime` (no composite index required).
+  Future<List<ReservationModel>> getReservationsInRange({
+    required DateTime startUtc,
+    required DateTime endUtc,
+  }) async {
+    final normalizedStart = startUtc.toUtc();
+    final normalizedEnd = endUtc.toUtc();
+    if (!normalizedEnd.isAfter(normalizedStart)) {
+      return const <ReservationModel>[];
+    }
+
+    return _runOperation(FirestoreConstants.reservationsCollection, () async {
+      final snapshot = await _firestore
+          .collection(FirestoreConstants.reservationsCollection)
+          .where(
+            FirestoreConstants.fieldStartTime,
+            isGreaterThanOrEqualTo: Timestamp.fromDate(normalizedStart),
+          )
+          .where(
+            FirestoreConstants.fieldStartTime,
+            isLessThan: Timestamp.fromDate(normalizedEnd),
+          )
+          .get();
+
+      return _parseReservationDocs(snapshot.docs);
+    });
+  }
+
+  /// Returns up to [limit] reservations across all parking areas ordered by
+  /// `startTime` descending (single-field index, no composite index needed).
+  Future<List<ReservationModel>> getReservations({int limit = 200}) async {
+    if (limit <= 0) return const <ReservationModel>[];
+
+    return _runOperation(FirestoreConstants.reservationsCollection, () async {
+      final snapshot = await _firestore
+          .collection(FirestoreConstants.reservationsCollection)
+          .orderBy(FirestoreConstants.fieldStartTime, descending: true)
+          .limit(limit)
+          .get();
+
+      return _parseReservationDocs(snapshot.docs);
+    });
+  }
+
+  /// Returns the latest [limit] reservations across all parking areas ordered
+  /// by `startTime` descending (single-field index, no composite index needed).
+  Future<List<ReservationModel>> getRecentReservations({int limit = 6}) =>
+      getReservations(limit: limit);
+
+  List<ReservationModel> _parseReservationDocs(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+  ) {
+    final reservations = <ReservationModel>[];
+    for (final doc in docs) {
+      try {
+        reservations.add(ReservationModel.fromMap(doc.data(), id: doc.id));
+      } on FormatException catch (e) {
+        if (kDebugMode) {
+          debugPrint('Skipping malformed reservation ${doc.id}: $e');
         }
       }
-      return reservations;
-    });
+    }
+    return reservations;
   }
 
   void _releaseLockSlot({
@@ -537,24 +525,6 @@ class ReservationRepository {
       }
     }
     return parsed;
-  }
-
-  bool _isAllowedStatusTransition(
-    ReservationStatus from,
-    ReservationStatus to,
-  ) {
-    switch (from) {
-      case ReservationStatus.pending:
-        return to == ReservationStatus.confirmed ||
-            to == ReservationStatus.cancelled ||
-            to == ReservationStatus.completed;
-      case ReservationStatus.confirmed:
-        return to == ReservationStatus.cancelled ||
-            to == ReservationStatus.completed;
-      case ReservationStatus.cancelled:
-      case ReservationStatus.completed:
-        return false;
-    }
   }
 
   Future<T> _runOperation<T>(String scope, Future<T> Function() action) async {

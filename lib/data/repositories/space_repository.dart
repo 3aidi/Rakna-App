@@ -4,9 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 
 import '../../core/constants/firestore_constants.dart';
-import '../../core/utils/booking_utils.dart';
 import '../models/model_parsing.dart';
-import '../models/reservation_model.dart';
 import '../models/space_model.dart';
 
 /// Exception thrown by [SpaceRepository] with a user-readable error message.
@@ -47,15 +45,6 @@ class SpaceRepository {
         .doc(areaId);
   }
 
-  DocumentReference<Map<String, dynamic>> _spaceLockDocument(
-    String areaId,
-    String spaceId,
-  ) {
-    return _areaDocument(areaId)
-        .collection(FirestoreConstants.spaceLocksSubcollection)
-        .doc(spaceId);
-  }
-
   /// Returns all [SpaceModel] records belonging to [areaId].
   Future<List<SpaceModel>> getSpacesForArea(String areaId) async {
     final normalizedAreaId = ModelParsing.validateNonEmpty(areaId, 'areaId');
@@ -94,35 +83,12 @@ class SpaceRepository {
     });
   }
 
-  /// Creates a single [SpaceModel] with [SpaceStatus.free] under [areaId].
-  Future<SpaceModel> createSpace({
-    required String areaId,
-    required String spaceNumber,
-  }) async {
-    final normalizedAreaId = ModelParsing.validateNonEmpty(areaId, 'areaId');
-    final now = DateTime.now().toUtc();
-    final draft = SpaceModel(
-      spaceNumber: spaceNumber,
-      status: SpaceStatus.free,
-      createdAt: now,
-      updatedAt: now,
-    );
-
-    return _runOperation(normalizedAreaId, () async {
-      final docRef = _spacesCollection(normalizedAreaId).doc();
-      final batch = _firestore.batch()
-        ..set(docRef, draft.toMap())
-        ..update(_areaDocument(normalizedAreaId), <String, dynamic>{
-          'totalSpaces': FieldValue.increment(1),
-          FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(now),
-        });
-      await batch.commit();
-      return draft.copyWith(id: docRef.id);
-    });
-  }
-
   /// Creates multiple [SpaceModel] documents with [SpaceStatus.free] under
   /// [areaId] using batched writes.
+  ///
+  /// Rejects the entire batch before writing anything if [spaceNumbers]
+  /// contains case-insensitive duplicates or collides with any existing space
+  /// number under [areaId].
   Future<List<SpaceModel>> createSpacesBatch({
     required String areaId,
     required List<String> spaceNumbers,
@@ -132,8 +98,29 @@ class SpaceRepository {
       return const <SpaceModel>[];
     }
 
+    final normalizedNumbers = <String>[];
+    final seenInBatch = <String>{};
+    final batchDuplicates = <String>[];
+    for (final rawNumber in spaceNumbers) {
+      final normalized = ModelParsing.validateNonEmpty(
+        rawNumber,
+        FirestoreConstants.fieldSpaceNumber,
+      );
+      if (!seenInBatch.add(normalized.toLowerCase())) {
+        batchDuplicates.add(normalized);
+      }
+      normalizedNumbers.add(normalized);
+    }
+
+    if (batchDuplicates.isNotEmpty) {
+      final preview = batchDuplicates.toSet().take(5).join(', ');
+      throw SpaceRepositoryException(
+        'Batch contains duplicate space numbers: $preview.',
+      );
+    }
+
     final now = DateTime.now().toUtc();
-    final drafts = spaceNumbers
+    final drafts = normalizedNumbers
         .map(
           (number) => SpaceModel(
             spaceNumber: number,
@@ -149,6 +136,27 @@ class SpaceRepository {
 
     return _runOperation(normalizedAreaId, () async {
       final collection = _spacesCollection(normalizedAreaId);
+      final existingSnapshot = await collection.get();
+      final existingKeys = <String>{};
+      for (final doc in existingSnapshot.docs) {
+        final existingNumber = doc.data()[FirestoreConstants.fieldSpaceNumber];
+        if (existingNumber is String && existingNumber.trim().isNotEmpty) {
+          existingKeys.add(existingNumber.trim().toLowerCase());
+        }
+      }
+
+      final conflicts = normalizedNumbers
+          .where((number) => existingKeys.contains(number.toLowerCase()))
+          .toList(growable: false);
+      if (conflicts.isNotEmpty) {
+        final preview = conflicts.length <= 5
+            ? conflicts.join(', ')
+            : '${conflicts.take(5).join(', ')} (+${conflicts.length - 5} more)';
+        throw SpaceRepositoryException(
+          'Space numbers already exist in this area: $preview.',
+        );
+      }
+
       final areaRef = _areaDocument(normalizedAreaId);
       final createdIds = <String>[];
 
@@ -175,128 +183,6 @@ class SpaceRepository {
         (index) => drafts[index].copyWith(id: createdIds[index]),
         growable: false,
       );
-    });
-  }
-
-  /// Updates the operational [status] of [spaceId] under [areaId].
-  Future<void> updateSpaceStatus({
-    required String areaId,
-    required String spaceId,
-    required SpaceStatus status,
-  }) async {
-    final normalizedAreaId = ModelParsing.validateNonEmpty(areaId, 'areaId');
-    final normalizedSpaceId = ModelParsing.validateNonEmpty(spaceId, 'spaceId');
-    final now = DateTime.now().toUtc();
-
-    await _runOperation(normalizedAreaId, () {
-      return _spacesCollection(normalizedAreaId)
-          .doc(normalizedSpaceId)
-          .update(<String, dynamic>{
-            FirestoreConstants.fieldStatus: status.name,
-            FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(now),
-          });
-    });
-  }
-
-  /// Updates the display [spaceNumber] of [spaceId] under [areaId].
-  Future<void> updateSpaceNumber({
-    required String areaId,
-    required String spaceId,
-    required String spaceNumber,
-  }) async {
-    final normalizedAreaId = ModelParsing.validateNonEmpty(areaId, 'areaId');
-    final normalizedSpaceId = ModelParsing.validateNonEmpty(spaceId, 'spaceId');
-    final normalizedNumber = ModelParsing.validateNonEmpty(
-      spaceNumber,
-      FirestoreConstants.fieldSpaceNumber,
-    );
-    final now = DateTime.now().toUtc();
-
-    await _runOperation(normalizedAreaId, () {
-      return _spacesCollection(normalizedAreaId)
-          .doc(normalizedSpaceId)
-          .update(<String, dynamic>{
-            FirestoreConstants.fieldSpaceNumber: normalizedNumber,
-            FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(now),
-          });
-    });
-  }
-
-  /// Deletes [spaceId] under [areaId] when safe to remove, verifying inside
-  /// a transaction that no active lock slots or non-terminal reservations exist
-  /// and decrementing `parking_areas/{areaId}.totalSpaces` atomically.
-  Future<void> deleteSpace({
-    required String areaId,
-    required String spaceId,
-  }) async {
-    final normalizedAreaId = ModelParsing.validateNonEmpty(areaId, 'areaId');
-    final normalizedSpaceId = ModelParsing.validateNonEmpty(spaceId, 'spaceId');
-    final spaceRef = _spacesCollection(normalizedAreaId).doc(normalizedSpaceId);
-    final lockRef = _spaceLockDocument(normalizedAreaId, normalizedSpaceId);
-    final areaRef = _areaDocument(normalizedAreaId);
-
-    await _runOperation(normalizedAreaId, () async {
-      final candidateReservations = await _firestore
-          .collection(FirestoreConstants.reservationsCollection)
-          .where(FirestoreConstants.fieldSpaceId, isEqualTo: normalizedSpaceId)
-          .get();
-
-      await _firestore.runTransaction<void>((tx) async {
-        // Firestore transactions require all reads before any writes.
-        final spaceSnap = await tx.get(spaceRef);
-        final spaceData = spaceSnap.data();
-        if (!spaceSnap.exists || spaceData == null) {
-          return;
-        }
-        if (spaceData[FirestoreConstants.fieldStatus] ==
-            SpaceStatus.reserved.name) {
-          throw const SpaceRepositoryException(
-            'Cannot delete a reserved parking space.',
-          );
-        }
-
-        final txNow = DateTime.now().toUtc();
-        final lockSnap = await tx.get(lockRef);
-        final lockData = lockSnap.data();
-        if (lockSnap.exists &&
-            lockData != null &&
-            _hasActiveLockSlot(lockData, txNow)) {
-          throw const SpaceRepositoryException(
-            'Cannot delete a parking space with active bookings or locks.',
-          );
-        }
-
-        for (final candidate in candidateReservations.docs) {
-          final reservationSnap = await tx.get(candidate.reference);
-          final reservationData = reservationSnap.data();
-          if (reservationSnap.exists &&
-              reservationData != null &&
-              _isBlockingReservationForSpace(
-                reservationData,
-                areaId: normalizedAreaId,
-                spaceId: normalizedSpaceId,
-              )) {
-            throw const SpaceRepositoryException(
-              'Cannot delete a parking space with active bookings or locks.',
-            );
-          }
-        }
-
-        final areaSnap = await tx.get(areaRef);
-        final areaData = areaSnap.data();
-
-        tx.delete(spaceRef);
-        if (areaSnap.exists && areaData != null) {
-          final currentTotal = areaData['totalSpaces'];
-          final nextTotal = currentTotal is int && currentTotal > 0
-              ? currentTotal - 1
-              : 0;
-          tx.update(areaRef, <String, dynamic>{
-            'totalSpaces': nextTotal,
-            FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(txNow),
-          });
-        }
-      });
     });
   }
 
@@ -341,49 +227,6 @@ class SpaceRepository {
         return 'Parking space operation could not be completed due to a database precondition.';
       default:
         return 'Could not complete the parking space operation right now.';
-    }
-  }
-
-  bool _hasActiveLockSlot(Map<String, dynamic> lockData, DateTime now) {
-    final rawSlots = lockData[FirestoreConstants.fieldActiveSlots];
-    if (rawSlots is! List) return false;
-    for (final entry in rawSlots) {
-      if (entry is! Map<String, dynamic>) continue;
-      try {
-        final startTime = ModelParsing.requireTimestamp(
-          entry,
-          FirestoreConstants.fieldStartTime,
-        );
-        final endTime = ModelParsing.requireTimestamp(
-          entry,
-          FirestoreConstants.fieldEndTime,
-        );
-        if (endTime.isAfter(startTime) && endTime.isAfter(now)) {
-          return true;
-        }
-      } on FormatException {
-        // Ignore malformed lock entries instead of permanently locking deletion.
-      }
-    }
-    return false;
-  }
-
-  bool _isBlockingReservationForSpace(
-    Map<String, dynamic> data, {
-    required String areaId,
-    required String spaceId,
-  }) {
-    if (data[FirestoreConstants.fieldParkingAreaId] != areaId ||
-        data[FirestoreConstants.fieldSpaceId] != spaceId) {
-      return false;
-    }
-    try {
-      final status = ReservationStatus.fromValue(
-        data[FirestoreConstants.fieldStatus],
-      );
-      return BookingUtils.reservationBlocksAvailability(status);
-    } on FormatException {
-      return false;
     }
   }
 }

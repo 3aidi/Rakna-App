@@ -13,13 +13,13 @@ class ParkingMarkerPin extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFF1E22AA) : AppColors.primary,
+        color: isSelected ? AppColors.markerSelected : AppColors.markerDefault,
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white, width: isSelected ? 3 : 2.5),
         boxShadow: [
           BoxShadow(
             color: isSelected
-                ? AppColors.primary.withValues(alpha: 0.45)
+                ? Colors.black.withValues(alpha: 0.35)
                 : Colors.black26,
             blurRadius: isSelected ? 10 : 6,
             offset: const Offset(0, 2),

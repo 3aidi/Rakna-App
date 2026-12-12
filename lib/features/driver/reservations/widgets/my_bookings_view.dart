@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
-import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/status_views.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/models/reservation_model.dart';
@@ -159,7 +159,7 @@ class _MyBookingsViewState extends State<MyBookingsView> {
             child: const Text(
               'Yes, cancel',
               style: TextStyle(
-                color: Color(0xFFDC2626),
+                color: AppColors.danger,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -208,7 +208,7 @@ class _MyBookingsViewState extends State<MyBookingsView> {
       bottom: false,
       child: Container(
         key: const Key('my_bookings_view'),
-        color: const Color(0xFFF9FAFB),
+        color: AppColors.surfaceLight,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -259,98 +259,26 @@ class _MyBookingsViewState extends State<MyBookingsView> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
+      return const StatusLoadingView();
     }
 
     if (_errorMessage != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, size: 40, color: Colors.red),
-              const SizedBox(height: 12),
-              Text(
-                _errorMessage!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: _loadReservations,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                ),
-                child: const Text(AppStrings.retry),
-              ),
-            ],
-          ),
-        ),
+      return StatusErrorView(
+        message: _errorMessage!,
+        onRetry: _loadReservations,
+        padding: const EdgeInsets.all(24),
       );
     }
 
     if (_reservations.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: const BoxDecoration(
-                  color: AppColors.primarySoft,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.confirmation_number_outlined,
-                  size: 30,
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                'No bookings yet',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Pick a parking area on the Explore map to reserve your spot.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              if (widget.onExplorePressed != null) ...[
-                const SizedBox(height: 18),
-                ElevatedButton(
-                  onPressed: widget.onExplorePressed,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: const Text('Explore Parking'),
-                ),
-              ],
-            ],
-          ),
-        ),
+      return StatusEmptyView(
+        icon: Icons.confirmation_number_outlined,
+        title: 'No bookings yet',
+        subtitle:
+            'Pick a parking area on the Explore map to reserve your spot.',
+        actionLabel: widget.onExplorePressed != null ? 'Explore Parking' : null,
+        onAction: widget.onExplorePressed,
+        padding: const EdgeInsets.all(24),
       );
     }
 

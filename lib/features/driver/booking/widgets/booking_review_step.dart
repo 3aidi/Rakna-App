@@ -62,7 +62,7 @@ class BookingReviewStep extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF9FAFB),
+                    color: AppColors.surfaceLight,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppColors.border),
                   ),
@@ -244,15 +244,15 @@ class BookingReviewStep extends StatelessWidget {
                     key: const Key('booking_confirm_error'),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: BookingSheetColors.errorFill,
+                      color: AppColors.dangerSoft,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: BookingSheetColors.errorBorder),
+                      border: Border.all(color: AppColors.dangerBorder),
                     ),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.error_outline,
-                          color: BookingSheetColors.errorText,
+                          color: AppColors.danger,
                           size: 18,
                         ),
                         const SizedBox(width: 8),
@@ -261,7 +261,7 @@ class BookingReviewStep extends StatelessWidget {
                             confirmError!,
                             style: const TextStyle(
                               fontSize: 12.5,
-                              color: BookingSheetColors.errorText,
+                              color: AppColors.danger,
                               fontWeight: FontWeight.w600,
                             ),
                           ),

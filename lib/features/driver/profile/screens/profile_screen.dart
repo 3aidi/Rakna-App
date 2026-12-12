@@ -6,9 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/rakna_logo.dart';
 import '../../../../data/repositories/auth_repository.dart';
-import '../../home/widgets/greeting_header.dart';
-import '../../home/widgets/home_bottom_navigation.dart';
+import '../../shell/widgets/greeting_header.dart';
+import '../../shell/widgets/home_bottom_navigation.dart';
 import '../widgets/edit_profile_dialog.dart';
 import '../widgets/profile_about_section.dart';
 import '../widgets/profile_header.dart';
@@ -35,8 +36,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  static const Color _surfaceColor = Color(0xFFF6F7FB);
-
   String? _displayName;
   String _email = '';
   bool _isLoggingOut = false;
@@ -118,7 +117,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: const Text(
               'Log Out',
               style: TextStyle(
-                color: Color(0xFFDC2626),
+                color: AppColors.danger,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -147,12 +146,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text(
-          'About Rakna',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
+        title: const Row(
+          children: [
+            RaknaLogo(size: 32),
+            SizedBox(width: 10),
+            Text(
+              'About Rakna',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
         ),
         content: const Column(
           mainAxisSize: MainAxisSize.min,
@@ -204,7 +209,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return ColoredBox(
       key: const Key('driver_profile_screen'),
-      color: _surfaceColor,
+      color: AppColors.surface,
       child: SingleChildScrollView(
         padding: EdgeInsets.only(bottom: bottomClearance),
         child: Column(
@@ -213,7 +218,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ProfileHeader(
               displayName: _resolvedDisplayName,
               email: _email,
-              surfaceColor: _surfaceColor,
+              surfaceColor: AppColors.surface,
               isEditEnabled: !_isLoggingOut,
               onEditPressed: _handleEditProfile,
             ),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
 
 /// Dropdown panel displaying nearby parking suggestions and local search results.
@@ -49,47 +50,17 @@ class SearchSuggestionsPanel extends StatelessWidget {
 
   Widget _buildBody(String trimmedQuery) {
     if (isLoading) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.primary,
-              ),
-            ),
-            SizedBox(width: 12),
-            Text(
-              AppStrings.loadingParkingAreas,
-              style: TextStyle(fontSize: 14, color: Color(0xFF4B5563)),
-            ),
-          ],
-        ),
+      return const StatusLoadingView(
+        message: AppStrings.loadingParkingAreas,
+        compact: true,
       );
     }
 
     if (errorMessage != null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            const Icon(Icons.error_outline, color: Colors.red, size: 20),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                errorMessage!,
-                style: const TextStyle(fontSize: 13, color: Color(0xFF374151)),
-              ),
-            ),
-            TextButton(
-              onPressed: onRetryLoad,
-              child: const Text(AppStrings.retry),
-            ),
-          ],
-        ),
+      return StatusErrorView(
+        message: errorMessage!,
+        onRetry: onRetryLoad,
+        compact: true,
       );
     }
 
@@ -97,24 +68,10 @@ class SearchSuggestionsPanel extends StatelessWidget {
       final emptyMessage = trimmedQuery.isEmpty
           ? AppStrings.noActiveParkingAreas
           : 'No parking areas found for "$trimmedQuery".';
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.local_parking_outlined,
-              color: AppColors.textSecondary,
-              size: 20,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                emptyMessage,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF4B5563)),
-              ),
-            ),
-          ],
-        ),
+      return StatusEmptyView(
+        icon: Icons.local_parking_outlined,
+        title: emptyMessage,
+        compact: true,
       );
     }
 

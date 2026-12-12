@@ -23,14 +23,11 @@ class ProfileMenuItem extends StatelessWidget {
   final bool isDestructive;
   final bool isLoading;
 
-  static const Color _destructiveColor = Color(0xFFDC2626);
-  static const Color _destructiveSoft = Color(0xFFFEF2F2);
-
   @override
   Widget build(BuildContext context) {
-    final iconBg = isDestructive ? _destructiveSoft : AppColors.primarySoft;
-    final iconColor = isDestructive ? _destructiveColor : AppColors.primary;
-    final textColor = isDestructive ? _destructiveColor : AppColors.textPrimary;
+    final iconBg = isDestructive ? AppColors.dangerSoft : AppColors.primarySoft;
+    final iconColor = isDestructive ? AppColors.danger : AppColors.primary;
+    final textColor = isDestructive ? AppColors.danger : AppColors.textPrimary;
 
     final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),

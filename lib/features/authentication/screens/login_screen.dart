@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/widgets/rakna_logo.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_primary_button.dart';
 import '../widgets/auth_text_field.dart';
@@ -125,6 +126,11 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const SizedBox(height: AppDimensions.spacingMd),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: RaknaLogo(size: 44),
+                  ),
                   const SizedBox(height: AppDimensions.spacingMd),
                   const Text(
                     'Welcome Back',
