@@ -24,22 +24,28 @@ Future<void> main() async {
   var initialIsAdmin = false;
   String? initialErrorMessage;
 
+  const startupVerifyTimeout = Duration(seconds: 5);
+  const startupSignOutTimeout = Duration(seconds: 3);
+
   if (initialUser != null) {
     try {
-      initialIsAdmin = await authRepository.isAdmin(initialUser.uid);
+      initialIsAdmin = await authRepository.isAdmin(
+        initialUser.uid,
+        timeout: startupVerifyTimeout,
+      );
       if (!initialIsAdmin) {
-        await authRepository.signOut();
+        await authRepository.signOut(timeout: startupSignOutTimeout);
         initialErrorMessage =
             'Access denied. This account does not have admin privileges.';
       }
     } on AuthException catch (e) {
       try {
-        await authRepository.signOut();
+        await authRepository.signOut(timeout: startupSignOutTimeout);
       } catch (_) {}
       initialErrorMessage = e.message;
     } catch (_) {
       try {
-        await authRepository.signOut();
+        await authRepository.signOut(timeout: startupSignOutTimeout);
       } catch (_) {}
       initialErrorMessage =
           'Could not verify admin permissions right now. Please try again.';

@@ -108,7 +108,11 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     // Include 2 disabled past days + Today + 13 upcoming days.
     _dateOptions = List<DateTime>.generate(
       16,
-      (index) => _todayDateOnly.add(Duration(days: index - 2)),
+      (index) => DateTime(
+        _todayDateOnly.year,
+        _todayDateOnly.month,
+        _todayDateOnly.day + (index - 2),
+      ),
       growable: false,
     );
 

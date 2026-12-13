@@ -5,6 +5,9 @@
     },
     "hosting": {
         "public": "build/web",
+        "predeploy": [
+            "flutter build web --release -t lib/main_admin.dart"
+        ],
         "ignore": [
             "firebase.json",
             "**/.*",

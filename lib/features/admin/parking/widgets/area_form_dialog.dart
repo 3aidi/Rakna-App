@@ -49,40 +49,35 @@ class AreaFormDialog extends StatefulWidget {
     );
   }
 
-  /// Opens the dialog to create a new parking area and its initial numbered
-  /// spaces (`A01`..`Ann`), returning whether submission completed and any
-  /// area created prior to dismissal.
+  /// Opens the dialog to atomically create a new parking area and its initial
+  /// numbered spaces (`A01`..`Ann`), returning whether submission completed and
+  /// the created area when saved.
   static Future<({bool saved, AreaModel? createdArea})> showCreate(
     BuildContext context, {
     required AdminAreaRepository adminAreaRepository,
-    required SpaceRepository spaceRepository,
     required String ownerAdminId,
   }) async {
     AreaModel? createdArea;
     final saved = await show(
       context,
       onSubmit: (values) async {
-        createdArea ??= await adminAreaRepository.createArea(
+        final spaceCount = values.numberOfSpaces ?? 0;
+        final spaceNumbers = spaceCount > 0
+            ? List<String>.generate(
+                spaceCount,
+                (index) => 'A${(index + 1).toString().padLeft(2, '0')}',
+                growable: false,
+              )
+            : const <String>[];
+        createdArea = await adminAreaRepository.createArea(
           name: values.name,
           address: values.address,
           latitude: values.latitude,
           longitude: values.longitude,
           hourlyRateEgp: values.hourlyRateEgp,
           ownerAdminId: ownerAdminId,
+          initialSpaceNumbers: spaceNumbers,
         );
-        final areaId = createdArea!.id;
-        final spaceCount = values.numberOfSpaces ?? 0;
-        if (areaId != null && spaceCount > 0) {
-          final spaceNumbers = List<String>.generate(
-            spaceCount,
-            (index) => 'A${(index + 1).toString().padLeft(2, '0')}',
-            growable: false,
-          );
-          await spaceRepository.createSpacesBatch(
-            areaId: areaId,
-            spaceNumbers: spaceNumbers,
-          );
-        }
       },
     );
     return (saved: saved == true, createdArea: createdArea);

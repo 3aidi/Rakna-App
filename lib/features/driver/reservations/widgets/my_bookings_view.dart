@@ -195,6 +195,17 @@ class _MyBookingsViewState extends State<MyBookingsView> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not cancel reservation right now. Please try again.',
+            ),
+          ),
+        );
     } finally {
       if (mounted) {
         setState(() => _cancellingId = null);

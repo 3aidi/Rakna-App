@@ -94,7 +94,6 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     final result = await AreaFormDialog.showCreate(
       context,
       adminAreaRepository: widget.adminAreaRepository,
-      spaceRepository: widget.spaceRepository,
       ownerAdminId: ownerUid,
     );
 

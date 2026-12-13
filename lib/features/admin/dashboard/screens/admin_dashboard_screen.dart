@@ -161,8 +161,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
     final weekStart = _startOfSatWeek(todayStart);
-    final weekEnd = weekStart.add(const Duration(days: 7));
-    final lastWeekStart = weekStart.subtract(const Duration(days: 7));
+    final weekEnd = DateTime(
+      weekStart.year,
+      weekStart.month,
+      weekStart.day + 7,
+    );
+    final lastWeekStart = DateTime(
+      weekStart.year,
+      weekStart.month,
+      weekStart.day - 7,
+    );
 
     try {
       final results = await Future.wait<List<ReservationModel>>([
@@ -224,6 +232,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   bool _isSameLocalDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
+
+  int _calendarDaysBetween(DateTime from, DateTime to) {
+    final fromUtcDate = DateTime.utc(from.year, from.month, from.day);
+    final toUtcDate = DateTime.utc(to.year, to.month, to.day);
+    return toUtcDate.difference(fromUtcDate).inDays;
+  }
 
   DashboardBookingDisplayStatus _classifyBooking(
     ReservationModel reservation,
@@ -386,7 +400,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final result = await AreaFormDialog.showCreate(
       context,
       adminAreaRepository: widget.adminAreaRepository,
-      spaceRepository: widget.spaceRepository,
       ownerAdminId: ownerUid,
     );
 
@@ -464,9 +477,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final nowLocal = _referenceNow.toLocal();
     final nowUtc = _referenceNow.toUtc();
     final todayStart = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
-    final yesterdayStart = todayStart.subtract(const Duration(days: 1));
+    final yesterdayStart = DateTime(
+      todayStart.year,
+      todayStart.month,
+      todayStart.day - 1,
+    );
     final weekStart = _startOfSatWeek(todayStart);
-    final lastWeekStart = weekStart.subtract(const Duration(days: 7));
+    final lastWeekStart = DateTime(
+      weekStart.year,
+      weekStart.month,
+      weekStart.day - 7,
+    );
 
     final activeAreas = _areas
         .where((area) => area.status == ParkingAreaStatus.active)
@@ -495,11 +516,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         yesterdayNonCancelled.add(r);
       }
 
-      final dayDiff = DateTime(
-        localStart.year,
-        localStart.month,
-        localStart.day,
-      ).difference(weekStart).inDays;
+      final dayDiff = _calendarDaysBetween(weekStart, localStart);
       if (dayDiff >= 0 && dayDiff < 7) {
         dailyRevenue[dayDiff] += r.totalPriceMinorUnits;
       }
@@ -513,11 +530,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         yesterdayNonCancelled.add(r);
       }
 
-      final dayDiff = DateTime(
-        localStart.year,
-        localStart.month,
-        localStart.day,
-      ).difference(lastWeekStart).inDays;
+      final dayDiff = _calendarDaysBetween(lastWeekStart, localStart);
       if (dayDiff >= 0 && dayDiff < 7) {
         lastWeekDailyRevenue[dayDiff] += r.totalPriceMinorUnits;
       }
@@ -550,7 +563,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       (sum, v) => sum + v,
     );
 
-    final todayIndex = todayStart.difference(weekStart).inDays;
+    final todayIndex = _calendarDaysBetween(weekStart, todayStart);
     final weeklyBars = List<DailyRevenueBar>.generate(
       7,
       (i) => DailyRevenueBar(

@@ -237,3 +237,8 @@ Based on `pubspec.yaml`:
    ```bash
    flutter run -d chrome -t lib/main_admin.dart
    ```
+
+5. **Build the Admin Web Dashboard for Firebase Hosting:**
+   ```bash
+   flutter build web --release -t lib/main_admin.dart
+   ```

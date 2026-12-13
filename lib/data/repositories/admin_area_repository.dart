@@ -10,6 +10,7 @@ import '../../core/utils/geohash_utils.dart';
 import '../models/area_model.dart';
 import '../models/model_parsing.dart';
 import '../models/reservation_model.dart';
+import '../models/space_model.dart';
 import 'area_repository.dart' show AreaRepositoryException;
 
 export 'area_repository.dart' show AreaRepositoryException;
@@ -76,8 +77,9 @@ class AdminAreaRepository {
   }
 
   /// Creates a new parking area document under `parking_areas/{areaId}` using
-  /// the exact [AreaModel] schema (`currency: 'EGP'`, `totalSpaces: 0`,
-  /// 7-character geohash).
+  /// the exact [AreaModel] schema (`currency: 'EGP'`, 7-character geohash) and,
+  /// when [initialSpaceNumbers] is non-empty, atomically creates its initial
+  /// `spaces/{spaceId}` documents in the same [WriteBatch].
   Future<AreaModel> createArea({
     required String name,
     required String address,
@@ -86,7 +88,36 @@ class AdminAreaRepository {
     required double hourlyRateEgp,
     required String ownerAdminId,
     ParkingAreaStatus status = ParkingAreaStatus.active,
+    List<String> initialSpaceNumbers = const <String>[],
   }) async {
+    if (initialSpaceNumbers.length > _maxBatchOperations) {
+      throw ArgumentError.value(
+        initialSpaceNumbers.length,
+        'initialSpaceNumbers',
+        'must not exceed $_maxBatchOperations spaces in an atomic create batch',
+      );
+    }
+
+    final normalizedSpaces = <String>[];
+    final seenSpaces = <String>{};
+    final duplicateSpaces = <String>[];
+    for (final rawNumber in initialSpaceNumbers) {
+      final normalized = ModelParsing.validateNonEmpty(
+        rawNumber,
+        FirestoreConstants.fieldSpaceNumber,
+      );
+      if (!seenSpaces.add(normalized.toLowerCase())) {
+        duplicateSpaces.add(normalized);
+      }
+      normalizedSpaces.add(normalized);
+    }
+    if (duplicateSpaces.isNotEmpty) {
+      final preview = duplicateSpaces.toSet().take(5).join(', ');
+      throw AreaRepositoryException(
+        'Batch contains duplicate space numbers: $preview.',
+      );
+    }
+
     final hourlyRateMinorUnits = _egpToMinorUnits(hourlyRateEgp);
     ModelParsing.validateCoordinates(latitude: latitude, longitude: longitude);
     final geohash = GeohashUtils.encode(
@@ -101,7 +132,7 @@ class AdminAreaRepository {
       latitude: latitude,
       longitude: longitude,
       geohash: geohash,
-      totalSpaces: 0,
+      totalSpaces: normalizedSpaces.length,
       hourlyRateMinorUnits: hourlyRateMinorUnits,
       currency: AreaModel.defaultCurrency,
       status: status,
@@ -109,11 +140,35 @@ class AdminAreaRepository {
       createdAt: now,
       updatedAt: now,
     );
+    final spaceDrafts = normalizedSpaces
+        .map(
+          (number) => SpaceModel(
+            spaceNumber: number,
+            status: SpaceStatus.free,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        )
+        .toList(growable: false);
 
     try {
       final docRef = _areasCollection.doc();
-      await docRef.set(draft.toMap()).timeout(_operationTimeout);
+      if (spaceDrafts.isEmpty) {
+        await docRef.set(draft.toMap()).timeout(_operationTimeout);
+      } else {
+        final spacesCollection = docRef.collection(
+          FirestoreConstants.spacesSubcollection,
+        );
+        final batch = _firestore.batch();
+        batch.set(docRef, draft.toMap());
+        for (final space in spaceDrafts) {
+          batch.set(spacesCollection.doc(), space.toMap());
+        }
+        await batch.commit().timeout(_operationTimeout);
+      }
       return draft.copyWith(id: docRef.id);
+    } on AreaRepositoryException {
+      rethrow;
     } on TimeoutException {
       throw const AreaRepositoryException(
         'Saving parking area timed out. Please try again.',
