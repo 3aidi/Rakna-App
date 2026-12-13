@@ -1,5 +1,4 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/repositories/auth_repository.dart';
@@ -26,10 +25,8 @@ class DriverRouter {
 
   static final AuthRepository _authRepository = AuthRepository();
 
-  static bool _isAuthenticated() {
-    if (Firebase.apps.isEmpty) return false;
-    return FirebaseAuth.instance.currentUser != null;
-  }
+  static bool _isAuthenticated() =>
+      FirebaseAuth.instance.currentUser != null;
 
   static Route<dynamic> _buildLoginRoute(RouteSettings settings) {
     return MaterialPageRoute<void>(
@@ -39,9 +36,9 @@ class DriverRouter {
         onForgotPasswordTap: () =>
             Navigator.of(context).pushNamed(forgotPasswordRoute),
         onSignUpTap: () => Navigator.of(context).pushNamed(registerRoute),
-        onSuccess: () => Navigator.of(
-          context,
-        ).pushNamedAndRemoveUntil(homeRoute, (route) => false),
+        onSuccess: () =>
+            Navigator.of(context)
+                .pushNamedAndRemoveUntil(homeRoute, (route) => false),
       ),
     );
   }

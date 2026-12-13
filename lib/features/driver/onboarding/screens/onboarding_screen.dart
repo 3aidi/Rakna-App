@@ -3,17 +3,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/primary_button.dart';
 
 class OnboardingScreen extends StatelessWidget {
-  const OnboardingScreen({super.key, this.onGetStarted, this.onSignIn});
+  const OnboardingScreen({
+    super.key,
+    required this.onGetStarted,
+    required this.onSignIn,
+  });
 
-  /// Called when "Let's get Started" is tapped.
-  /// In the real app: navigate to the Registration screen.
-  final VoidCallback? onGetStarted;
-
-  /// Called when "Sign In" is tapped.
-  /// In the real app: navigate to the Login screen.
-  final VoidCallback? onSignIn;
+  final VoidCallback onGetStarted;
+  final VoidCallback onSignIn;
 
   @override
   Widget build(BuildContext context) {
@@ -92,28 +92,9 @@ class OnboardingScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 36),
-                          SizedBox(
-                            height: AppDimensions.primaryButtonHeight,
-                            child: ElevatedButton(
-                              onPressed: onGetStarted,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppDimensions.radiusMd,
-                                  ),
-                                ),
-                              ),
-                              child: const Text(
-                                "Let's get Started",
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
+                          PrimaryButton(
+                            label: "Let's get Started",
+                            onPressed: onGetStarted,
                           ),
                           const SizedBox(height: 20),
                           Row(

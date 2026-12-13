@@ -29,7 +29,6 @@ class HomeBottomNavigation extends StatelessWidget {
     final isProfileActive = activeTab == DriverHomeTab.profile;
 
     return SizedBox(
-      key: const Key('home_bottom_navigation'),
       height: totalHeight,
       child: Stack(
         clipBehavior: Clip.none,
@@ -60,7 +59,6 @@ class HomeBottomNavigation extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _SideNavItem(
-                        key: const Key('nav_bookings_button'),
                         icon: Icons.confirmation_number_outlined,
                         label: 'Bookings',
                         isActive: isBookingsActive,
@@ -70,7 +68,6 @@ class HomeBottomNavigation extends StatelessWidget {
                     const Expanded(child: SizedBox.shrink()),
                     Expanded(
                       child: _SideNavItem(
-                        key: const Key('nav_profile_button'),
                         icon: Icons.person_outline,
                         label: 'Profile',
                         isActive: isProfileActive,
@@ -96,7 +93,6 @@ class HomeBottomNavigation extends StatelessWidget {
                     selected: isExploreActive,
                     label: 'Explore',
                     child: GestureDetector(
-                      key: const Key('nav_explore_button'),
                       behavior: HitTestBehavior.opaque,
                       onTap: () => onTabSelected(DriverHomeTab.explore),
                       child: Column(
@@ -104,7 +100,6 @@ class HomeBottomNavigation extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.start,
                         children: [
                           Container(
-                            key: const Key('nav_explore_circle'),
                             width: exploreButtonDiameter,
                             height: exploreButtonDiameter,
                             decoration: BoxDecoration(
@@ -163,7 +158,6 @@ class HomeBottomNavigation extends StatelessWidget {
 
 class _SideNavItem extends StatelessWidget {
   const _SideNavItem({
-    super.key,
     required this.icon,
     required this.label,
     required this.isActive,

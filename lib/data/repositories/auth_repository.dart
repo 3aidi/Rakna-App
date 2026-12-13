@@ -19,19 +19,11 @@ class AuthException implements Exception {
 
 /// Repository handling Firebase Authentication and user profile persistence.
 class AuthRepository {
-  AuthRepository({FirebaseAuth? firebaseAuth, FirebaseFirestore? firestore})
-    : _authOverride = firebaseAuth,
-      _firestoreOverride = firestore;
-
   static const Duration _operationTimeout = Duration(seconds: 10);
   static const int _maxWhereInIds = 30;
 
-  final FirebaseAuth? _authOverride;
-  final FirebaseFirestore? _firestoreOverride;
-
-  FirebaseAuth get _auth => _authOverride ?? FirebaseAuth.instance;
-  FirebaseFirestore get _firestore =>
-      _firestoreOverride ?? FirebaseFirestore.instance;
+  FirebaseAuth get _auth => FirebaseAuth.instance;
+  FirebaseFirestore get _firestore => FirebaseFirestore.instance;
 
   /// Registers a new user with [email] and [password], then sets their
   /// display name to [name] and saves their Firestore profile.
@@ -115,8 +107,7 @@ class AuthRepository {
   Future<void> signIn({required String email, required String password}) {
     return _executeAuthAction(
       () => _auth.signInWithEmailAndPassword(email: email, password: password),
-      timeoutMessage:
-          'Sign in timed out. Check your connection and try again.',
+      timeoutMessage: 'Sign in timed out. Check your connection and try again.',
       fallbackMessage: 'Unable to sign in right now. Please try again.',
     );
   }
@@ -125,8 +116,7 @@ class AuthRepository {
   Future<void> sendPasswordReset({required String email}) {
     return _executeAuthAction(
       () => _auth.sendPasswordResetEmail(email: email),
-      timeoutMessage:
-          'Password reset request timed out. Check your connection and try again.',
+      timeoutMessage: 'Password reset request timed out. Check your connection and try again.',
       fallbackMessage:
           'Unable to send password reset email right now. Please try again.',
     );

@@ -1,8 +1,6 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,9 +18,9 @@ import '../../../../data/repositories/space_repository.dart';
 import '../../booking/widgets/booking_bottom_sheet.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../reservations/widgets/my_bookings_view.dart';
-import '../home_map_helpers.dart';
 import '../../shell/widgets/greeting_header.dart';
 import '../../shell/widgets/home_bottom_navigation.dart';
+import '../home_map_helpers.dart';
 import '../widgets/home_map_overlays.dart';
 import '../widgets/parking_details_card.dart';
 import '../widgets/parking_marker.dart';
@@ -33,55 +31,31 @@ import '../widgets/search_suggestions_panel.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  /// Default map center around King Salman International University, El Tur,
-  /// South Sinai, Egypt.
-  static const LatLng defaultEgyptCenter = MapConstants.defaultEgyptCenter;
-  static const double defaultZoom = MapConstants.defaultZoom;
-
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const Duration _viewportDebounceDuration = Duration(milliseconds: 450);
-  static const Duration _searchDebounceDuration = Duration(milliseconds: 250);
   static const int _maxNearbySuggestions = 3;
 
-  late final MapController _mapController;
-  late final AuthRepository _authRepository;
-  late final AreaRepository _areaRepository;
-  late final SpaceRepository _spaceRepository;
-  late final ReservationRepository _reservationRepository;
-  late final LocationService _locationService;
-  late final TextEditingController _searchController;
+  final MapController _mapController = MapController();
+  final AuthRepository _authRepository = AuthRepository();
+  final AreaRepository _areaRepository = AreaRepository();
+  final SpaceRepository _spaceRepository = SpaceRepository();
+  final ReservationRepository _reservationRepository = ReservationRepository();
+  final LocationService _locationService = const LocationService();
+  final TextEditingController _searchController = TextEditingController();
   late final FocusNode _searchFocusNode;
-
-  final StreamController<void> _tileResetController =
-      StreamController<void>.broadcast();
-
-  Timer? _viewportDebounce;
-  int _loadSequence = 0;
-  GeoViewportBounds? _lastLoadedBounds;
-  GeoViewportBounds? _inFlightBounds;
 
   List<AreaModel> _areas = const <AreaModel>[];
   bool _isLoadingAreas = false;
   bool _hasLoadedOnce = false;
   String? _areasError;
-  String? _tileErrorMessage;
 
   bool _isSearchOpen = false;
   String _searchQuery = '';
-  Timer? _searchDebounce;
-  int _searchSequence = 0;
-  List<AreaModel> _searchAreas = const <AreaModel>[];
-  bool _isSearchingAreas = false;
-  String? _searchError;
 
   String? _selectedAreaKey;
-  AreaModel? _selectedAreaFallback;
-  int? _selectedAreaSpaceCount;
-  int _spaceCountRequestId = 0;
   LatLng? _currentLocation;
   bool _isLocating = false;
   DriverHomeTab _activeTab = DriverHomeTab.explore;
@@ -90,39 +64,26 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _mapController = MapController();
-    _authRepository = AuthRepository();
-    _areaRepository = AreaRepository();
-    _spaceRepository = SpaceRepository();
-    _reservationRepository = ReservationRepository(
-      spaceRepository: _spaceRepository,
-    );
-    _locationService = const LocationService();
-    _searchController = TextEditingController();
     _searchFocusNode = FocusNode()..addListener(_handleSearchFocusChange);
     _resolveGreetingDisplayName();
+    unawaited(_loadActiveAreas());
   }
 
   Future<void> _resolveGreetingDisplayName() async {
-    final authName = _readAuthDisplayName();
+    final user = FirebaseAuth.instance.currentUser;
+    final authName = user?.displayName;
     if (_hasUsableName(authName)) {
       _greetingDisplayName = authName;
       return;
     }
 
-    if (Firebase.apps.isEmpty) return;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = user?.uid;
     if (uid == null) return;
 
     final loaded = await _authRepository.getUserDisplayName(uid);
     if (mounted && _hasUsableName(loaded)) {
       setState(() => _greetingDisplayName = loaded);
     }
-  }
-
-  String? _readAuthDisplayName() {
-    if (Firebase.apps.isEmpty) return null;
-    return FirebaseAuth.instance.currentUser?.displayName;
   }
 
   bool _hasUsableName(String? value) {
@@ -132,9 +93,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
-    _viewportDebounce?.cancel();
-    _searchDebounce?.cancel();
-    _tileResetController.close();
     _searchFocusNode
       ..removeListener(_handleSearchFocusChange)
       ..dispose();
@@ -143,115 +101,34 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  void _onMapReady() {
-    _loadAreasForCurrentViewport();
-  }
-
-  void _onMapEvent(MapEvent event) {
-    if (event is MapEventMoveEnd ||
-        event is MapEventFlingAnimationEnd ||
-        event is MapEventDoubleTapZoomEnd) {
-      _viewportDebounce?.cancel();
-      _viewportDebounce = Timer(
-        _viewportDebounceDuration,
-        _loadAreasForCurrentViewport,
-      );
-    }
-  }
-
-  Future<void> _loadAreasForCurrentViewport({bool force = false}) async {
-    _viewportDebounce?.cancel();
-
-    final LatLngBounds visibleBounds;
-    try {
-      visibleBounds = _mapController.camera.visibleBounds;
-    } catch (_) {
-      return;
-    }
-
-    final bounds = GeoViewportBounds(
-      south: visibleBounds.south,
-      west: visibleBounds.west,
-      north: visibleBounds.north,
-      east: visibleBounds.east,
-    );
-
-    if (!force) {
-      if (_lastLoadedBounds != null &&
-          _areasError == null &&
-          HomeMapHelpers.boundsMatch(bounds, _lastLoadedBounds!)) {
-        return;
-      }
-    }
-    if (_isLoadingAreas &&
-        _inFlightBounds != null &&
-        HomeMapHelpers.boundsMatch(bounds, _inFlightBounds!)) {
-      return;
-    }
-
-    final requestId = ++_loadSequence;
-    _inFlightBounds = bounds;
-    if (mounted) {
-      setState(() {
-        _isLoadingAreas = true;
-        _areasError = null;
-        if (force) {
-          _hasLoadedOnce = false;
-        }
-      });
-    }
+  Future<void> _loadActiveAreas() async {
+    if (_isLoadingAreas) return;
+    setState(() {
+      _isLoadingAreas = true;
+      _areasError = null;
+    });
 
     try {
-      final fetched = await _areaRepository.getActiveAreasInBounds(bounds);
-      if (!mounted || requestId != _loadSequence) return;
-      final activeOnly = fetched
-          .where((area) => area.status == ParkingAreaStatus.active)
-          .toList(growable: false);
-      _lastLoadedBounds = bounds;
-      _inFlightBounds = null;
-      AreaModel? refreshedSelected;
-      if (_selectedAreaKey != null) {
-        for (final area in activeOnly) {
-          if (HomeMapHelpers.areaKey(area) == _selectedAreaKey) {
-            refreshedSelected = area;
-            break;
-          }
-        }
-      }
-      final shouldClearMissingSelected =
+      final fetched = await _areaRepository.getActiveAreas();
+      if (!mounted) return;
+      final hasSelected =
           _selectedAreaKey != null &&
-          refreshedSelected == null &&
-          _selectedAreaFallback != null &&
-          bounds.contains(
-            _selectedAreaFallback!.latitude,
-            _selectedAreaFallback!.longitude,
-          );
+          fetched.any((a) => HomeMapHelpers.areaKey(a) == _selectedAreaKey);
       setState(() {
-        _areas = activeOnly;
-        if (refreshedSelected != null) {
-          _selectedAreaFallback = refreshedSelected;
-        } else if (shouldClearMissingSelected) {
-          _selectedAreaKey = null;
-          _selectedAreaFallback = null;
-          _selectedAreaSpaceCount = null;
-          _spaceCountRequestId++;
-        }
+        _areas = fetched;
+        if (!hasSelected) _selectedAreaKey = null;
         _hasLoadedOnce = true;
         _isLoadingAreas = false;
       });
     } on AreaRepositoryException catch (e) {
-      if (!mounted || requestId != _loadSequence) return;
-      _lastLoadedBounds = null;
-      _inFlightBounds = null;
+      if (!mounted) return;
       setState(() {
         _areasError = e.message;
         _hasLoadedOnce = true;
         _isLoadingAreas = false;
       });
     } catch (_) {
-      if (!mounted || requestId != _loadSequence) return;
-      _lastLoadedBounds = null;
-      _inFlightBounds = null;
+      if (!mounted) return;
       setState(() {
         _areasError = AppStrings.loadParkingAreasFailed;
         _hasLoadedOnce = true;
@@ -264,65 +141,37 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_isLocating) return;
     setState(() => _isLocating = true);
 
-    late final LocationLookupResult result;
-    try {
-      result = await _locationService.getCurrentLocation();
-    } catch (_) {
-      result = const LocationLookupResult(
-        status: LocationLookupStatus.error,
-        message: AppStrings.determineLocationFailed,
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _isLocating = false);
-      }
-    }
+    final result = await _locationService.getCurrentLocation();
     if (!mounted) return;
+    setState(() => _isLocating = false);
 
-    if (result.status == LocationLookupStatus.success &&
-        result.position != null) {
-      final position = result.position!;
-      setState(() => _currentLocation = position);
-      _mapController.move(position, MapConstants.focusedZoom);
-      await _loadAreasForCurrentViewport();
+    if (result.position != null) {
+      setState(() => _currentLocation = result.position);
+      _mapController.move(result.position!, MapConstants.focusedZoom);
       return;
     }
 
-    final canRetry =
-        result.status == LocationLookupStatus.timeout ||
-        result.status == LocationLookupStatus.servicesDisabled ||
-        result.status == LocationLookupStatus.error;
-
-    _showMessage(
-      result.message ?? 'Location is unavailable. You can continue exploring the map manually.',
-      action: canRetry
-          ? SnackBarAction(
-              label: AppStrings.retry,
-              onPressed: _onMyLocationPressed,
-            )
-          : null,
-    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            result.error ??
+                'Location is unavailable. You can continue exploring the map manually.',
+          ),
+        ),
+      );
   }
 
   void _handleSearchFocusChange() {
     if (_searchFocusNode.hasFocus && !_isSearchOpen && mounted) {
       setState(() => _isSearchOpen = true);
-      if (_searchQuery.trim().isNotEmpty &&
-          _searchAreas.isEmpty &&
-          !_isSearchingAreas) {
-        unawaited(_executeGlobalSearch(_searchQuery));
-      }
     }
   }
 
   void _openSearch() {
     if (!_isSearchOpen) {
       setState(() => _isSearchOpen = true);
-      if (_searchQuery.trim().isNotEmpty &&
-          _searchAreas.isEmpty &&
-          !_isSearchingAreas) {
-        unawaited(_executeGlobalSearch(_searchQuery));
-      }
     }
     if (!_searchFocusNode.hasFocus) {
       _searchFocusNode.requestFocus();
@@ -337,85 +186,22 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _onSearchChanged(String value) {
-    _searchDebounce?.cancel();
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) {
-      _searchSequence++;
-      setState(() {
-        _searchQuery = value;
-        _isSearchOpen = true;
-        _searchAreas = const <AreaModel>[];
-        _isSearchingAreas = false;
-        _searchError = null;
-      });
-      return;
-    }
-
     setState(() {
       _searchQuery = value;
       _isSearchOpen = true;
-      _isSearchingAreas = true;
-      _searchError = null;
     });
-    _searchDebounce = Timer(_searchDebounceDuration, () {
-      if (!mounted) return;
-      unawaited(_executeGlobalSearch(value));
-    });
-  }
-
-  Future<void> _executeGlobalSearch(String query) async {
-    final trimmed = query.trim();
-    if (trimmed.isEmpty) return;
-
-    final requestId = ++_searchSequence;
-    if (mounted) {
-      setState(() {
-        _isSearchingAreas = true;
-        _searchError = null;
-      });
-    }
-
-    try {
-      final matches = await _areaRepository.searchActiveAreasByName(trimmed);
-      if (!mounted || requestId != _searchSequence) return;
-      setState(() {
-        _searchAreas = matches;
-        _isSearchingAreas = false;
-        _searchError = null;
-      });
-    } on AreaRepositoryException catch (e) {
-      if (!mounted || requestId != _searchSequence) return;
-      setState(() {
-        _searchAreas = const <AreaModel>[];
-        _isSearchingAreas = false;
-        _searchError = e.message;
-      });
-    } catch (_) {
-      if (!mounted || requestId != _searchSequence) return;
-      setState(() {
-        _searchAreas = const <AreaModel>[];
-        _isSearchingAreas = false;
-        _searchError = AppStrings.loadParkingAreasFailed;
-      });
-    }
   }
 
   void _clearSearch() {
-    _searchDebounce?.cancel();
-    _searchSequence++;
     _searchController.clear();
     setState(() {
       _searchQuery = '';
       _isSearchOpen = true;
-      _searchAreas = const <AreaModel>[];
-      _isSearchingAreas = false;
-      _searchError = null;
     });
     _searchFocusNode.requestFocus();
   }
 
   void _selectSearchResult(AreaModel area) {
-    _searchDebounce?.cancel();
     _searchFocusNode.unfocus();
     _searchController.value = TextEditingValue(
       text: area.name,
@@ -425,26 +211,20 @@ class _HomeScreenState extends State<HomeScreen> {
       _searchQuery = area.name;
       _isSearchOpen = false;
       _selectedAreaKey = HomeMapHelpers.areaKey(area);
-      _selectedAreaFallback = area;
-      _selectedAreaSpaceCount = null;
     });
-    unawaited(_loadSelectedAreaSpaceCount(area));
 
     final targetZoom = _safeMapZoom() < MapConstants.focusedZoom
         ? MapConstants.focusedZoom
         : _safeMapZoom();
     _mapController.move(LatLng(area.latitude, area.longitude), targetZoom);
-    unawaited(_loadAreasForCurrentViewport());
   }
 
   LatLng _searchReferencePoint() {
-    if (_currentLocation != null) {
-      return _currentLocation!;
-    }
+    if (_currentLocation != null) return _currentLocation!;
     try {
       return _mapController.camera.center;
     } catch (_) {
-      return HomeScreen.defaultEgyptCenter;
+      return MapConstants.defaultEgyptCenter;
     }
   }
 
@@ -452,30 +232,20 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       return _mapController.camera.zoom;
     } catch (_) {
-      return HomeScreen.defaultZoom;
+      return MapConstants.defaultZoom;
     }
   }
 
   List<({AreaModel area, String distanceLabel})> _buildSearchResults() {
-    final hasQuery = _searchQuery.trim().isNotEmpty;
     return HomeMapHelpers.filterAndSortAreas(
-      areas: hasQuery ? _searchAreas : _areas,
+      areas: _areas,
       query: _searchQuery,
       reference: _searchReferencePoint(),
       maxNearbySuggestions: _maxNearbySuggestions,
     );
   }
 
-  void _showMessage(String message, {SnackBarAction? action}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message), action: action));
-  }
-
-  String? _currentDriverId() {
-    if (Firebase.apps.isEmpty) return null;
-    return FirebaseAuth.instance.currentUser?.uid;
-  }
+  String? _currentDriverId() => FirebaseAuth.instance.currentUser?.uid;
 
   Future<void> _openBookingSheet(AreaModel area) async {
     final viewBookings = await BookingBottomSheet.show(
@@ -493,73 +263,15 @@ class _HomeScreenState extends State<HomeScreen> {
   void _onNavigationTabSelected(DriverHomeTab tab) {
     switch (tab) {
       case DriverHomeTab.bookings:
-        setState(() {
-          _isSearchOpen = false;
-          _searchFocusNode.unfocus();
-          _activeTab = DriverHomeTab.bookings;
-        });
-        return;
       case DriverHomeTab.profile:
         setState(() {
           _isSearchOpen = false;
           _searchFocusNode.unfocus();
-          _activeTab = DriverHomeTab.profile;
+          _activeTab = tab;
         });
-        return;
       case DriverHomeTab.explore:
-        unawaited(_refreshHomeScreen());
-        return;
-    }
-  }
-
-  Future<void> _refreshHomeScreen() async {
-    _viewportDebounce?.cancel();
-    final hadTileError = _tileErrorMessage != null;
-
-    setState(() {
-      _activeTab = DriverHomeTab.explore;
-      _tileErrorMessage = null;
-      _areasError = null;
-      _lastLoadedBounds = null;
-    });
-
-    if (hadTileError && !_tileResetController.isClosed) {
-      _tileResetController.add(null);
-    }
-
-    await _loadAreasForCurrentViewport(force: true);
-    if (!mounted) return;
-
-    final selectedArea = _selectedArea();
-    if (selectedArea != null) {
-      unawaited(_loadSelectedAreaSpaceCount(selectedArea));
-    }
-    if (_isSearchOpen && _searchQuery.trim().isNotEmpty) {
-      unawaited(_executeGlobalSearch(_searchQuery));
-    }
-  }
-
-  void _onTileLoadError(TileImage tile, Object error, StackTrace? stackTrace) {
-    if (kDebugMode) {
-      debugPrint(
-        'OSM tile error at z=${tile.coordinates.z}, '
-        'x=${tile.coordinates.x}, y=${tile.coordinates.y}: $error',
-      );
-      if (stackTrace != null) {
-        debugPrint(stackTrace.toString());
-      }
-    }
-
-    final message = HomeMapHelpers.classifyTileError(error);
-    if (mounted && _tileErrorMessage != message) {
-      setState(() => _tileErrorMessage = message);
-    }
-  }
-
-  void _retryTileLoad() {
-    setState(() => _tileErrorMessage = null);
-    if (!_tileResetController.isClosed) {
-      _tileResetController.add(null);
+        setState(() => _activeTab = DriverHomeTab.explore);
+        unawaited(_loadActiveAreas());
     }
   }
 
@@ -569,33 +281,7 @@ class _HomeScreenState extends State<HomeScreen> {
     for (final area in _areas) {
       if (HomeMapHelpers.areaKey(area) == key) return area;
     }
-    final fallback = _selectedAreaFallback;
-    if (fallback != null && HomeMapHelpers.areaKey(fallback) == key) {
-      return fallback;
-    }
     return null;
-  }
-
-  Future<void> _loadSelectedAreaSpaceCount(AreaModel area) async {
-    final areaId = area.id?.trim();
-    final selectedKey = HomeMapHelpers.areaKey(area);
-    final reqId = ++_spaceCountRequestId;
-
-    if (areaId == null || areaId.isEmpty || Firebase.apps.isEmpty) {
-      return;
-    }
-
-    try {
-      final count = await _spaceRepository.getSpaceCountForArea(areaId);
-      if (!mounted ||
-          reqId != _spaceCountRequestId ||
-          _selectedAreaKey != selectedKey) {
-        return;
-      }
-      setState(() => _selectedAreaSpaceCount = count);
-    } catch (_) {
-      // Keep fallback count when live aggregation fails.
-    }
   }
 
   @override
@@ -617,23 +303,16 @@ class _HomeScreenState extends State<HomeScreen> {
             child: FlutterMap(
               mapController: _mapController,
               options: MapOptions(
-                initialCenter: HomeScreen.defaultEgyptCenter,
-                initialZoom: HomeScreen.defaultZoom,
+                initialCenter: MapConstants.defaultEgyptCenter,
+                initialZoom: MapConstants.defaultZoom,
                 minZoom: MapConstants.minZoom,
                 maxZoom: MapConstants.maxZoom,
-                onMapReady: _onMapReady,
-                onMapEvent: _onMapEvent,
                 onTap: (_, _) {
                   if (_isSearchOpen || _searchFocusNode.hasFocus) {
                     _closeSearch();
                   }
                   if (_selectedAreaKey != null) {
-                    setState(() {
-                      _selectedAreaKey = null;
-                      _selectedAreaFallback = null;
-                      _selectedAreaSpaceCount = null;
-                      _spaceCountRequestId++;
-                    });
+                    setState(() => _selectedAreaKey = null);
                   }
                 },
               ),
@@ -642,8 +321,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   urlTemplate: MapConstants.osmTileUrl,
                   userAgentPackageName: MapConstants.tileUserAgentPackageName,
                   evictErrorTileStrategy: EvictErrorTileStrategy.notVisible,
-                  reset: _tileResetController.stream,
-                  errorTileCallback: _onTileLoadError,
                 ),
                 MarkerLayer(markers: _buildParkingMarkers()),
                 if (_currentLocation != null)
@@ -653,9 +330,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         point: _currentLocation!,
                         width: 28,
                         height: 28,
-                        child: const CurrentLocationMarker(
-                          key: Key('current_location_marker'),
-                        ),
+                        child: const CurrentLocationMarker(),
                       ),
                     ],
                   ),
@@ -717,22 +392,12 @@ class _HomeScreenState extends State<HomeScreen> {
                               if (_isSearchOpen) ...[
                                 const SizedBox(height: 8),
                                 SearchSuggestionsPanel(
-                                  isLoading: _searchQuery.trim().isNotEmpty
-                                      ? _isSearchingAreas
-                                      : (_isLoadingAreas && _areas.isEmpty),
-                                  errorMessage: _searchQuery.trim().isNotEmpty
-                                      ? _searchError
-                                      : (_areas.isEmpty ? _areasError : null),
-                                  onRetryLoad: _searchQuery.trim().isNotEmpty
-                                      ? () => unawaited(
-                                          _executeGlobalSearch(_searchQuery),
-                                        )
-                                      : () => _loadAreasForCurrentViewport(
-                                          force: true,
-                                        ),
+                                  isLoading: _isLoadingAreas && _areas.isEmpty,
+                                  errorMessage:
+                                      _areas.isEmpty ? _areasError : null,
+                                  onRetryLoad: _loadActiveAreas,
                                   query: _searchQuery,
                                   results: _buildSearchResults(),
-                                  areaKeyOf: HomeMapHelpers.areaKey,
                                   onSelect: _selectSearchResult,
                                 ),
                               ],
@@ -746,12 +411,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             hasLoadedOnce: _hasLoadedOnce,
                             hasAreas: _areas.isNotEmpty,
                             areasError: _areasError,
-                            tileErrorMessage: _tileErrorMessage,
-                            onRetryAreas: () =>
-                                _loadAreasForCurrentViewport(force: true),
-                            onRetryTiles: _retryTileLoad,
-                            onDismissTileError: () =>
-                                setState(() => _tileErrorMessage = null),
+                            onRetryAreas: _loadActiveAreas,
                           ),
                         ],
                       ],
@@ -772,7 +432,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: FloatingActionButton(
-                    key: const Key('my_location_button'),
                     backgroundColor: Colors.white,
                     foregroundColor: AppColors.primary,
                     onPressed: _isLocating ? null : _onMyLocationPressed,
@@ -798,7 +457,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         selectedArea,
                         _searchReferencePoint(),
                       ),
-                      spaceCount: _selectedAreaSpaceCount,
                       onReservePressed: () => _openBookingSheet(selectedArea),
                     ),
                   ),
@@ -813,7 +471,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 areaRepository: _areaRepository,
                 spaceRepository: _spaceRepository,
                 driverId: _currentDriverId(),
-                onExplorePressed: () => unawaited(_refreshHomeScreen()),
+                onExplorePressed: () =>
+                    _onNavigationTabSelected(DriverHomeTab.explore),
               ),
             ),
           if (_activeTab == DriverHomeTab.profile)
@@ -849,24 +508,9 @@ class _HomeScreenState extends State<HomeScreen> {
             width: isSelected ? 48 : 40,
             height: isSelected ? 48 : 40,
             child: GestureDetector(
-              key: Key('parking_marker_$key'),
-              onTap: () {
-                if (isSelected) {
-                  setState(() {
-                    _selectedAreaKey = null;
-                    _selectedAreaFallback = null;
-                    _selectedAreaSpaceCount = null;
-                    _spaceCountRequestId++;
-                  });
-                } else {
-                  setState(() {
-                    _selectedAreaKey = key;
-                    _selectedAreaFallback = area;
-                    _selectedAreaSpaceCount = null;
-                  });
-                  unawaited(_loadSelectedAreaSpaceCount(area));
-                }
-              },
+              onTap: () => setState(
+                () => _selectedAreaKey = isSelected ? null : key,
+              ),
               child: ParkingMarkerPin(isSelected: isSelected),
             ),
           );

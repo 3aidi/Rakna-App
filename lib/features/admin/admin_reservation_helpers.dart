@@ -1,10 +1,35 @@
 import 'dart:math' as math;
 
-import '../../data/models/reservation_model.dart';
-import '../../data/repositories/space_repository.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-/// Shared reservation lookup and driver identity formatting helpers used across
-/// Admin Overview and Admin Reservations screens.
+import '../../data/models/area_model.dart';
+import '../../data/models/reservation_model.dart';
+import '../../data/models/user_model.dart';
+import '../../data/repositories/space_repository.dart';
+import 'widgets/booking_status_pill.dart';
+
+/// Enriched reservation item rendered in Admin Overview and Reservations tables.
+class AdminReservationItem {
+  const AdminReservationItem({
+    required this.reservation,
+    required this.areaName,
+    required this.spaceNumber,
+    required this.driverName,
+    required this.driverEmail,
+    required this.driverInitials,
+    required this.displayStatus,
+  });
+
+  final ReservationModel reservation;
+  final String areaName;
+  final String spaceNumber;
+  final String driverName;
+  final String driverEmail;
+  final String driverInitials;
+  final DashboardBookingDisplayStatus displayStatus;
+}
+
+/// Shared reservation lookup and formatting helpers used across Admin screens.
 class AdminReservationHelpers {
   AdminReservationHelpers._();
 
@@ -39,6 +64,59 @@ class AdminReservationHelpers {
     return lookup;
   }
 
+  /// Enriches [reservations] with area names, space numbers, driver profiles,
+  /// and display status relative to [nowUtc].
+  static List<AdminReservationItem> buildItems({
+    required List<ReservationModel> reservations,
+    required Map<String, AreaModel> areasById,
+    required Map<String, Map<String, String>> spaceNumbersByArea,
+    required Map<String, UserModel> driversById,
+    required DateTime nowUtc,
+    User? currentUser,
+  }) {
+    return reservations
+        .map((reservation) {
+          final areaName =
+              areasById[reservation.parkingAreaId]?.name ?? 'Unknown area';
+          final spaceNumber =
+              spaceNumbersByArea[reservation.parkingAreaId]?[reservation
+                  .spaceId] ??
+              shortId(reservation.spaceId);
+          final profile = driversById[reservation.driverId];
+          final isCurrentUser =
+              currentUser != null && reservation.driverId == currentUser.uid;
+
+          final String driverName;
+          final String driverEmail;
+          final String initials;
+          if (profile != null) {
+            driverName = profile.displayName;
+            driverEmail = profile.email;
+            initials = initialsFromName(profile.displayName, profile.email);
+          } else if (isCurrentUser) {
+            final name = currentUser.displayName?.trim() ?? '';
+            driverName = name.isNotEmpty ? name : 'Admin';
+            driverEmail = currentUser.email ?? reservation.driverId;
+            initials = initialsFromName(name, currentUser.email ?? '', fallback: 'AD');
+          } else {
+            driverName = 'Driver ${shortId(reservation.driverId)}';
+            driverEmail = reservation.driverId;
+            initials = initialsFromUid(reservation.driverId);
+          }
+
+          return AdminReservationItem(
+            reservation: reservation,
+            areaName: areaName,
+            spaceNumber: spaceNumber,
+            driverName: driverName,
+            driverEmail: driverEmail,
+            driverInitials: initials,
+            displayStatus: classifyAdminBookingStatus(reservation, nowUtc),
+          );
+        })
+        .toList(growable: false);
+  }
+
   /// Truncates [value] (trimmed) to at most 6 characters.
   static String shortId(String value) {
     final trimmed = value.trim();
@@ -68,7 +146,10 @@ class AdminReservationHelpers {
             .toUpperCase();
       }
     }
-    final clean = email.split('@').first.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+    final clean = email
+        .split('@')
+        .first
+        .replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
     if (clean.length >= 2) return clean.substring(0, 2).toUpperCase();
     if (clean.length == 1) return clean.toUpperCase();
     return fallback;

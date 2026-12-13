@@ -98,7 +98,6 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TextFormField(
-                key: const Key('edit_profile_name_field'),
                 controller: _nameController,
                 enabled: !_isSaving,
                 autofocus: true,
@@ -123,10 +122,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                 const SizedBox(height: 10),
                 Text(
                   _errorMessage!,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.danger,
-                  ),
+                  style: const TextStyle(fontSize: 13, color: AppColors.danger),
                 ),
               ],
             ],
@@ -138,7 +134,6 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            key: const Key('edit_profile_save_button'),
             onPressed: _isSaving ? null : _submit,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,

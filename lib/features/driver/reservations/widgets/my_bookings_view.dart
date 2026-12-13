@@ -21,14 +21,14 @@ class MyBookingsView extends StatefulWidget {
     required this.areaRepository,
     required this.spaceRepository,
     required this.driverId,
-    this.onExplorePressed,
+    required this.onExplorePressed,
   });
 
   final ReservationRepository reservationRepository;
   final AreaRepository areaRepository;
   final SpaceRepository spaceRepository;
   final String? driverId;
-  final VoidCallback? onExplorePressed;
+  final VoidCallback onExplorePressed;
 
   @override
   State<MyBookingsView> createState() => _MyBookingsViewState();
@@ -218,7 +218,6 @@ class _MyBookingsViewState extends State<MyBookingsView> {
     return SafeArea(
       bottom: false,
       child: Container(
-        key: const Key('my_bookings_view'),
         color: AppColors.surfaceLight,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -252,7 +251,6 @@ class _MyBookingsViewState extends State<MyBookingsView> {
                     ),
                   ),
                   IconButton(
-                    key: const Key('my_bookings_refresh_button'),
                     onPressed: _isLoading ? null : _loadReservations,
                     icon: const Icon(Icons.refresh, color: AppColors.primary),
                     tooltip: 'Refresh bookings',
@@ -287,7 +285,7 @@ class _MyBookingsViewState extends State<MyBookingsView> {
         title: 'No bookings yet',
         subtitle:
             'Pick a parking area on the Explore map to reserve your spot.',
-        actionLabel: widget.onExplorePressed != null ? 'Explore Parking' : null,
+        actionLabel: 'Explore Parking',
         onAction: widget.onExplorePressed,
         padding: const EdgeInsets.all(24),
       );

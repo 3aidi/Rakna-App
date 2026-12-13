@@ -10,7 +10,6 @@ class ProfileHeader extends StatelessWidget {
     required this.displayName,
     required this.email,
     required this.onEditPressed,
-    this.surfaceColor = AppColors.surface,
     this.isEditEnabled = true,
   });
 
@@ -20,7 +19,6 @@ class ProfileHeader extends StatelessWidget {
   final String displayName;
   final String email;
   final VoidCallback onEditPressed;
-  final Color surfaceColor;
   final bool isEditEnabled;
 
   /// Returns up to two uppercase initials derived from [name].
@@ -98,9 +96,9 @@ class ProfileHeader extends StatelessWidget {
         Container(
           margin: EdgeInsets.only(top: bannerHeight),
           width: double.infinity,
-          decoration: BoxDecoration(
-            color: surfaceColor,
-            borderRadius: const BorderRadius.vertical(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(
               top: Radius.circular(_sheetTopRadius),
             ),
           ),
@@ -145,7 +143,6 @@ class ProfileHeader extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               OutlinedButton.icon(
-                key: const Key('profile_edit_button'),
                 onPressed: isEditEnabled ? onEditPressed : null,
                 icon: const Icon(Icons.edit_outlined, size: 16),
                 label: const Text(
@@ -173,7 +170,6 @@ class ProfileHeader extends StatelessWidget {
           top: avatarTop,
           left: 20,
           child: Container(
-            key: const Key('profile_avatar'),
             width: _avatarDiameter,
             height: _avatarDiameter,
             decoration: BoxDecoration(

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/booking_utils.dart';
+import '../../../../core/widgets/primary_button.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/reservation_repository.dart';
 import 'booking_sheet_widgets.dart';
@@ -136,9 +137,6 @@ class BookingTimeStep extends StatelessWidget {
                           day.day == selectedDate.day;
 
                       return GestureDetector(
-                        key: Key(
-                          'booking_date_${day.year}_${day.month}_${day.day}',
-                        ),
                         onTap: isPast ? null : () => onDateSelected(day),
                         child: Container(
                           width: 54,
@@ -218,7 +216,6 @@ class BookingTimeStep extends StatelessWidget {
                             SizedBox(
                               width: 58,
                               child: _TimeWheelColumn(
-                                key: const Key('booking_hour_wheel'),
                                 controller: hourController,
                                 itemCount: 24,
                                 selectedValue: selectedHour,
@@ -239,7 +236,6 @@ class BookingTimeStep extends StatelessWidget {
                             SizedBox(
                               width: 58,
                               child: _TimeWheelColumn(
-                                key: const Key('booking_minute_wheel'),
                                 controller: minuteController,
                                 itemCount: 60,
                                 selectedValue: selectedMinute,
@@ -281,7 +277,6 @@ class BookingTimeStep extends StatelessWidget {
                       final hours = index + 1;
                       final selected = durationHours == hours;
                       return GestureDetector(
-                        key: Key('booking_duration_$hours'),
                         onTap: () => onDurationChanged(hours),
                         child: Container(
                           width: 44,
@@ -348,7 +343,6 @@ class BookingTimeStep extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         estimatedTotal,
-                        key: const Key('booking_estimated_total'),
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -369,9 +363,9 @@ class BookingTimeStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        BookingPrimaryButton(
-          buttonKey: const Key('booking_see_spaces_button'),
+        PrimaryButton(
           label: 'See Available Spaces →',
+          disabledAlpha: 0.45,
           onPressed: isCheckingAvailability ? null : onSeeSpacesPressed,
         ),
       ],
@@ -429,11 +423,7 @@ class BookingTimeStep extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(
-              Icons.error_outline,
-              size: 16,
-              color: AppColors.danger,
-            ),
+            const Icon(Icons.error_outline, size: 16, color: AppColors.danger),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -457,7 +447,6 @@ class BookingTimeStep extends StatelessWidget {
 
     if (!snapshot.hasAvailableSpaces) {
       return Container(
-        key: const Key('booking_preview_no_spaces'),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: AppColors.dangerSoft,
@@ -466,11 +455,7 @@ class BookingTimeStep extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(
-              Icons.event_busy,
-              size: 16,
-              color: AppColors.danger,
-            ),
+            const Icon(Icons.event_busy, size: 16, color: AppColors.danger),
             const SizedBox(width: 8),
             const Expanded(
               child: Text(
@@ -496,7 +481,6 @@ class BookingTimeStep extends StatelessWidget {
     }
 
     return Container(
-      key: const Key('booking_preview_available'),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.successSoft,
@@ -540,7 +524,6 @@ class BookingTimeStep extends StatelessWidget {
 
 class _TimeWheelColumn extends StatelessWidget {
   const _TimeWheelColumn({
-    super.key,
     required this.controller,
     required this.itemCount,
     required this.selectedValue,

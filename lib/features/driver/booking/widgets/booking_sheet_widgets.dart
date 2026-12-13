@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
 
 /// Top header row with optional back button, title/subtitle, and close button.
 class BookingSheetHeader extends StatelessWidget {
@@ -25,7 +24,6 @@ class BookingSheetHeader extends StatelessWidget {
       children: [
         if (onBack != null) ...[
           BookingCircleIconButton(
-            key: const Key('booking_back_button'),
             icon: Icons.chevron_left,
             onTap: onBack,
           ),
@@ -56,7 +54,6 @@ class BookingSheetHeader extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         BookingCircleIconButton(
-          key: const Key('booking_close_button'),
           icon: Icons.close,
           onTap: onClose,
         ),
@@ -89,62 +86,6 @@ class BookingCircleIconButton extends StatelessWidget {
           height: 32,
           child: Icon(icon, size: 18, color: AppColors.textPrimary),
         ),
-      ),
-    );
-  }
-}
-
-/// Full-width primary action button shared across all booking sheet steps.
-class BookingPrimaryButton extends StatelessWidget {
-  const BookingPrimaryButton({
-    super.key,
-    this.buttonKey,
-    required this.label,
-    required this.onPressed,
-    this.isLoading = false,
-    this.disabledAlpha = 0.45,
-  });
-
-  final Key? buttonKey;
-  final String label;
-  final VoidCallback? onPressed;
-  final bool isLoading;
-  final double disabledAlpha;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: AppDimensions.primaryButtonHeight,
-      child: ElevatedButton(
-        key: buttonKey,
-        onPressed: isLoading ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.primary.withValues(
-            alpha: disabledAlpha,
-          ),
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-          ),
-        ),
-        child: isLoading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2.5,
-                ),
-              )
-            : Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
       ),
     );
   }

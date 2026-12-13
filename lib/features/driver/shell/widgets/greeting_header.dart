@@ -48,7 +48,6 @@ class GreetingHeader extends StatelessWidget {
     final initial = initialForName(firstName);
 
     return Row(
-      key: const Key('home_greeting_header'),
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
@@ -84,7 +83,6 @@ class GreetingHeader extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Container(
-          key: const Key('home_greeting_avatar'),
           width: 42,
           height: 42,
           decoration: BoxDecoration(

@@ -2,11 +2,9 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/models/reservation_model.dart';
@@ -18,6 +16,7 @@ import '../../../../data/repositories/space_repository.dart';
 import '../../admin_reservation_helpers.dart';
 import '../../parking/widgets/area_form_dialog.dart';
 import '../../widgets/admin_icon_rail.dart';
+import '../../widgets/admin_shell_scaffold.dart';
 import '../../widgets/booking_status_pill.dart';
 import '../widgets/overview_header.dart';
 import '../widgets/parking_areas_card.dart';
@@ -35,15 +34,15 @@ class AdminDashboardScreen extends StatefulWidget {
     required this.spaceRepository,
     required this.reservationRepository,
     required this.onOpenParkingAreas,
-    this.onOpenReservations,
+    required this.onOpenReservations,
   });
 
   final AuthRepository authRepository;
   final AdminAreaRepository adminAreaRepository;
   final SpaceRepository spaceRepository;
   final ReservationRepository reservationRepository;
-  final Future<void> Function() onOpenParkingAreas;
-  final VoidCallback? onOpenReservations;
+  final VoidCallback onOpenParkingAreas;
+  final VoidCallback onOpenReservations;
 
   @override
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
@@ -81,8 +80,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   DateTime _referenceNow = DateTime.now();
   String _searchQuery = '';
-  bool _isLoggingOut = false;
-  _DashboardMetrics? _cachedMetrics;
 
   @override
   void initState() {
@@ -104,20 +101,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     if (next == _searchQuery) return;
     setState(() => _searchQuery = next);
   }
-
-  User? get _currentUser {
-    if (Firebase.apps.isEmpty) return null;
-    return FirebaseAuth.instance.currentUser;
-  }
-
-  String? get _adminEmail => _currentUser?.email;
-  String? get _adminUid => _currentUser?.uid;
-
-  String get _adminInitials => AdminReservationHelpers.initialsFromName(
-    _currentUser?.displayName ?? '',
-    _adminEmail ?? '',
-    fallback: 'AD',
-  );
 
   Future<void> _loadAll() async {
     _referenceNow = DateTime.now();
@@ -182,7 +165,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           startUtc: lastWeekStart.toUtc(),
           endUtc: weekStart.toUtc(),
         ),
-        widget.reservationRepository.getRecentReservations(limit: 6),
+        widget.reservationRepository.getReservations(limit: 6),
       ]);
       if (!mounted) return;
 
@@ -224,7 +207,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     }
   }
 
-  /// Returns the Saturday 00:00 local start of the Sat–Fri week containing [day].
   DateTime _startOfSatWeek(DateTime day) {
     final daysSinceSat = (day.weekday + 1) % 7;
     return DateTime(day.year, day.month, day.day - daysSinceSat);
@@ -233,17 +215,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   bool _isSameLocalDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
-  int _calendarDaysBetween(DateTime from, DateTime to) {
-    final fromUtcDate = DateTime.utc(from.year, from.month, from.day);
-    final toUtcDate = DateTime.utc(to.year, to.month, to.day);
-    return toUtcDate.difference(fromUtcDate).inDays;
-  }
-
-  DashboardBookingDisplayStatus _classifyBooking(
-    ReservationModel reservation,
-    DateTime nowUtc,
-  ) => classifyAdminBookingStatus(reservation, nowUtc);
-
   ({int? percent, bool isNew}) _computeDelta(int current, int previous) {
     if (current == 0 && previous == 0) {
       return (percent: null, isNew: false);
@@ -251,8 +222,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     if (previous == 0 && current > 0) {
       return (percent: null, isNew: true);
     }
-    final pct = (((current - previous) / previous) * 100).round();
-    return (percent: pct, isNew: false);
+    return (
+      percent: (((current - previous) / previous) * 100).round(),
+      isNew: false,
+    );
   }
 
   String? _computePeakHourRange(List<ReservationModel> todayNonCancelled) {
@@ -272,8 +245,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       }
     }
     final startLabel = '${bestHour.toString().padLeft(2, '0')}:00';
-    final endHour = (bestHour + 1) % 24;
-    final endLabel = '${endHour.toString().padLeft(2, '0')}:00';
+    final endLabel = '${((bestHour + 1) % 24).toString().padLeft(2, '0')}:00';
     return '$startLabel – $endLabel';
   }
 
@@ -283,7 +255,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   ) {
     final activeSpaceIdsByArea = <String, Set<String>>{};
     for (final r in _weekReservations) {
-      if (_classifyBooking(r, nowUtc) == DashboardBookingDisplayStatus.active) {
+      if (classifyAdminBookingStatus(r, nowUtc) ==
+          DashboardBookingDisplayStatus.active) {
         (activeSpaceIdsByArea[r.parkingAreaId] ??= <String>{}).add(r.spaceId);
       }
     }
@@ -320,110 +293,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return summaries.take(3).toList(growable: false);
   }
 
-  List<RecentBookingRowData> _buildRecentRows(
-    Map<String, AreaModel> areasById,
-    DateTime nowUtc,
-  ) {
-    final currentUid = _adminUid;
-    final currentUser = _currentUser;
-
-    final allRows = _recentReservations
-        .map((reservation) {
-          final area = areasById[reservation.parkingAreaId];
-          final areaName = area?.name ?? 'Unknown area';
-          final spaceNumber =
-              _spaceNumbersByArea[reservation.parkingAreaId]?[reservation
-                  .spaceId] ??
-              AdminReservationHelpers.shortId(reservation.spaceId);
-          final status = _classifyBooking(reservation, nowUtc);
-
-          final profile = _driversById[reservation.driverId];
-          final isCurrentUser =
-              currentUid != null && reservation.driverId == currentUid;
-
-          final String driverName;
-          final String driverSubtitle;
-          final String initials;
-          if (profile != null) {
-            driverName = profile.displayName;
-            driverSubtitle = profile.email;
-            initials = AdminReservationHelpers.initialsFromName(
-              profile.displayName,
-              profile.email,
-            );
-          } else if (isCurrentUser) {
-            driverName = (currentUser?.displayName?.trim().isNotEmpty ?? false)
-                ? currentUser!.displayName!.trim()
-                : 'Admin';
-            driverSubtitle = currentUser?.email ?? reservation.driverId;
-            initials = _adminInitials;
-          } else {
-            driverName =
-                'Driver ${AdminReservationHelpers.shortId(reservation.driverId)}';
-            driverSubtitle = reservation.driverId;
-            initials = AdminReservationHelpers.initialsFromUid(
-              reservation.driverId,
-            );
-          }
-
-          return RecentBookingRowData(
-            reservation: reservation,
-            driverName: driverName,
-            driverSubtitle: driverSubtitle,
-            driverInitials: initials,
-            areaName: areaName,
-            spaceNumber: spaceNumber,
-            displayStatus: status,
-          );
-        })
-        .toList(growable: false);
-
-    if (_searchQuery.isEmpty) return allRows;
-    return allRows
-        .where((row) {
-          return row.driverName.toLowerCase().contains(_searchQuery) ||
-              row.driverSubtitle.toLowerCase().contains(_searchQuery) ||
-              row.areaName.toLowerCase().contains(_searchQuery) ||
-              row.spaceNumber.toLowerCase().contains(_searchQuery) ||
-              row.displayStatus.name.contains(_searchQuery);
-        })
-        .toList(growable: false);
-  }
-
   Future<void> _handleAddArea() async {
-    final ownerUid = _adminUid;
+    final ownerUid = FirebaseAuth.instance.currentUser?.uid;
     if (ownerUid == null || ownerUid.trim().isEmpty) {
-      _showSnackBar('Please sign in again to add a parking area.');
+      showAdminSnackBar(context, 'Please sign in again to add a parking area.');
       return;
     }
 
-    final result = await AreaFormDialog.showCreate(
+    final saved = await AreaFormDialog.showCreate(
       context,
       adminAreaRepository: widget.adminAreaRepository,
       ownerAdminId: ownerUid,
     );
 
-    if (result.saved && mounted) {
-      _showSnackBar('Parking area created.');
+    if (saved == true && mounted) {
+      showAdminSnackBar(context, 'Parking area created.');
       await _loadAll();
-    } else if (result.createdArea != null && mounted) {
-      await _loadAreas();
     }
-  }
-
-  Future<void> _handleOpenParkingAreas() async {
-    await widget.onOpenParkingAreas();
-    if (!mounted) return;
-    await _loadAll();
-  }
-
-  void _handleOpenReservations() {
-    final callback = widget.onOpenReservations;
-    if (callback != null) {
-      callback();
-      return;
-    }
-    _showSnackBar('Reservations screen is not available yet.');
   }
 
   void _handleNavSectionSelected(AdminNavSection section) {
@@ -431,49 +317,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       case AdminNavSection.dashboard:
         return;
       case AdminNavSection.areas:
-        unawaited(_handleOpenParkingAreas());
+        widget.onOpenParkingAreas();
       case AdminNavSection.reservations:
-        _handleOpenReservations();
+        widget.onOpenReservations();
     }
   }
 
-  Future<void> _handleLogOut() async {
-    if (_isLoggingOut) return;
-    setState(() => _isLoggingOut = true);
-    try {
-      await widget.authRepository.signOut();
-    } on AuthException catch (e) {
-      if (!mounted) return;
-      setState(() => _isLoggingOut = false);
-      _showSnackBar(e.message);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _isLoggingOut = false);
-      _showSnackBar('Unable to log out right now. Please try again.');
-    }
-  }
-
-  void _showSnackBar(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  _DashboardMetrics _resolveMetrics() {
-    final cached = _cachedMetrics;
-    if (cached != null &&
-        identical(cached.areas, _areas) &&
-        identical(cached.weekReservations, _weekReservations) &&
-        identical(cached.lastWeekReservations, _lastWeekReservations) &&
-        cached.referenceNow == _referenceNow) {
-      return cached;
-    }
-    final computed = _computeMetrics();
-    _cachedMetrics = computed;
-    return computed;
-  }
-
-  _DashboardMetrics _computeMetrics() {
+  @override
+  Widget build(BuildContext context) {
     final nowLocal = _referenceNow.toLocal();
     final nowUtc = _referenceNow.toUtc();
     final todayStart = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
@@ -516,8 +367,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         yesterdayNonCancelled.add(r);
       }
 
-      final dayDiff = _calendarDaysBetween(weekStart, localStart);
-      if (dayDiff >= 0 && dayDiff < 7) {
+      final dayDiff = localStart.difference(weekStart).inDays;
+      if (!localStart.isBefore(weekStart) && dayDiff < 7) {
         dailyRevenue[dayDiff] += r.totalPriceMinorUnits;
       }
     }
@@ -530,8 +381,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         yesterdayNonCancelled.add(r);
       }
 
-      final dayDiff = _calendarDaysBetween(lastWeekStart, localStart);
-      if (dayDiff >= 0 && dayDiff < 7) {
+      final dayDiff = localStart.difference(lastWeekStart).inDays;
+      if (!localStart.isBefore(lastWeekStart) && dayDiff < 7) {
         lastWeekDailyRevenue[dayDiff] += r.totalPriceMinorUnits;
       }
     }
@@ -542,7 +393,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     var todayRevenueMinorUnits = 0;
     for (final r in todayNonCancelled) {
       todayRevenueMinorUnits += r.totalPriceMinorUnits;
-      switch (_classifyBooking(r, nowUtc)) {
+      switch (classifyAdminBookingStatus(r, nowUtc)) {
         case DashboardBookingDisplayStatus.active:
           activeCount++;
         case DashboardBookingDisplayStatus.completed:
@@ -554,16 +405,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       }
     }
 
-    final thisWeekRevenueMinorUnits = dailyRevenue.fold<int>(
-      0,
-      (sum, v) => sum + v,
+    final thisWeekRevenueMinorUnits = dailyRevenue.fold<int>(0, (s, v) => s + v);
+    final lastWeekRevenueMinorUnits =
+        lastWeekDailyRevenue.fold<int>(0, (s, v) => s + v);
+    final revenueDelta = _computeDelta(
+      thisWeekRevenueMinorUnits,
+      lastWeekRevenueMinorUnits,
     );
-    final lastWeekRevenueMinorUnits = lastWeekDailyRevenue.fold<int>(
-      0,
-      (sum, v) => sum + v,
+    final bookingsDelta = _computeDelta(
+      todayNonCancelled.length,
+      yesterdayNonCancelled.length,
     );
 
-    final todayIndex = _calendarDaysBetween(weekStart, todayStart);
+    final todayIndex = todayStart.difference(weekStart).inDays;
     final weeklyBars = List<DailyRevenueBar>.generate(
       7,
       (i) => DailyRevenueBar(
@@ -574,201 +428,122 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       growable: false,
     );
 
-    return _DashboardMetrics(
-      areas: _areas,
-      weekReservations: _weekReservations,
-      lastWeekReservations: _lastWeekReservations,
-      referenceNow: _referenceNow,
-      nowLocal: nowLocal,
-      nowUtc: nowUtc,
-      activeAreasCount: activeAreas.length,
-      totalSpaces: totalSpaces,
+    final allRecentRows = AdminReservationHelpers.buildItems(
+      reservations: _recentReservations,
       areasById: areasById,
-      todayBookingsCount: todayNonCancelled.length,
-      todayRevenueMinorUnits: todayRevenueMinorUnits,
-      activeCount: activeCount,
-      completedCount: completedCount,
-      upcomingCount: upcomingCount,
-      weeklyBars: weeklyBars,
-      lastWeekDailyRevenue: lastWeekDailyRevenue,
-      revenueDelta: _computeDelta(
-        thisWeekRevenueMinorUnits,
-        lastWeekRevenueMinorUnits,
-      ),
-      bookingsDelta: _computeDelta(
-        todayNonCancelled.length,
-        yesterdayNonCancelled.length,
-      ),
-      peakHourRange: _computePeakHourRange(todayNonCancelled),
-      topAreas: _computeTopAreas(activeAreas, nowUtc),
+      spaceNumbersByArea: _spaceNumbersByArea,
+      driversById: _driversById,
+      nowUtc: nowUtc,
+      currentUser: FirebaseAuth.instance.currentUser,
     );
-  }
+    final recentRows = _searchQuery.isEmpty
+        ? allRecentRows
+        : allRecentRows
+              .where(
+                (row) =>
+                    row.driverName.toLowerCase().contains(_searchQuery) ||
+                    row.driverEmail.toLowerCase().contains(_searchQuery) ||
+                    row.areaName.toLowerCase().contains(_searchQuery) ||
+                    row.spaceNumber.toLowerCase().contains(_searchQuery) ||
+                    row.displayStatus.name.contains(_searchQuery),
+              )
+              .toList(growable: false);
 
-  @override
-  Widget build(BuildContext context) {
-    final metrics = _resolveMetrics();
-    final recentRows = _buildRecentRows(metrics.areasById, metrics.nowUtc);
-
-    final email = _adminEmail?.trim() ?? '';
-    final dateText = _headerDateFormat.format(metrics.nowLocal);
+    final email = FirebaseAuth.instance.currentUser?.email?.trim() ?? '';
+    final dateText = _headerDateFormat.format(nowLocal);
     final subtitleText = email.isNotEmpty ? '$email · $dateText' : dateText;
 
-    return Scaffold(
-      backgroundColor: AppColors.dashboardBackground,
-      body: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AdminIconRail(
-            activeSection: AdminNavSection.dashboard,
-            adminInitials: _adminInitials,
-            isLoggingOut: _isLoggingOut,
-            onSectionSelected: _handleNavSectionSelected,
-            onLogOut: _handleLogOut,
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  OverviewHeader(
-                    subtitleText: subtitleText,
-                    searchController: _searchController,
-                    hasSearchQuery: _searchQuery.isNotEmpty,
-                    onNotificationsPressed: () =>
-                        _showSnackBar('No new notifications.'),
-                    onNewAreaPressed: _handleAddArea,
-                  ),
-                  const SizedBox(height: 24),
-                  // Row 1: 2fr + 1fr, 20px gap
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: TodayRevenueCard(
-                          isLoading: _isLoadingReservations,
-                          errorMessage: _reservationsError,
-                          onRetry: _loadReservations,
-                          todayRevenueMinorUnits:
-                              metrics.todayRevenueMinorUnits,
-                          todayBookingsCount: metrics.todayBookingsCount,
-                          deltaPercent: metrics.revenueDelta.percent,
-                          isNewDelta: metrics.revenueDelta.isNew,
-                          weeklyBars: metrics.weeklyBars,
-                          lastWeekValues: metrics.lastWeekDailyRevenue,
-                        ),
-                      ),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        flex: 1,
-                        child: TodayBookingsCard(
-                          isLoading: _isLoadingReservations,
-                          errorMessage: _reservationsError,
-                          onRetry: _loadReservations,
-                          totalCount: metrics.todayBookingsCount,
-                          activeCount: metrics.activeCount,
-                          completedCount: metrics.completedCount,
-                          upcomingCount: metrics.upcomingCount,
-                          deltaPercent: metrics.bookingsDelta.percent,
-                          isNewDelta: metrics.bookingsDelta.isNew,
-                          peakHourRange: metrics.peakHourRange,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  // Row 2: 1fr + 2fr, 20px gap
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 1,
-                        child: ParkingAreasCard(
-                          isLoading: _isLoadingAreas,
-                          errorMessage: _areasError,
-                          onRetry: _loadAreas,
-                          activeAreasCount: metrics.activeAreasCount,
-                          totalSpaces: metrics.totalSpaces,
-                          topAreas: metrics.topAreas,
-                        ),
-                      ),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        flex: 2,
-                        child: QuickActionsCard(
-                          activeAreasCount: metrics.activeAreasCount,
-                          totalSpaces: metrics.totalSpaces,
-                          todayBookingsCount: metrics.todayBookingsCount,
-                          onOpenParkingAreas: () =>
-                              unawaited(_handleOpenParkingAreas()),
-                          onOpenReservations: _handleOpenReservations,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  // Row 3: Full-width Recent bookings
-                  RecentBookingsCard(
+    return AdminShellScaffold(
+      activeSection: AdminNavSection.dashboard,
+      authRepository: widget.authRepository,
+      onSectionSelected: _handleNavSectionSelected,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OverviewHeader(
+              subtitleText: subtitleText,
+              searchController: _searchController,
+              hasSearchQuery: _searchQuery.isNotEmpty,
+              onNewAreaPressed: _handleAddArea,
+            ),
+            const SizedBox(height: 24),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: TodayRevenueCard(
                     isLoading: _isLoadingReservations,
                     errorMessage: _reservationsError,
                     onRetry: _loadReservations,
-                    rows: recentRows,
-                    isFiltered: _searchQuery.isNotEmpty,
-                    onViewAll: _handleOpenReservations,
+                    todayRevenueMinorUnits: todayRevenueMinorUnits,
+                    todayBookingsCount: todayNonCancelled.length,
+                    deltaPercent: revenueDelta.percent,
+                    isNewDelta: revenueDelta.isNew,
+                    weeklyBars: weeklyBars,
+                    lastWeekValues: lastWeekDailyRevenue,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  flex: 1,
+                  child: TodayBookingsCard(
+                    isLoading: _isLoadingReservations,
+                    errorMessage: _reservationsError,
+                    onRetry: _loadReservations,
+                    totalCount: todayNonCancelled.length,
+                    activeCount: activeCount,
+                    completedCount: completedCount,
+                    upcomingCount: upcomingCount,
+                    deltaPercent: bookingsDelta.percent,
+                    isNewDelta: bookingsDelta.isNew,
+                    peakHourRange: _computePeakHourRange(todayNonCancelled),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 20),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 1,
+                  child: ParkingAreasCard(
+                    isLoading: _isLoadingAreas,
+                    errorMessage: _areasError,
+                    onRetry: _loadAreas,
+                    activeAreasCount: activeAreas.length,
+                    totalSpaces: totalSpaces,
+                    topAreas: _computeTopAreas(activeAreas, nowUtc),
+                  ),
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  flex: 2,
+                  child: QuickActionsCard(
+                    activeAreasCount: activeAreas.length,
+                    totalSpaces: totalSpaces,
+                    todayBookingsCount: todayNonCancelled.length,
+                    onOpenParkingAreas: widget.onOpenParkingAreas,
+                    onOpenReservations: widget.onOpenReservations,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            RecentBookingsCard(
+              isLoading: _isLoadingReservations,
+              errorMessage: _reservationsError,
+              onRetry: _loadReservations,
+              rows: recentRows,
+              isFiltered: _searchQuery.isNotEmpty,
+              onViewAll: widget.onOpenReservations,
+            ),
+          ],
+        ),
       ),
     );
   }
-}
-
-class _DashboardMetrics {
-  const _DashboardMetrics({
-    required this.areas,
-    required this.weekReservations,
-    required this.lastWeekReservations,
-    required this.referenceNow,
-    required this.nowLocal,
-    required this.nowUtc,
-    required this.activeAreasCount,
-    required this.totalSpaces,
-    required this.areasById,
-    required this.todayBookingsCount,
-    required this.todayRevenueMinorUnits,
-    required this.activeCount,
-    required this.completedCount,
-    required this.upcomingCount,
-    required this.weeklyBars,
-    required this.lastWeekDailyRevenue,
-    required this.revenueDelta,
-    required this.bookingsDelta,
-    required this.peakHourRange,
-    required this.topAreas,
-  });
-
-  final List<AreaModel> areas;
-  final List<ReservationModel> weekReservations;
-  final List<ReservationModel> lastWeekReservations;
-  final DateTime referenceNow;
-  final DateTime nowLocal;
-  final DateTime nowUtc;
-  final int activeAreasCount;
-  final int totalSpaces;
-  final Map<String, AreaModel> areasById;
-  final int todayBookingsCount;
-  final int todayRevenueMinorUnits;
-  final int activeCount;
-  final int completedCount;
-  final int upcomingCount;
-  final List<DailyRevenueBar> weeklyBars;
-  final List<int> lastWeekDailyRevenue;
-  final ({int? percent, bool isNew}) revenueDelta;
-  final ({int? percent, bool isNew}) bookingsDelta;
-  final String? peakHourRange;
-  final List<AreaOccupancySummary> topAreas;
 }

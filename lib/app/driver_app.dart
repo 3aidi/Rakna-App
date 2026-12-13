@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_strings.dart';
@@ -9,9 +8,9 @@ import '../core/router/driver_router.dart';
 
 /// Root widget for the Driver mobile application.
 class DriverApp extends StatefulWidget {
-  const DriverApp({super.key, this.initialIsAuthenticated});
+  const DriverApp({super.key, required this.initialIsAuthenticated});
 
-  final bool? initialIsAuthenticated;
+  final bool initialIsAuthenticated;
 
   @override
   State<DriverApp> createState() => _DriverAppState();
@@ -25,20 +24,22 @@ class _DriverAppState extends State<DriverApp> {
   @override
   void initState() {
     super.initState();
-    _isAuthenticated = widget.initialIsAuthenticated ?? _readCurrentAuthState();
+    _isAuthenticated = widget.initialIsAuthenticated;
 
-    final stream = _defaultAuthStateStream();
-    _authSubscription = stream?.listen((signedIn) {
-      if (signedIn == _isAuthenticated) return;
-      final wasSignedIn = _isAuthenticated;
-      _isAuthenticated = signedIn;
+    _authSubscription = FirebaseAuth.instance
+        .authStateChanges()
+        .map((user) => user != null)
+        .listen((signedIn) {
+          if (signedIn == _isAuthenticated) return;
+          final wasSignedIn = _isAuthenticated;
+          _isAuthenticated = signedIn;
 
-      if (wasSignedIn && !signedIn) {
-        _navigateToRoute(DriverRouter.loginRoute);
-      } else if (!wasSignedIn && signedIn) {
-        _navigateToRoute(DriverRouter.homeRoute);
-      }
-    });
+          if (wasSignedIn && !signedIn) {
+            _navigateToRoute(DriverRouter.loginRoute);
+          } else if (!wasSignedIn && signedIn) {
+            _navigateToRoute(DriverRouter.homeRoute);
+          }
+        });
   }
 
   void _navigateToRoute(String routeName) {
@@ -58,16 +59,6 @@ class _DriverAppState extends State<DriverApp> {
         (route) => false,
       );
     });
-  }
-
-  bool _readCurrentAuthState() {
-    if (Firebase.apps.isEmpty) return false;
-    return FirebaseAuth.instance.currentUser != null;
-  }
-
-  Stream<bool>? _defaultAuthStateStream() {
-    if (Firebase.apps.isEmpty) return null;
-    return FirebaseAuth.instance.authStateChanges().map((user) => user != null);
   }
 
   @override

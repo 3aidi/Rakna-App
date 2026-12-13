@@ -1,10 +1,8 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/models/reservation_model.dart';
 import '../../../../data/models/user_model.dart';
@@ -14,8 +12,8 @@ import '../../../../data/repositories/reservation_repository.dart';
 import '../../../../data/repositories/space_repository.dart';
 import '../../admin_reservation_helpers.dart';
 import '../../widgets/admin_icon_rail.dart';
+import '../../widgets/admin_shell_scaffold.dart';
 import '../../widgets/booking_status_pill.dart';
-import '../widgets/reservation_detail_drawer.dart';
 import '../widgets/reservations_table_card.dart';
 
 /// Admin web screen for viewing and inspecting all driver reservations.
@@ -47,7 +45,6 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
 
   bool _isLoading = true;
   String? _errorMessage;
-  bool _isLoggingOut = false;
 
   List<AreaModel> _areas = const <AreaModel>[];
   List<ReservationModel> _reservations = const <ReservationModel>[];
@@ -58,7 +55,6 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
   DateTime _referenceNow = DateTime.now();
   String _searchQuery = '';
   ReservationFilterTab _selectedFilter = ReservationFilterTab.all;
-  String? _selectedReservationId;
 
   @override
   void initState() {
@@ -80,17 +76,6 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
     if (next == _searchQuery) return;
     setState(() => _searchQuery = next);
   }
-
-  User? get _currentUser {
-    if (Firebase.apps.isEmpty) return null;
-    return FirebaseAuth.instance.currentUser;
-  }
-
-  String get _adminInitials => AdminReservationHelpers.initialsFromName(
-    _currentUser?.displayName ?? '',
-    _currentUser?.email ?? '',
-    fallback: 'AD',
-  );
 
   Future<void> _loadData() async {
     setState(() {
@@ -145,45 +130,6 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
     }
   }
 
-  List<AdminReservationItem> _buildItems(DateTime nowUtc) {
-    final areasById = <String, AreaModel>{
-      for (final area in _areas)
-        if (area.id != null) area.id!: area,
-    };
-
-    return _reservations
-        .map((reservation) {
-          final area = areasById[reservation.parkingAreaId];
-          final areaName = area?.name ?? 'Unknown area';
-          final spaceNumber =
-              _spaceNumbersByArea[reservation.parkingAreaId]?[reservation
-                  .spaceId] ??
-              AdminReservationHelpers.shortId(reservation.spaceId);
-          final profile = _driversById[reservation.driverId];
-
-          final driverName = profile?.displayName ?? reservation.driverId;
-          final driverEmail = profile?.email ?? 'Driver ID';
-          final initials = profile != null
-              ? AdminReservationHelpers.initialsFromName(
-                  profile.displayName,
-                  profile.email,
-                )
-              : AdminReservationHelpers.initialsFromUid(reservation.driverId);
-
-          return AdminReservationItem(
-            reservation: reservation,
-            area: area,
-            areaName: areaName,
-            spaceNumber: spaceNumber,
-            driverName: driverName,
-            driverEmail: driverEmail,
-            driverInitials: initials,
-            displayStatus: classifyAdminBookingStatus(reservation, nowUtc),
-          );
-        })
-        .toList(growable: false);
-  }
-
   void _handleNavSectionSelected(AdminNavSection section) {
     switch (section) {
       case AdminNavSection.dashboard:
@@ -195,37 +141,24 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
     }
   }
 
-  Future<void> _handleLogOut() async {
-    if (_isLoggingOut) return;
-    setState(() => _isLoggingOut = true);
-    try {
-      await widget.authRepository.signOut();
-    } on AuthException catch (e) {
-      if (!mounted) return;
-      setState(() => _isLoggingOut = false);
-      _showSnackBar(e.message);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _isLoggingOut = false);
-      _showSnackBar('Unable to log out right now. Please try again.');
-    }
-  }
-
-  void _showSnackBar(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
   @override
   Widget build(BuildContext context) {
-    final nowUtc = _referenceNow.toUtc();
-    final allItems = _buildItems(nowUtc);
+    final areasById = <String, AreaModel>{
+      for (final area in _areas)
+        if (area.id != null) area.id!: area,
+    };
+    final allItems = AdminReservationHelpers.buildItems(
+      reservations: _reservations,
+      areasById: areasById,
+      spaceNumbersByArea: _spaceNumbersByArea,
+      driversById: _driversById,
+      nowUtc: _referenceNow.toUtc(),
+      currentUser: FirebaseAuth.instance.currentUser,
+    );
 
     var activeCount = 0;
     var upcomingCount = 0;
     var completedCount = 0;
-
     for (final item in allItems) {
       switch (item.displayStatus) {
         case DashboardBookingDisplayStatus.active:
@@ -258,79 +191,30 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
         })
         .toList(growable: false);
 
-    AdminReservationItem? selectedItem;
-    if (_selectedReservationId != null) {
-      for (final item in allItems) {
-        if (item.reservation.id == _selectedReservationId) {
-          selectedItem = item;
-          break;
-        }
-      }
-    }
-
-    final otherDriverBookings = selectedItem == null
-        ? const <AdminReservationItem>[]
-        : allItems
-              .where(
-                (other) =>
-                    other.reservation.driverId ==
-                        selectedItem!.reservation.driverId &&
-                    other.reservation.id != selectedItem.reservation.id,
-              )
-              .take(5)
-              .toList(growable: false);
-
-    return Scaffold(
-      backgroundColor: AppColors.dashboardBackground,
-      body: Stack(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AdminIconRail(
-                activeSection: AdminNavSection.reservations,
-                adminInitials: _adminInitials,
-                isLoggingOut: _isLoggingOut,
-                onSectionSelected: _handleNavSectionSelected,
-                onLogOut: _handleLogOut,
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(32),
-                  child: ReservationsTableCard(
-                    isLoading: _isLoading,
-                    errorMessage: _errorMessage,
-                    onRetry: _loadData,
-                    searchController: _searchController,
-                    hasSearchQuery: _searchQuery.isNotEmpty,
-                    onRefreshPressed: _loadData,
-                    selectedFilter: _selectedFilter,
-                    onFilterChanged: (tab) =>
-                        setState(() => _selectedFilter = tab),
-                    allCount: allItems.length,
-                    activeCount: activeCount,
-                    upcomingCount: upcomingCount,
-                    completedCount: completedCount,
-                    items: filtered,
-                    selectedReservationId: _selectedReservationId,
-                    hasActiveFilters:
-                        _selectedFilter != ReservationFilterTab.all ||
-                        _searchQuery.isNotEmpty,
-                    onRowSelected: (item) => setState(
-                      () => _selectedReservationId = item.reservation.id,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (selectedItem != null)
-            ReservationDetailDrawer(
-              item: selectedItem,
-              otherDriverBookings: otherDriverBookings,
-              onClose: () => setState(() => _selectedReservationId = null),
-            ),
-        ],
+    return AdminShellScaffold(
+      activeSection: AdminNavSection.reservations,
+      authRepository: widget.authRepository,
+      onSectionSelected: _handleNavSectionSelected,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: ReservationsTableCard(
+          isLoading: _isLoading,
+          errorMessage: _errorMessage,
+          onRetry: _loadData,
+          searchController: _searchController,
+          hasSearchQuery: _searchQuery.isNotEmpty,
+          onRefreshPressed: _loadData,
+          selectedFilter: _selectedFilter,
+          onFilterChanged: (tab) => setState(() => _selectedFilter = tab),
+          allCount: allItems.length,
+          activeCount: activeCount,
+          upcomingCount: upcomingCount,
+          completedCount: completedCount,
+          items: filtered,
+          hasActiveFilters:
+              _selectedFilter != ReservationFilterTab.all ||
+              _searchQuery.isNotEmpty,
+        ),
       ),
     );
   }

@@ -379,7 +379,6 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
 
     return Container(
-      key: const Key('booking_bottom_sheet'),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
