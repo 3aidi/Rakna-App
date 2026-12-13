@@ -48,7 +48,7 @@ class HomeMapHelpers {
     return '${formatDistance(meters)} away';
   }
 
-  /// Filters active [areas] by [query] (name or address) and sorts them by
+  /// Filters active [areas] by [query] (name) and sorts them by
   /// ascending distance from [reference]. When [query] is blank, caps results
   /// to [maxNearbySuggestions].
   static List<({AreaModel area, String distanceLabel})> filterAndSortAreas({
@@ -62,8 +62,7 @@ class HomeMapHelpers {
     final candidates = areas.where((area) {
       if (area.status != ParkingAreaStatus.active) return false;
       if (trimmedQuery.isEmpty) return true;
-      return area.name.toLowerCase().contains(trimmedQuery) ||
-          area.address.toLowerCase().contains(trimmedQuery);
+      return area.name.toLowerCase().contains(trimmedQuery);
     });
 
     final withDistances =

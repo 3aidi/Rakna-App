@@ -71,7 +71,7 @@ class OnboardingScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const Text(
-                            'Find the best Rakna ',
+                            'Find the best Rakna',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: Colors.white,
@@ -82,9 +82,8 @@ class OnboardingScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 20),
                           const Text(
-                            'Lorem ipsum dolor sit amet, consectetur '
-                            'adipiscing elit sed do eiusmod tempor '
-                            'incididunt ut labore et dolore magna aliqua.',
+                            'Discover nearby parking areas, check live space '
+                            'availability, and reserve your spot in advance.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: AppColors.borderStrong,

@@ -94,13 +94,6 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
         _isLoading = false;
         _errorMessage = e.message;
       });
-    } on FirebaseAuthException catch (e) {
-      await _signOutIfSignedIn();
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _errorMessage = e.message ?? 'Sign in failed. Please try again.';
-      });
     } catch (_) {
       await _signOutIfSignedIn();
       if (!mounted) return;
