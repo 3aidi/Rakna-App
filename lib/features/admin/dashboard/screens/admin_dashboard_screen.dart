@@ -15,6 +15,7 @@ import '../../../../data/repositories/admin_area_repository.dart';
 import '../../../../data/repositories/auth_repository.dart';
 import '../../../../data/repositories/reservation_repository.dart';
 import '../../../../data/repositories/space_repository.dart';
+import '../../admin_reservation_helpers.dart';
 import '../../parking/widgets/area_form_dialog.dart';
 import '../../widgets/admin_icon_rail.dart';
 import '../../widgets/booking_status_pill.dart';
@@ -111,7 +112,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   String? get _adminEmail => _currentUser?.email;
   String? get _adminUid => _currentUser?.uid;
 
-  String get _adminInitials => _initialsFromName(
+  String get _adminInitials => AdminReservationHelpers.initialsFromName(
     _currentUser?.displayName ?? '',
     _adminEmail ?? '',
     fallback: 'AD',
@@ -180,7 +181,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       final lastWeekList = results[1];
       final recentList = results[2];
       final lookups = await Future.wait<Object>([
-        _loadSpaceNumbersFor(recentList),
+        AdminReservationHelpers.loadSpaceNumbersFor(
+          recentList,
+          spaceRepository: widget.spaceRepository,
+        ),
         widget.authRepository.getUserProfilesByIds(
           recentList.map((r) => r.driverId),
         ),
@@ -209,34 +213,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         _isLoadingReservations = false;
       });
     }
-  }
-
-  Future<Map<String, Map<String, String>>> _loadSpaceNumbersFor(
-    List<ReservationModel> reservations,
-  ) async {
-    final uniqueAreaIds = reservations
-        .map((r) => r.parkingAreaId)
-        .toSet()
-        .toList(growable: false);
-    if (uniqueAreaIds.isEmpty) {
-      return const <String, Map<String, String>>{};
-    }
-
-    final lookup = <String, Map<String, String>>{};
-    await Future.wait(
-      uniqueAreaIds.map((areaId) async {
-        try {
-          final spaces = await widget.spaceRepository.getSpacesForArea(areaId);
-          lookup[areaId] = <String, String>{
-            for (final space in spaces)
-              if (space.id != null) space.id!: space.spaceNumber,
-          };
-        } catch (_) {
-          // Best-effort lookup; falls back to shortened space ID in the table.
-        }
-      }),
-    );
-    return lookup;
   }
 
   /// Returns the Saturday 00:00 local start of the Sat–Fri week containing [day].
@@ -343,7 +319,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           final spaceNumber =
               _spaceNumbersByArea[reservation.parkingAreaId]?[reservation
                   .spaceId] ??
-              _shortId(reservation.spaceId);
+              AdminReservationHelpers.shortId(reservation.spaceId);
           final status = _classifyBooking(reservation, nowUtc);
 
           final profile = _driversById[reservation.driverId];
@@ -356,7 +332,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           if (profile != null) {
             driverName = profile.displayName;
             driverSubtitle = profile.email;
-            initials = _initialsFromName(profile.displayName, profile.email);
+            initials = AdminReservationHelpers.initialsFromName(
+              profile.displayName,
+              profile.email,
+            );
           } else if (isCurrentUser) {
             driverName = (currentUser?.displayName?.trim().isNotEmpty ?? false)
                 ? currentUser!.displayName!.trim()
@@ -364,9 +343,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             driverSubtitle = currentUser?.email ?? reservation.driverId;
             initials = _adminInitials;
           } else {
-            driverName = 'Driver ${_shortId(reservation.driverId)}';
+            driverName =
+                'Driver ${AdminReservationHelpers.shortId(reservation.driverId)}';
             driverSubtitle = reservation.driverId;
-            initials = _initialsFromUid(reservation.driverId);
+            initials = AdminReservationHelpers.initialsFromUid(
+              reservation.driverId,
+            );
           }
 
           return RecentBookingRowData(
@@ -393,44 +375,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         .toList(growable: false);
   }
 
-  String _shortId(String value) {
-    final trimmed = value.trim();
-    if (trimmed.length <= 6) return trimmed;
-    return trimmed.substring(0, 6);
-  }
-
-  String _initialsFromName(
-    String name,
-    String email, {
-    String fallback = 'DR',
-  }) {
-    final trimmed = name.trim();
-    if (trimmed.isNotEmpty && !trimmed.contains('@')) {
-      final parts = trimmed
-          .split(RegExp(r'\s+'))
-          .where((part) => part.isNotEmpty)
-          .toList(growable: false);
-      if (parts.length >= 2) {
-        return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-      }
-      if (parts.isNotEmpty) {
-        return parts.first
-            .substring(0, math.min(2, parts.first.length))
-            .toUpperCase();
-      }
-    }
-    final clean = email.split('@').first.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
-    if (clean.length >= 2) return clean.substring(0, 2).toUpperCase();
-    if (clean.length == 1) return clean.toUpperCase();
-    return fallback;
-  }
-
-  String _initialsFromUid(String uid) {
-    final clean = uid.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
-    if (clean.length >= 2) return clean.substring(0, 2).toUpperCase();
-    return 'DR';
-  }
-
   Future<void> _handleAddArea() async {
     final ownerUid = _adminUid;
     if (ownerUid == null || ownerUid.trim().isEmpty) {
@@ -438,38 +382,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       return;
     }
 
-    AreaModel? createdArea;
-    final saved = await AreaFormDialog.show(
+    final result = await AreaFormDialog.showCreate(
       context,
-      onSubmit: (values) async {
-        createdArea ??= await widget.adminAreaRepository.createArea(
-          name: values.name,
-          address: values.address,
-          latitude: values.latitude,
-          longitude: values.longitude,
-          hourlyRateEgp: values.hourlyRateEgp,
-          ownerAdminId: ownerUid,
-        );
-        final areaId = createdArea!.id;
-        final spaceCount = values.numberOfSpaces ?? 0;
-        if (areaId != null && spaceCount > 0) {
-          final spaceNumbers = List<String>.generate(
-            spaceCount,
-            (index) => 'A${(index + 1).toString().padLeft(2, '0')}',
-            growable: false,
-          );
-          await widget.spaceRepository.createSpacesBatch(
-            areaId: areaId,
-            spaceNumbers: spaceNumbers,
-          );
-        }
-      },
+      adminAreaRepository: widget.adminAreaRepository,
+      spaceRepository: widget.spaceRepository,
+      ownerAdminId: ownerUid,
     );
 
-    if (saved == true && mounted) {
+    if (result.saved && mounted) {
       _showSnackBar('Parking area created.');
       await _loadAll();
-    } else if (createdArea != null && mounted) {
+    } else if (result.createdArea != null && mounted) {
       await _loadAreas();
     }
   }

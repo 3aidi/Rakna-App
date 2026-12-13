@@ -91,38 +91,17 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
       return;
     }
 
-    AreaModel? createdArea;
-    final saved = await AreaFormDialog.show(
+    final result = await AreaFormDialog.showCreate(
       context,
-      onSubmit: (values) async {
-        createdArea ??= await widget.adminAreaRepository.createArea(
-          name: values.name,
-          address: values.address,
-          latitude: values.latitude,
-          longitude: values.longitude,
-          hourlyRateEgp: values.hourlyRateEgp,
-          ownerAdminId: ownerUid,
-        );
-        final areaId = createdArea!.id;
-        final spaceCount = values.numberOfSpaces ?? 0;
-        if (areaId != null && spaceCount > 0) {
-          final spaceNumbers = List<String>.generate(
-            spaceCount,
-            (index) => 'A${(index + 1).toString().padLeft(2, '0')}',
-            growable: false,
-          );
-          await widget.spaceRepository.createSpacesBatch(
-            areaId: areaId,
-            spaceNumbers: spaceNumbers,
-          );
-        }
-      },
+      adminAreaRepository: widget.adminAreaRepository,
+      spaceRepository: widget.spaceRepository,
+      ownerAdminId: ownerUid,
     );
 
-    if (saved == true && mounted) {
+    if (result.saved && mounted) {
       _showSnackBar('Parking area created.');
       await _loadAreas();
-    } else if (createdArea != null && mounted) {
+    } else if (result.createdArea != null && mounted) {
       await _loadAreas();
     }
   }

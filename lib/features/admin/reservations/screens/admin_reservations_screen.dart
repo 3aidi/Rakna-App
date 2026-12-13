@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -13,6 +12,7 @@ import '../../../../data/repositories/admin_area_repository.dart';
 import '../../../../data/repositories/auth_repository.dart';
 import '../../../../data/repositories/reservation_repository.dart';
 import '../../../../data/repositories/space_repository.dart';
+import '../../admin_reservation_helpers.dart';
 import '../../widgets/admin_icon_rail.dart';
 import '../../widgets/booking_status_pill.dart';
 import '../widgets/reservation_detail_drawer.dart';
@@ -86,7 +86,7 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
     return FirebaseAuth.instance.currentUser;
   }
 
-  String get _adminInitials => _initialsFromName(
+  String get _adminInitials => AdminReservationHelpers.initialsFromName(
     _currentUser?.displayName ?? '',
     _currentUser?.email ?? '',
     fallback: 'AD',
@@ -112,7 +112,10 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
       final areas = fetched[1] as List<AreaModel>;
 
       final lookups = await Future.wait<Object>([
-        _loadSpaceNumbersFor(reservations),
+        AdminReservationHelpers.loadSpaceNumbersFor(
+          reservations,
+          spaceRepository: widget.spaceRepository,
+        ),
         widget.authRepository.getUserProfilesByIds(
           reservations.map((r) => r.driverId),
         ),
@@ -142,32 +145,6 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
     }
   }
 
-  Future<Map<String, Map<String, String>>> _loadSpaceNumbersFor(
-    List<ReservationModel> reservations,
-  ) async {
-    final areaIds = reservations
-        .map((r) => r.parkingAreaId)
-        .toSet()
-        .toList(growable: false);
-    if (areaIds.isEmpty) return const <String, Map<String, String>>{};
-
-    final lookup = <String, Map<String, String>>{};
-    await Future.wait(
-      areaIds.map((areaId) async {
-        try {
-          final spaces = await widget.spaceRepository.getSpacesForArea(areaId);
-          lookup[areaId] = <String, String>{
-            for (final space in spaces)
-              if (space.id != null) space.id!: space.spaceNumber,
-          };
-        } catch (_) {
-          // Best-effort lookup; falls back to shortened space ID.
-        }
-      }),
-    );
-    return lookup;
-  }
-
   List<AdminReservationItem> _buildItems(DateTime nowUtc) {
     final areasById = <String, AreaModel>{
       for (final area in _areas)
@@ -181,14 +158,17 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
           final spaceNumber =
               _spaceNumbersByArea[reservation.parkingAreaId]?[reservation
                   .spaceId] ??
-              _shortId(reservation.spaceId);
+              AdminReservationHelpers.shortId(reservation.spaceId);
           final profile = _driversById[reservation.driverId];
 
           final driverName = profile?.displayName ?? reservation.driverId;
           final driverEmail = profile?.email ?? 'Driver ID';
           final initials = profile != null
-              ? _initialsFromName(profile.displayName, profile.email)
-              : _initialsFromUid(reservation.driverId);
+              ? AdminReservationHelpers.initialsFromName(
+                  profile.displayName,
+                  profile.email,
+                )
+              : AdminReservationHelpers.initialsFromUid(reservation.driverId);
 
           return AdminReservationItem(
             reservation: reservation,
@@ -202,43 +182,6 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
           );
         })
         .toList(growable: false);
-  }
-
-  String _shortId(String value) {
-    final trimmed = value.trim();
-    return trimmed.length <= 6 ? trimmed : trimmed.substring(0, 6);
-  }
-
-  String _initialsFromName(
-    String name,
-    String email, {
-    String fallback = 'DR',
-  }) {
-    final trimmed = name.trim();
-    if (trimmed.isNotEmpty && !trimmed.contains('@')) {
-      final parts = trimmed
-          .split(RegExp(r'\s+'))
-          .where((part) => part.isNotEmpty)
-          .toList(growable: false);
-      if (parts.length >= 2) {
-        return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-      }
-      if (parts.isNotEmpty) {
-        return parts.first
-            .substring(0, math.min(2, parts.first.length))
-            .toUpperCase();
-      }
-    }
-    final clean = email.split('@').first.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
-    if (clean.length >= 2) return clean.substring(0, 2).toUpperCase();
-    if (clean.length == 1) return clean.toUpperCase();
-    return fallback;
-  }
-
-  String _initialsFromUid(String uid) {
-    final clean = uid.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
-    if (clean.length >= 2) return clean.substring(0, 2).toUpperCase();
-    return 'DR';
   }
 
   void _handleNavSectionSelected(AdminNavSection section) {

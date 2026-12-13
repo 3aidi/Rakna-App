@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/status_views.dart';
+import 'delta_pill.dart';
 
 /// Row 1 right card (1fr): Today's bookings total, status split, and peak hour.
 class TodayBookingsCard extends StatelessWidget {
@@ -71,7 +72,7 @@ class TodayBookingsCard extends StatelessWidget {
             ),
             const Spacer(),
             if (isNewDelta || deltaPercent != null)
-              _DeltaPill(percentChange: deltaPercent, isNew: isNewDelta),
+              DeltaPill(percentChange: deltaPercent, isNew: isNewDelta),
           ],
         ),
         const SizedBox(height: 8),
@@ -139,65 +140,6 @@ class TodayBookingsCard extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _DeltaPill extends StatelessWidget {
-  const _DeltaPill({required this.percentChange, this.isNew = false});
-
-  final int? percentChange;
-  final bool isNew;
-
-  @override
-  Widget build(BuildContext context) {
-    if (isNew) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: AppColors.successSoft,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: const Text(
-          'New',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: AppColors.success,
-          ),
-        ),
-      );
-    }
-
-    final value = percentChange!;
-    final isNegative = value < 0;
-    final bgColor = isNegative ? AppColors.dangerSoft : AppColors.successSoft;
-    final fgColor = isNegative ? AppColors.danger : AppColors.success;
-    final icon = isNegative
-        ? Icons.keyboard_arrow_down_rounded
-        : Icons.keyboard_arrow_up_rounded;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: fgColor),
-          const SizedBox(width: 2),
-          Text(
-            '${value.abs()}%',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: fgColor,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
