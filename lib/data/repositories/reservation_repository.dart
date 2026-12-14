@@ -8,6 +8,7 @@ import '../../core/utils/booking_utils.dart';
 import '../models/area_model.dart';
 import '../models/reservation_model.dart';
 import '../models/space_model.dart';
+import 'repository_helpers.dart';
 import 'space_repository.dart';
 
 /// Exception thrown by [ReservationRepository] with a user-readable message.
@@ -54,12 +55,21 @@ class SpaceAvailabilitySnapshot {
 /// Repository handling availability lookup, concurrency-safe booking creation,
 /// driver booking history, and cancellation in Cloud Firestore.
 class ReservationRepository {
-  static const Duration _operationTimeout = Duration(seconds: 10);
   static const Duration _submitPastTolerance = Duration(minutes: 2);
 
   final SpaceRepository _spaceRepository = SpaceRepository();
 
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
+
+  /// Typed reservations reference for read queries. Transaction paths keep
+  /// raw document references for exact control over lock/reservation writes.
+  CollectionReference<ReservationModel> get _reservationsRef => _firestore
+      .collection(FirestoreConstants.reservationsCollection)
+      .withConverter<ReservationModel>(
+        fromFirestore: (snapshot, _) =>
+            ReservationModel.fromMap(snapshot.data()!, id: snapshot.id),
+        toFirestore: (reservation, _) => reservation.toMap(),
+      );
 
   DocumentReference<Map<String, dynamic>> _areaDocument(String areaId) {
     return _firestore
@@ -352,8 +362,7 @@ class ReservationRepository {
     final normalizedDriverId = driverId.trim();
 
     return _runOperation(FirestoreConstants.reservationsCollection, () async {
-      final snapshot = await _firestore
-          .collection(FirestoreConstants.reservationsCollection)
+      final snapshot = await _reservationsRef
           .where(
             FirestoreConstants.fieldDriverId,
             isEqualTo: normalizedDriverId,
@@ -361,7 +370,10 @@ class ReservationRepository {
           .orderBy(FirestoreConstants.fieldStartTime, descending: true)
           .get();
 
-      return _parseReservationDocs(snapshot.docs);
+      return parseDocsSkippingMalformed(
+        snapshot.docs,
+        debugLabel: 'reservation',
+      );
     });
   }
 
@@ -378,8 +390,7 @@ class ReservationRepository {
     }
 
     return _runOperation(FirestoreConstants.reservationsCollection, () async {
-      final snapshot = await _firestore
-          .collection(FirestoreConstants.reservationsCollection)
+      final snapshot = await _reservationsRef
           .where(
             FirestoreConstants.fieldStartTime,
             isGreaterThanOrEqualTo: Timestamp.fromDate(normalizedStart),
@@ -390,7 +401,10 @@ class ReservationRepository {
           )
           .get();
 
-      return _parseReservationDocs(snapshot.docs);
+      return parseDocsSkippingMalformed(
+        snapshot.docs,
+        debugLabel: 'reservation',
+      );
     });
   }
 
@@ -400,31 +414,18 @@ class ReservationRepository {
     if (limit <= 0) return const <ReservationModel>[];
 
     return _runOperation(FirestoreConstants.reservationsCollection, () async {
-      final snapshot = await _firestore
-          .collection(FirestoreConstants.reservationsCollection)
+      final snapshot = await _reservationsRef
           .orderBy(FirestoreConstants.fieldStartTime, descending: true)
           .limit(limit)
           .get();
 
-      return _parseReservationDocs(snapshot.docs);
+      return parseDocsSkippingMalformed(
+        snapshot.docs,
+        debugLabel: 'reservation',
+      );
     });
   }
 
-  List<ReservationModel> _parseReservationDocs(
-    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
-  ) {
-    final reservations = <ReservationModel>[];
-    for (final doc in docs) {
-      try {
-        reservations.add(ReservationModel.fromMap(doc.data(), id: doc.id));
-      } catch (e) {
-        if (kDebugMode) {
-          debugPrint('Skipping malformed reservation ${doc.id}: $e');
-        }
-      }
-    }
-    return reservations;
-  }
 
   void _releaseLockSlot({
     required Transaction tx,
@@ -487,7 +488,7 @@ class ReservationRepository {
 
   Future<T> _runOperation<T>(String scope, Future<T> Function() action) async {
     try {
-      return await action().timeout(_operationTimeout);
+      return await action().timeout(repositoryTimeout);
     } on ReservationRepositoryException {
       rethrow;
     } on ArgumentError {
@@ -514,26 +515,20 @@ class ReservationRepository {
     }
   }
 
-  String _mapFirestoreError(String code) {
-    switch (code) {
-      case 'unavailable':
-        return 'Cannot reach booking service right now. Check your connection and try again.';
-      case 'deadline-exceeded':
-        return 'Reservation request timed out. Please try again.';
-      case 'permission-denied':
-        return 'You do not have permission to access this reservation.';
-      case 'unauthenticated':
-        return 'Please sign in again to make a reservation.';
-      case 'not-found':
-        return 'Requested reservation record was not found.';
-      case 'aborted':
-        return 'This space was updated concurrently. Please try again.';
-      case 'failed-precondition':
-        return 'Reservation query requires a Firestore index on reservations (driverId, startTime).';
-      default:
-        return 'Could not complete reservation request right now.';
-    }
-  }
+  String _mapFirestoreError(String code) => mapFirestoreError(
+    code,
+    unavailable:
+        'Cannot reach booking service right now. Check your connection and try again.',
+    deadlineExceeded: 'Reservation request timed out. Please try again.',
+    permissionDenied:
+        'You do not have permission to access this reservation.',
+    unauthenticated: 'Please sign in again to make a reservation.',
+    notFound: 'Requested reservation record was not found.',
+    aborted: 'This space was updated concurrently. Please try again.',
+    failedPrecondition:
+        'Reservation query requires a Firestore index on reservations (driverId, startTime).',
+    fallback: 'Could not complete reservation request right now.',
+  );
 }
 
 class _LockSlot {

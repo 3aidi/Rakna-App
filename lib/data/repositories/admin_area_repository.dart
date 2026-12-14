@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 
 import '../../core/constants/app_strings.dart';
 import '../../core/constants/firestore_constants.dart';
@@ -9,13 +8,13 @@ import '../models/area_model.dart';
 import '../models/reservation_model.dart';
 import '../models/space_model.dart';
 import 'area_repository.dart' show AreaRepositoryException;
+import 'repository_helpers.dart';
 
 export 'area_repository.dart' show AreaRepositoryException;
 
 /// Repository for Admin management of parking area records in Cloud Firestore
 /// (`parking_areas/{areaId}`).
 class AdminAreaRepository {
-  static const Duration _operationTimeout = Duration(seconds: 10);
   static const int _maxBatchOperations = 499;
 
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
@@ -23,25 +22,23 @@ class AdminAreaRepository {
   CollectionReference<Map<String, dynamic>> get _areasCollection =>
       _firestore.collection(FirestoreConstants.parkingAreasCollection);
 
+  CollectionReference<AreaModel> get _areasRef =>
+      _areasCollection.withConverter<AreaModel>(
+        fromFirestore: (snapshot, _) =>
+            AreaModel.fromMap(snapshot.data()!, id: snapshot.id),
+        toFirestore: (area, _) => area.toMap(),
+      );
+
   /// Returns all [AreaModel] records (both active and inactive) for Admin
   /// management, sorted alphabetically by name.
   Future<List<AreaModel>> getAllAreas() async {
     try {
-      final snapshot = await _areasCollection.get().timeout(_operationTimeout);
+      final snapshot = await _areasRef.get().timeout(repositoryTimeout);
 
-      final areas = <AreaModel>[];
-      for (final doc in snapshot.docs) {
-        try {
-          areas.add(AreaModel.fromMap(doc.data(), id: doc.id));
-        } catch (e) {
-          if (kDebugMode) {
-            debugPrint(
-              'Skipping malformed parking area '
-              '${FirestoreConstants.parkingAreasCollection}/${doc.id}: $e',
-            );
-          }
-        }
-      }
+      final areas = parseDocsSkippingMalformed(
+        snapshot.docs,
+        debugLabel: 'parking area ${FirestoreConstants.parkingAreasCollection}',
+      );
 
       areas.sort(
         (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
@@ -52,12 +49,10 @@ class AdminAreaRepository {
         'Loading parking areas timed out. Please try again.',
       );
     } on FirebaseException catch (e) {
-      if (kDebugMode) {
-        debugPrint(
-          'Firestore ${FirestoreConstants.parkingAreasCollection} '
-          'getAllAreas error [${e.code}]: ${e.message}',
-        );
-      }
+      debugLogFirestoreError(
+        '${FirestoreConstants.parkingAreasCollection} getAllAreas',
+        e,
+      );
       throw AreaRepositoryException(
         _mapFirestoreError(e.code, fallback: AppStrings.loadParkingAreasFailed),
       );
@@ -110,7 +105,7 @@ class AdminAreaRepository {
     try {
       final docRef = _areasCollection.doc();
       if (normalizedSpaces.isEmpty) {
-        await docRef.set(draft.toMap()).timeout(_operationTimeout);
+        await docRef.set(draft.toMap()).timeout(repositoryTimeout);
       } else {
         final spacesCollection = docRef.collection(
           FirestoreConstants.spacesSubcollection,
@@ -125,7 +120,7 @@ class AdminAreaRepository {
           );
           batch.set(spacesCollection.doc(), space.toMap());
         }
-        await batch.commit().timeout(_operationTimeout);
+        await batch.commit().timeout(repositoryTimeout);
       }
     } on AreaRepositoryException {
       rethrow;
@@ -134,12 +129,10 @@ class AdminAreaRepository {
         'Saving parking area timed out. Please try again.',
       );
     } on FirebaseException catch (e) {
-      if (kDebugMode) {
-        debugPrint(
-          'Firestore ${FirestoreConstants.parkingAreasCollection} '
-          'createArea error [${e.code}]: ${e.message}',
-        );
-      }
+      debugLogFirestoreError(
+        '${FirestoreConstants.parkingAreasCollection} createArea',
+        e,
+      );
       throw AreaRepositoryException(
         _mapFirestoreError(
           e.code,
@@ -178,18 +171,16 @@ class AdminAreaRepository {
               DateTime.now().toUtc(),
             ),
           })
-          .timeout(_operationTimeout);
+          .timeout(repositoryTimeout);
     } on TimeoutException {
       throw const AreaRepositoryException(
         'Saving parking area timed out. Please try again.',
       );
     } on FirebaseException catch (e) {
-      if (kDebugMode) {
-        debugPrint(
-          'Firestore ${FirestoreConstants.parkingAreasCollection}/$normalizedId '
-          'updateArea error [${e.code}]: ${e.message}',
-        );
-      }
+      debugLogFirestoreError(
+        '${FirestoreConstants.parkingAreasCollection}/$normalizedId updateArea',
+        e,
+      );
       throw AreaRepositoryException(
         _mapFirestoreError(
           e.code,
@@ -221,7 +212,7 @@ class AdminAreaRepository {
             .get(),
         areaRef.collection(FirestoreConstants.spaceLocksSubcollection).get(),
         areaRef.collection(FirestoreConstants.spacesSubcollection).get(),
-      ]).timeout(_operationTimeout);
+      ]).timeout(repositoryTimeout);
 
       final hasActiveReservation = snapshots[0].docs.any((doc) {
         final data = doc.data();
@@ -266,7 +257,7 @@ class AdminAreaRepository {
         for (var i = start; i < end; i++) {
           batch.delete(refs[i]);
         }
-        await batch.commit().timeout(_operationTimeout);
+        await batch.commit().timeout(repositoryTimeout);
       }
     } on AreaRepositoryException {
       rethrow;
@@ -275,12 +266,10 @@ class AdminAreaRepository {
         'Deleting parking area timed out. Please try again.',
       );
     } on FirebaseException catch (e) {
-      if (kDebugMode) {
-        debugPrint(
-          'Firestore ${FirestoreConstants.parkingAreasCollection}/$normalizedId '
-          'deleteArea error [${e.code}]: ${e.message}',
-        );
-      }
+      debugLogFirestoreError(
+        '${FirestoreConstants.parkingAreasCollection}/$normalizedId deleteArea',
+        e,
+      );
       throw AreaRepositoryException(
         _mapFirestoreError(
           e.code,
@@ -294,20 +283,15 @@ class AdminAreaRepository {
     }
   }
 
-  String _mapFirestoreError(String code, {required String fallback}) {
-    switch (code) {
-      case 'unavailable':
-        return 'Cannot reach parking service right now. Check your connection and try again.';
-      case 'deadline-exceeded':
-        return 'Parking area request timed out. Please try again.';
-      case 'permission-denied':
-        return 'You do not have permission to manage parking areas.';
-      case 'unauthenticated':
-        return 'Please sign in again to manage parking areas.';
-      case 'not-found':
-        return 'Parking area was not found.';
-      default:
-        return fallback;
-    }
-  }
+  String _mapFirestoreError(String code, {required String fallback}) =>
+      mapFirestoreError(
+        code,
+        unavailable:
+            'Cannot reach parking service right now. Check your connection and try again.',
+        deadlineExceeded: 'Parking area request timed out. Please try again.',
+        permissionDenied: 'You do not have permission to manage parking areas.',
+        unauthenticated: 'Please sign in again to manage parking areas.',
+        notFound: 'Parking area was not found.',
+        fallback: fallback,
+      );
 }
