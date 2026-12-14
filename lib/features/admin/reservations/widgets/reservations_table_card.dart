@@ -1,3 +1,4 @@
+import 'package:data_table_2/data_table_2.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,13 +8,14 @@ import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../admin_reservation_helpers.dart';
 import '../../widgets/booking_status_pill.dart';
+import '../../widgets/reservation_table_cells.dart';
 
 /// Filter chips for the Admin Reservations table.
 enum ReservationFilterTab { all, active, upcoming, completed, cancelled }
 
-/// Filterable dense reservations table card with 44px rows and shared
-/// loading/empty/error states.
-class ReservationsTableCard extends StatelessWidget {
+/// Filterable dense reservations table card (PaginatedDataTable2) with
+/// shared loading/empty/error states.
+class ReservationsTableCard extends StatefulWidget {
   const ReservationsTableCard({
     super.key,
     required this.isLoading,
@@ -50,6 +52,44 @@ class ReservationsTableCard extends StatelessWidget {
   final bool hasActiveFilters;
 
   @override
+  State<ReservationsTableCard> createState() => _ReservationsTableCardState();
+}
+
+class _ReservationsTableCardState extends State<ReservationsTableCard> {
+  int? _sortColumnIndex;
+  bool _sortAscending = true;
+  int _rowsPerPage = 10;
+
+  List<AdminReservationItem> get _sortedItems {
+    final column = _sortColumnIndex;
+    if (column == null) return widget.items;
+    final items = List<AdminReservationItem>.of(widget.items);
+    int compare(AdminReservationItem a, AdminReservationItem b) {
+      final result = switch (column) {
+        0 => a.driverName.toLowerCase().compareTo(b.driverName.toLowerCase()),
+        1 => a.areaName.toLowerCase().compareTo(b.areaName.toLowerCase()),
+        2 => a.spaceNumber.compareTo(b.spaceNumber),
+        5 => a.reservation.totalPriceMinorUnits.compareTo(
+          b.reservation.totalPriceMinorUnits,
+        ),
+        6 => a.displayStatus.name.compareTo(b.displayStatus.name),
+        _ => a.reservation.startTime.compareTo(b.reservation.startTime),
+      };
+      return _sortAscending ? result : -result;
+    }
+
+    items.sort(compare);
+    return items;
+  }
+
+  void _onSort(int columnIndex, bool ascending) {
+    setState(() {
+      _sortColumnIndex = columnIndex;
+      _sortAscending = ascending;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
@@ -78,7 +118,7 @@ class ReservationsTableCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '$allCount total ${allCount == 1 ? 'reservation' : 'reservations'} · Read-only',
+                        '${widget.allCount} total ${widget.allCount == 1 ? 'reservation' : 'reservations'} · Read-only',
                         style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ],
@@ -89,7 +129,7 @@ class ReservationsTableCard extends StatelessWidget {
                   width: 280,
                   height: 40,
                   child: TextField(
-                    controller: searchController,
+                    controller: widget.searchController,
                     style: textTheme.bodySmall?.copyWith(fontSize: 13.5),
                     decoration: InputDecoration(
                       hintText: 'Search driver, email, area, or space...',
@@ -99,9 +139,9 @@ class ReservationsTableCard extends StatelessWidget {
                         size: 16,
                         color: AppColors.textHint,
                       ),
-                      suffixIcon: hasSearchQuery
+                      suffixIcon: widget.hasSearchQuery
                           ? IconButton(
-                              onPressed: searchController.clear,
+                              onPressed: widget.searchController.clear,
                               icon: const Icon(
                                 LucideIcons300.x,
                                 size: 15,
@@ -138,7 +178,7 @@ class ReservationsTableCard extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(10),
                     child: InkWell(
-                      onTap: isLoading ? null : onRefreshPressed,
+                      onTap: widget.isLoading ? null : widget.onRefreshPressed,
                       borderRadius: BorderRadius.circular(10),
                       child: Container(
                         width: 40,
@@ -151,7 +191,7 @@ class ReservationsTableCard extends StatelessWidget {
                         child: Icon(
                           LucideIcons300.refreshCw,
                           size: 17,
-                          color: isLoading
+                          color: widget.isLoading
                               ? AppColors.textHint
                               : AppColors.textBody,
                         ),
@@ -171,37 +211,37 @@ class ReservationsTableCard extends StatelessWidget {
               children: [
                 _FilterChip(
                   label: 'All',
-                  count: allCount,
-                  isSelected: selectedFilter == ReservationFilterTab.all,
-                  onTap: () => onFilterChanged(ReservationFilterTab.all),
+                  count: widget.allCount,
+                  isSelected: widget.selectedFilter == ReservationFilterTab.all,
+                  onTap: () => widget.onFilterChanged(ReservationFilterTab.all),
                 ),
                 _FilterChip(
                   label: 'Active',
-                  count: activeCount,
+                  count: widget.activeCount,
                   dotColor: AppColors.statusActive,
-                  isSelected: selectedFilter == ReservationFilterTab.active,
-                  onTap: () => onFilterChanged(ReservationFilterTab.active),
+                  isSelected: widget.selectedFilter == ReservationFilterTab.active,
+                  onTap: () => widget.onFilterChanged(ReservationFilterTab.active),
                 ),
                 _FilterChip(
                   label: 'Upcoming',
-                  count: upcomingCount,
+                  count: widget.upcomingCount,
                   dotColor: AppColors.primary,
-                  isSelected: selectedFilter == ReservationFilterTab.upcoming,
-                  onTap: () => onFilterChanged(ReservationFilterTab.upcoming),
+                  isSelected: widget.selectedFilter == ReservationFilterTab.upcoming,
+                  onTap: () => widget.onFilterChanged(ReservationFilterTab.upcoming),
                 ),
                 _FilterChip(
                   label: 'Completed',
-                  count: completedCount,
+                  count: widget.completedCount,
                   dotColor: AppColors.statusCompleted,
-                  isSelected: selectedFilter == ReservationFilterTab.completed,
-                  onTap: () => onFilterChanged(ReservationFilterTab.completed),
+                  isSelected: widget.selectedFilter == ReservationFilterTab.completed,
+                  onTap: () => widget.onFilterChanged(ReservationFilterTab.completed),
                 ),
                 _FilterChip(
                   label: 'Cancelled',
-                  count: cancelledCount,
+                  count: widget.cancelledCount,
                   dotColor: AppColors.danger,
-                  isSelected: selectedFilter == ReservationFilterTab.cancelled,
-                  onTap: () => onFilterChanged(ReservationFilterTab.cancelled),
+                  isSelected: widget.selectedFilter == ReservationFilterTab.cancelled,
+                  onTap: () => widget.onFilterChanged(ReservationFilterTab.cancelled),
                 ),
               ],
             ),
@@ -216,28 +256,28 @@ class ReservationsTableCard extends StatelessWidget {
   Widget _buildBody(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
-    if (isLoading) {
+    if (widget.isLoading) {
       return const StatusLoadingView(
         message: 'Loading reservations...',
         padding: EdgeInsets.symmetric(vertical: 48),
       );
     }
 
-    if (errorMessage != null) {
+    if (widget.errorMessage != null) {
       return StatusErrorView(
-        message: errorMessage!,
-        onRetry: onRetry,
+        message: widget.errorMessage!,
+        onRetry: widget.onRetry,
         padding: const EdgeInsets.symmetric(vertical: 40),
       );
     }
 
-    if (items.isEmpty) {
+    if (widget.items.isEmpty) {
       return StatusEmptyView(
         icon: Icons.calendar_today_outlined,
-        title: hasActiveFilters
+        title: widget.hasActiveFilters
             ? 'No matching reservations'
             : 'No reservations yet',
-        subtitle: hasActiveFilters
+        subtitle: widget.hasActiveFilters
             ? 'Try adjusting your filter or search query.'
             : 'Driver reservations across all areas will appear here.',
         iconContainerSize: 56,
@@ -246,47 +286,64 @@ class ReservationsTableCard extends StatelessWidget {
       );
     }
 
+    // PaginatedDataTable2 needs bounded height (screen scrolls vertically).
+    // Heading 44 + page rows at the previous dense row height + paginator.
     return Column(
       children: [
-        Container(
-          color: AppColors.surfaceLight,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
-          child: const Row(
-            children: [
-              Expanded(flex: 3, child: _HeaderCell('DRIVER')),
-              Expanded(flex: 2, child: _HeaderCell('AREA')),
-              Expanded(flex: 1, child: _HeaderCell('SPACE')),
-              Expanded(flex: 1, child: _HeaderCell('DATE')),
-              Expanded(flex: 2, child: _HeaderCell('TIME')),
-              Expanded(
-                flex: 1,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: _HeaderCell('TOTAL'),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: _HeaderCell('STATUS'),
-                ),
-              ),
+        SizedBox(
+          height: 620,
+          child: PaginatedDataTable2(
+            columnSpacing: 12,
+            horizontalMargin: 20,
+            minWidth: 900,
+            headingRowHeight: 44,
+            dataRowHeight: 52,
+            dividerThickness: 1,
+            showCheckboxColumn: false,
+            renderEmptyRowsInTheEnd: false,
+            headingRowColor: const WidgetStatePropertyAll<Color>(
+              AppColors.surfaceLight,
+            ),
+            headingTextStyle: textTheme.bodySmall?.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: colors.onSurfaceVariant,
+              letterSpacing: 0.4,
+            ),
+            sortColumnIndex: _sortColumnIndex,
+            sortAscending: _sortAscending,
+            rowsPerPage: _rowsPerPage,
+            availableRowsPerPage: const [10, 25, 50],
+            onRowsPerPageChanged: (value) {
+              if (value != null) setState(() => _rowsPerPage = value);
+            },
+            columns: [
+              DataColumn2(label: Text('DRIVER'), size: ColumnSize.L, onSort: _onSort),
+              DataColumn2(label: Text('AREA'), size: ColumnSize.M, onSort: _onSort),
+              DataColumn2(label: Text('SPACE'), size: ColumnSize.S, onSort: _onSort),
+              DataColumn2(label: Text('DATE'), size: ColumnSize.S, onSort: _onSort),
+              DataColumn2(label: Text('TIME'), size: ColumnSize.M, onSort: _onSort),
+              DataColumn2(label: Text('TOTAL'), size: ColumnSize.S, numeric: true, onSort: _onSort),
+              DataColumn2(label: Text('STATUS'), size: ColumnSize.M, onSort: _onSort),
             ],
+            source: _ReservationsDataSource(
+              items: _sortedItems,
+              textTheme: textTheme,
+              colors: colors,
+            ),
           ),
         ),
-        const Divider(height: 1, color: AppColors.cardBorder),
-        for (var i = 0; i < items.length; i++) ...[
-          if (i > 0) const Divider(height: 1, color: AppColors.cardBorder),
-          _DenseReservationRow(item: items[i]),
-        ],
         const Divider(height: 1, color: AppColors.cardBorder),
         Container(
           color: AppColors.surfaceLight,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          alignment: Alignment.centerLeft,
           child: Text(
-            'Showing ${items.length} of $allCount reservations',
-            style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
+            'Showing ${widget.items.length} of ${widget.allCount} reservations',
+            style: textTheme.bodySmall?.copyWith(
+              fontSize: 12,
+              color: colors.onSurfaceVariant,
+            ),
           ),
         ),
       ],
@@ -361,149 +418,127 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
-class _HeaderCell extends StatelessWidget {
-  const _HeaderCell(this.text);
+class _ReservationsDataSource extends DataTableSource {
+  _ReservationsDataSource({
+    required this.items,
+    required this.textTheme,
+    required this.colors,
+  });
 
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    return Text(
-      text,
-      style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant, letterSpacing: 0.4),
-    );
-  }
-}
-
-class _DenseReservationRow extends StatelessWidget {
-  const _DenseReservationRow({required this.item});
-
-  final AdminReservationItem item;
+  final List<AdminReservationItem> items;
+  final TextTheme textTheme;
+  final ColorScheme colors;
 
   @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
+  DataRow? getRow(int index) {
+    if (index >= items.length) return null;
+    final item = items[index];
     final reservation = item.reservation;
-
-    return Container(
-      constraints: const BoxConstraints(minHeight: 44),
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-      child: Row(
-        children: [
-              Expanded(
-                flex: 3,
-                child: Row(
-                  children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primaryTint,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        item.driverInitials,
-                        style: textTheme.labelSmall?.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: colors.primary),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            item.driverName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-                          ),
-                          Text(
-                            item.driverEmail,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.normal, color: colors.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  item.areaName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(color: item.areaName == 'Unknown area' ? AppColors.textHint : AppColors.textBody, fontStyle: item.areaName == 'Unknown area' ? FontStyle.italic : FontStyle.normal),
-                ),
-              ),
-              Expanded(
-                flex: 1,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceSubtle,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      item.spaceNumber,
-                      style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 1,
-                child: Text(
-                  BookingUtils.formatShortDate(reservation.startTime),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: colors.onSurfaceVariant),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  BookingUtils.formatTimeRange(
-                    reservation.startTime,
-                    reservation.endTime,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: colors.onSurfaceVariant),
-                ),
-              ),
-              Expanded(
-                flex: 1,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    BookingUtils.formatEgp(reservation.totalPriceMinorUnits),
-                    style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: item.displayStatus == DashboardBookingDisplayStatus.cancelled ? AppColors.textHint : AppColors.textPrimary, fontFeatures: const [FontFeature.tabularFigures()], decoration: item.displayStatus == DashboardBookingDisplayStatus.cancelled ? TextDecoration.lineThrough : null),
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: BookingStatusPill(status: item.displayStatus),
-                ),
-              ),
-            ],
+    final isCancelled =
+        item.displayStatus == DashboardBookingDisplayStatus.cancelled;
+    return DataRow(
+      cells: [
+        DataCell(
+          AdminDriverCell(
+            item: item,
+            avatarSize: 30,
+            avatarGap: 10,
+            initialsStyle: textTheme.labelSmall?.copyWith(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: colors.primary,
+            ),
+            nameStyle: textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+            emailStyle: textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.normal,
+              color: colors.onSurfaceVariant,
+            ),
           ),
+        ),
+        DataCell(
+          Text(
+            item.areaName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodySmall?.copyWith(
+              color: item.areaName == 'Unknown area'
+                  ? AppColors.textHint
+                  : AppColors.textBody,
+              fontStyle: item.areaName == 'Unknown area'
+                  ? FontStyle.italic
+                  : FontStyle.normal,
+            ),
+          ),
+        ),
+        DataCell(
+          AdminSpaceCell(
+            spaceNumber: item.spaceNumber,
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            textStyle: textTheme.bodySmall?.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        DataCell(
+          Text(
+            BookingUtils.formatShortDate(reservation.startTime),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodySmall?.copyWith(
+              fontSize: 12.5,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+        DataCell(
+          Text(
+            BookingUtils.formatTimeRange(
+              reservation.startTime,
+              reservation.endTime,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodySmall?.copyWith(
+              fontSize: 12.5,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+        DataCell(
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              BookingUtils.formatEgp(reservation.totalPriceMinorUnits),
+              style: textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: isCancelled
+                    ? AppColors.textHint
+                    : AppColors.textPrimary,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                decoration: isCancelled ? TextDecoration.lineThrough : null,
+              ),
+            ),
+          ),
+        ),
+        DataCell(
+          Align(
+            alignment: Alignment.centerRight,
+            child: BookingStatusPill(status: item.displayStatus),
+          ),
+        ),
+      ],
     );
   }
+
+  @override
+  bool get isRowCountApproximate => false;
+
+  @override
+  int get rowCount => items.length;
+
+  @override
+  int get selectedRowCount => 0;
 }

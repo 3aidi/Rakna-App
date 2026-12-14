@@ -1,3 +1,4 @@
+import 'package:data_table_2/data_table_2.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -6,6 +7,7 @@ import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../admin_reservation_helpers.dart';
 import '../../widgets/booking_status_pill.dart';
+import '../../widgets/reservation_table_cells.dart';
 
 /// Row 3 full-width card: Recent bookings table (newest 6).
 class RecentBookingsCard extends StatelessWidget {
@@ -82,13 +84,13 @@ class RecentBookingsCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          _buildBody(),
+          _buildBody(context),
         ],
       ),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(BuildContext context) {
     if (isLoading) {
       return const StatusLoadingView(
         message: 'Loading recent bookings...',
@@ -119,176 +121,112 @@ class RecentBookingsCard extends StatelessWidget {
       );
     }
 
-    return Column(
-      children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              Expanded(flex: 3, child: _TableHeaderCell('DRIVER')),
-              Expanded(flex: 2, child: _TableHeaderCell('AREA')),
-              Expanded(flex: 1, child: _TableHeaderCell('SPACE')),
-              Expanded(flex: 2, child: _TableHeaderCell('SCHEDULE')),
-              Expanded(
-                flex: 1,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: _TableHeaderCell('TOTAL'),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: _TableHeaderCell('STATUS'),
-                ),
-              ),
-            ],
-          ),
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    // DataTable2 needs bounded height (dashboard scrolls vertically).
+    // Heading 44 + rows at the previous ~57px row height.
+    return SizedBox(
+      height: 44.0 + rows.length * 57.0,
+      child: DataTable2(
+        columnSpacing: 12,
+        horizontalMargin: 0,
+        minWidth: 760,
+        headingRowHeight: 44,
+        dataRowHeight: 57,
+        dividerThickness: 1,
+        showCheckboxColumn: false,
+        headingTextStyle: textTheme.labelSmall?.copyWith(
+          color: colors.onSurfaceVariant,
+          letterSpacing: 0.4,
         ),
-        const Divider(height: 1, color: AppColors.cardBorder),
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) const Divider(height: 1, color: AppColors.cardBorder),
-          _RecentBookingRow(data: rows[i]),
+        columns: const [
+          DataColumn2(label: Text('DRIVER'), size: ColumnSize.L),
+          DataColumn2(label: Text('AREA'), size: ColumnSize.M),
+          DataColumn2(label: Text('SPACE'), size: ColumnSize.S),
+          DataColumn2(label: Text('SCHEDULE'), size: ColumnSize.M),
+          DataColumn2(label: Text('TOTAL'), size: ColumnSize.S, numeric: true),
+          DataColumn2(label: Text('STATUS'), size: ColumnSize.M),
         ],
-      ],
-    );
-  }
-}
-
-class _TableHeaderCell extends StatelessWidget {
-  const _TableHeaderCell(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    return Text(
-      text,
-      style: textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant, letterSpacing: 0.4),
-    );
-  }
-}
-
-class _RecentBookingRow extends StatelessWidget {
-  const _RecentBookingRow({required this.data});
-
-  final AdminReservationItem data;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    final reservation = data.reservation;
-    final dateText = BookingUtils.formatShortDate(reservation.startTime);
-    final timeRange = BookingUtils.formatTimeRange(
-      reservation.startTime,
-      reservation.endTime,
-    );
-    final total = BookingUtils.formatEgp(reservation.totalPriceMinorUnits);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 11),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primaryTint,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    data.driverInitials,
-                    style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w700, color: colors.primary),
+        rows: [
+          for (final data in rows)
+            DataRow(
+              cells: [
+                DataCell(
+                  AdminDriverCell(
+                    item: data,
+                    avatarSize: 34,
+                    avatarGap: 12,
+                    nameEmailGap: 2,
+                    initialsStyle: textTheme.bodySmall?.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: colors.primary,
+                    ),
+                    nameStyle: textTheme.labelLarge,
+                    emailStyle: textTheme.bodySmall?.copyWith(
+                      fontSize: 12,
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        data.driverName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.labelLarge,
+                DataCell(
+                  Text(
+                    data.areaName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      fontSize: 13.5,
+                      color: AppColors.textBody,
+                    ),
+                  ),
+                ),
+                DataCell(
+                  AdminSpaceCell(
+                    spaceNumber: data.spaceNumber,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    textStyle: textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    '${BookingUtils.formatShortDate(data.reservation.startTime)}'
+                    ' · ${BookingUtils.formatTimeRange(data.reservation.startTime, data.reservation.endTime)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      fontSize: 13.5,
+                      color: colors.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                DataCell(
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      BookingUtils.formatEgp(
+                        data.reservation.totalPriceMinorUnits,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        data.driverEmail,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
+                      style: textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
-                    ],
+                    ),
+                  ),
+                ),
+                DataCell(
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: BookingStatusPill(status: data.displayStatus),
                   ),
                 ),
               ],
             ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              data.areaName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: AppColors.textBody),
-            ),
-          ),
-          Expanded(
-            flex: 1,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  data.spaceNumber,
-                  style: textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              '$dateText · $timeRange',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: colors.onSurfaceVariant, fontFeatures: [FontFeature.tabularFigures()]),
-            ),
-          ),
-          Expanded(
-            flex: 1,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                total,
-                style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]),
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: BookingStatusPill(status: data.displayStatus),
-            ),
-          ),
         ],
       ),
     );

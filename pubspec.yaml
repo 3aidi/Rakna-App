@@ -39,6 +39,7 @@ dependencies:
   geolocator: ^14.1.2
   intl: ^0.20.3
   fl_chart: ^1.3.2
+  data_table_2: ^3.0.0
   google_fonts: ^9.0.0
   lucide_icons_flutter: ^4.0.5
   toastification: ^3.2.2

@@ -397,16 +397,50 @@ class ReservationRepository {
   /// Returns up to [limit] reservations across all parking areas ordered by
   /// `startTime` descending (single-field index, no composite index needed).
   Future<List<ReservationModel>> getReservations({int limit = 200}) async {
-    if (limit <= 0) return const <ReservationModel>[];
+    final page = await getReservationsPage(limit: limit);
+    return page.reservations;
+  }
+
+  /// Cursor-paginated reservations ordered by `startTime` descending.
+  ///
+  /// Pass the previous page's [lastDocument] as [startAfter] to fetch the
+  /// next page; this removes the old silent 200-row cap in Admin
+  /// Reservations (Phase 2). [hasMore] is true when a full page returned.
+  /// Ordering is the existing single-field `startTime` index, so no schema
+  /// or composite-index change is required.
+  Future<
+    ({
+      List<ReservationModel> reservations,
+      DocumentSnapshot<Object?>? lastDocument,
+      bool hasMore,
+    })
+  >
+  getReservationsPage({
+    int limit = 200,
+    DocumentSnapshot<Object?>? startAfter,
+  }) async {
+    if (limit <= 0) {
+      return (
+        reservations: const <ReservationModel>[],
+        lastDocument: startAfter,
+        hasMore: false,
+      );
+    }
 
     return _runOperation(FirestoreConstants.reservationsCollection, () async {
-      final snapshot = await _firestore
+      var query = _firestore
           .collection(FirestoreConstants.reservationsCollection)
-          .orderBy(FirestoreConstants.fieldStartTime, descending: true)
-          .limit(limit)
-          .get();
+          .orderBy(FirestoreConstants.fieldStartTime, descending: true);
+      if (startAfter != null) {
+        query = query.startAfterDocument(startAfter);
+      }
+      final snapshot = await query.limit(limit).get();
 
-      return _parseReservationDocs(snapshot.docs);
+      return (
+        reservations: _parseReservationDocs(snapshot.docs),
+        lastDocument: snapshot.docs.isEmpty ? startAfter : snapshot.docs.last,
+        hasMore: snapshot.docs.length == limit,
+      );
     });
   }
 
