@@ -232,7 +232,7 @@ class TodayRevenueCard extends StatelessWidget {
                       .map(
                         (s) => LineTooltipItem(
                           'EGP ${s.y.round()}',
-                          textTheme.labelSmall?.copyWith(color: Colors.white),
+                          textTheme.labelSmall!.copyWith(color: Colors.white),
                         ),
                       )
                       .toList(growable: false),
