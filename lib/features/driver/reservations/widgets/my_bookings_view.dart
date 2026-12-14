@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../data/models/area_model.dart';
@@ -186,26 +187,18 @@ class _MyBookingsViewState extends State<MyBookingsView> {
         driverId: driverId,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Reservation cancelled.')));
+      showToast(context, 'Reservation cancelled.', ToastType.success);
       await _loadReservations();
     } on ReservationRepositoryException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.message)));
+      showToast(context, e.message, ToastType.error);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Could not cancel reservation right now. Please try again.',
-            ),
-          ),
-        );
+      showToast(
+        context,
+        'Could not cancel reservation right now. Please try again.',
+        ToastType.error,
+      );
     } finally {
       if (mounted) {
         setState(() => _cancellingId = null);

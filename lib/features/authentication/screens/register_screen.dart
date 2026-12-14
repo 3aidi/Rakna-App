@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_page_scaffold.dart';
@@ -58,10 +59,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       widget.onSuccess();
     } on AuthException catch (e) {
       if (!mounted) return;
-      showAuthError(context, e.message);
+      showToast(context, e.message, ToastType.error);
     } catch (_) {
       if (!mounted) return;
-      showAuthError(context, 'Registration failed. Please try again.');
+      showToast(
+        context,
+        'Registration failed. Please try again.',
+        ToastType.error,
+      );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

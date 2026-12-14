@@ -2,16 +2,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../admin_reservation_helpers.dart';
 import 'admin_icon_rail.dart';
-
-/// Displays a single SnackBar message on [context].
-void showAdminSnackBar(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
-}
 
 /// Shared Admin Web Dashboard scaffold with left [AdminIconRail] and logout.
 class AdminShellScaffold extends StatefulWidget {
@@ -43,11 +37,15 @@ class _AdminShellScaffoldState extends State<AdminShellScaffold> {
     } on AuthException catch (e) {
       if (!mounted) return;
       setState(() => _isLoggingOut = false);
-      showAdminSnackBar(context, e.message);
+      showToast(context, e.message, ToastType.error);
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoggingOut = false);
-      showAdminSnackBar(context, 'Unable to log out right now. Please try again.');
+      showToast(
+        context,
+        'Unable to log out right now. Please try again.',
+        ToastType.error,
+      );
     }
   }
 

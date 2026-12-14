@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/rakna_logo.dart';
 import '../../../../data/repositories/auth_repository.dart';
 import '../../shell/widgets/greeting_header.dart';
@@ -93,7 +94,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     setState(() => _displayName = updatedName);
     widget.onDisplayNameChanged?.call(updatedName);
-    _showMessage('Profile updated.');
+    showToast(context, 'Profile updated.', ToastType.success);
   }
 
   Future<void> _handleLogOut() async {
@@ -131,11 +132,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } on AuthException catch (e) {
       if (!mounted) return;
       setState(() => _isLoggingOut = false);
-      _showMessage(e.message);
+      showToast(context, e.message, ToastType.error);
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoggingOut = false);
-      _showMessage('Unable to log out right now. Please try again.');
+      showToast(
+        context,
+        'Unable to log out right now. Please try again.',
+        ToastType.error,
+      );
     }
   }
 
@@ -187,12 +192,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
     );
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override

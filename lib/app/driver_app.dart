@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:toastification/toastification.dart';
 
 import '../core/constants/app_strings.dart';
 import '../core/router/driver_router.dart';
@@ -69,14 +70,21 @@ class _DriverAppState extends State<DriverApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: AppStrings.driverAppTitle,
-      debugShowCheckedModeBanner: false,
-      navigatorKey: _navigatorKey,
-      initialRoute: DriverRouter.resolveInitialRoute(
-        isAuthenticated: _isAuthenticated,
+    return ToastificationWrapper(
+      config: const ToastificationConfig(
+        alignment: Alignment.topCenter,
+        maxTitleLines: 10,
+        maxDescriptionLines: 10,
       ),
-      onGenerateRoute: DriverRouter.onGenerateRoute,
+      child: MaterialApp(
+        title: AppStrings.driverAppTitle,
+        debugShowCheckedModeBanner: false,
+        navigatorKey: _navigatorKey,
+        initialRoute: DriverRouter.resolveInitialRoute(
+          isAuthenticated: _isAuthenticated,
+        ),
+        onGenerateRoute: DriverRouter.onGenerateRoute,
+      ),
     );
   }
 }
