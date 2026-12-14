@@ -11,6 +11,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/map_constants.dart';
 import '../../../../core/utils/location_service.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/area_repository.dart';
 import '../../../../data/repositories/auth_repository.dart';
@@ -152,16 +153,12 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            result.error ??
-                'Location is unavailable. You can continue exploring the map manually.',
-          ),
-        ),
-      );
+    showToast(
+      context,
+      result.error ??
+          'Location is unavailable. You can continue exploring the map manually.',
+      ToastType.info,
+    );
   }
 
   void _handleSearchFocusChange() {

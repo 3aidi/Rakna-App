@@ -5,13 +5,6 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/widgets/rakna_logo.dart';
 
-/// Shows a single error SnackBar on [context], replacing any current one.
-void showAuthError(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
-}
-
 /// Shared scaffold, header, and footer layout for driver auth screens.
 class AuthPageScaffold extends StatelessWidget {
   const AuthPageScaffold({

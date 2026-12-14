@@ -8,6 +8,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/booking_utils.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/admin_area_repository.dart';
@@ -80,7 +81,11 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
   Future<void> _handleAddArea() async {
     final ownerUid = _adminUid;
     if (ownerUid == null || ownerUid.trim().isEmpty) {
-      showAdminSnackBar(context, 'Please sign in again to add a parking area.');
+      showToast(
+        context,
+        'Please sign in again to add a parking area.',
+        ToastType.error,
+      );
       return;
     }
 
@@ -91,7 +96,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     );
 
     if (saved == true && mounted) {
-      showAdminSnackBar(context, 'Parking area created.');
+      showToast(context, 'Parking area created.', ToastType.success);
       await _loadAreas();
     }
   }
@@ -99,7 +104,11 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
   Future<void> _handleEditArea(AreaModel area) async {
     final areaId = area.id;
     if (areaId == null || areaId.trim().isEmpty) {
-      showAdminSnackBar(context, 'Parking area identifier is missing.');
+      showToast(
+        context,
+        'Parking area identifier is missing.',
+        ToastType.error,
+      );
       return;
     }
 
@@ -119,7 +128,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     );
 
     if (saved == true && mounted) {
-      showAdminSnackBar(context, 'Parking area updated.');
+      showToast(context, 'Parking area updated.', ToastType.success);
       await _loadAreas();
     }
   }
@@ -163,16 +172,20 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
       await widget.adminAreaRepository.deleteArea(areaId);
       if (!mounted) return;
       setState(() => _deletingAreaId = null);
-      showAdminSnackBar(context, 'Parking area deleted.');
+      showToast(context, 'Parking area deleted.', ToastType.success);
       await _loadAreas();
     } on AreaRepositoryException catch (e) {
       if (!mounted) return;
       setState(() => _deletingAreaId = null);
-      showAdminSnackBar(context, e.message);
+      showToast(context, e.message, ToastType.error);
     } catch (_) {
       if (!mounted) return;
       setState(() => _deletingAreaId = null);
-      showAdminSnackBar(context, 'Could not delete parking area right now.');
+      showToast(
+        context,
+        'Could not delete parking area right now.',
+        ToastType.error,
+      );
     }
   }
 

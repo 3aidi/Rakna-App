@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/models/reservation_model.dart';
 import '../../../../data/models/user_model.dart';
@@ -296,7 +297,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Future<void> _handleAddArea() async {
     final ownerUid = FirebaseAuth.instance.currentUser?.uid;
     if (ownerUid == null || ownerUid.trim().isEmpty) {
-      showAdminSnackBar(context, 'Please sign in again to add a parking area.');
+      showToast(
+        context,
+        'Please sign in again to add a parking area.',
+        ToastType.error,
+      );
       return;
     }
 
@@ -307,7 +312,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
 
     if (saved == true && mounted) {
-      showAdminSnackBar(context, 'Parking area created.');
+      showToast(context, 'Parking area created.', ToastType.success);
       await _loadAll();
     }
   }
