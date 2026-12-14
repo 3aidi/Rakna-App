@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:toastification/toastification.dart';
 
 import '../constants/app_colors.dart';
+import '../theme/app_theme.dart';
 
 /// Semantic severity variants supported by [showToast].
 enum ToastType { success, error, info }
@@ -36,12 +37,7 @@ void showToast(
       message,
       softWrap: true,
       maxLines: 10,
-      style: const TextStyle(
-        color: AppColors.textPrimary,
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        height: 1.35,
-      ),
+      style: AppTextStyles.s14w500PrimaryH135,
     ),
     icon: Icon(style.icon, color: style.primaryColor, size: 22),
     primaryColor: style.primaryColor,

@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/search_filter.dart';
 
 /// Owns a search [TextEditingController] + normalized query for a [State],
@@ -66,10 +67,10 @@ class AdminSearchField extends StatelessWidget {
       height: height,
       child: TextField(
         controller: controller,
-        style: const TextStyle(fontSize: 13.5, color: AppColors.textPrimary),
+        style: AppTextStyles.s135Primary,
         decoration: InputDecoration(
           hintText: hintText,
-          hintStyle: TextStyle(fontSize: hintFontSize, color: AppColors.textHint),
+          hintStyle: AppTextStyles.sHint.copyWith(fontSize: hintFontSize),
           prefixIcon: Icon(
             LucideIcons300.search,
             size: iconSize,

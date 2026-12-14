@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
 
 /// Floating status pill banner displayed below the Home search bar for loading,
 /// empty, and area-error states.
@@ -88,11 +89,7 @@ class _StatusPill extends StatelessWidget {
             Flexible(
               child: Text(
                 message,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: AppTextStyles.s13w500Primary,
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
@@ -101,11 +98,7 @@ class _StatusPill extends StatelessWidget {
                 onTap: onAction,
                 child: Text(
                   actionLabel!,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: AppTextStyles.s13BoldBrand,
                 ),
               ),
             ],
@@ -123,10 +116,7 @@ class CurrentLocationMarker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.blue.withValues(alpha: 0.22),
-        shape: BoxShape.circle,
-      ),
+      decoration: AppDecorations.circle(Colors.blue.withValues(alpha: 0.22)),
       alignment: Alignment.center,
       child: Container(
         width: 16,

@@ -1,15 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../admin_reservation_helpers.dart';
 
 /// Shared header label style for admin data tables (audit B2).
-const TextStyle adminTableHeaderStyle = TextStyle(
-  fontSize: 11.5,
-  fontWeight: FontWeight.w600,
-  letterSpacing: 0.4,
-  color: AppColors.textSecondary,
-);
+const TextStyle adminTableHeaderStyle = AppTextStyles.s115w600SecondaryLs04;
 
 /// Driver avatar + name/email cell shared by admin reservation tables.
 class AdminDriverCell extends StatelessWidget {
@@ -25,18 +20,11 @@ class AdminDriverCell extends StatelessWidget {
         Container(
           width: avatarSize,
           height: avatarSize,
-          decoration: const BoxDecoration(
-            color: AppColors.primaryTint,
-            shape: BoxShape.circle,
-          ),
+          decoration: AppDecorations.primaryTintCircle,
           alignment: Alignment.center,
           child: Text(
             item.driverInitials,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primary,
-            ),
+            style: AppTextStyles.s11w700Brand,
           ),
         ),
         const SizedBox(width: 10),
@@ -49,20 +37,13 @@ class AdminDriverCell extends StatelessWidget {
                 item.driverName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
+                style: AppTextStyles.s13w600Primary,
               ),
               Text(
                 item.driverEmail,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTextStyles.s115Secondary,
               ),
             ],
           ),
@@ -84,17 +65,10 @@ class AdminSpaceCell extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceSubtle,
-          borderRadius: BorderRadius.circular(8),
-        ),
+        decoration: AppDecorations.surfaceSubtle8,
         child: Text(
           spaceNumber,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
+          style: AppTextStyles.s12w700Primary,
         ),
       ),
     );

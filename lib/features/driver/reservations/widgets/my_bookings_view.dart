@@ -6,10 +6,11 @@ import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
-import '../../../../core/widgets/app_toast.dart';
-import '../../../../core/widgets/status_views.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/booking_utils.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/models/reservation_model.dart';
 import '../../../../data/repositories/area_repository.dart';
@@ -225,19 +226,12 @@ class _MyBookingsViewState extends State<MyBookingsView> {
                       children: [
                         Text(
                           'My Bookings',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
+                          style: AppTextStyles.s22BoldPrimary,
                         ),
                         SizedBox(height: 2),
                         Text(
                           'Track your upcoming and past reservations',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
+                          style: AppTextStyles.s13Secondary,
                         ),
                       ],
                     ),

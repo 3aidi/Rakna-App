@@ -2,7 +2,7 @@ import 'package:data_table_2/data_table_2.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../admin_reservation_helpers.dart';
@@ -32,11 +32,7 @@ class RecentBookingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
+      decoration: AppDecorations.whiteRadiusMdCardBorder,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -48,19 +44,12 @@ class RecentBookingsCard extends StatelessWidget {
                   children: [
                     Text(
                       'Recent bookings',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: AppTextStyles.s17w700Primary,
                     ),
                     SizedBox(height: 2),
                     Text(
                       'Latest reservations across all areas',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: AppTextStyles.s125Secondary,
                     ),
                   ],
                 ),
@@ -79,10 +68,7 @@ class RecentBookingsCard extends StatelessWidget {
                   children: [
                     Text(
                       'View all',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: AppTextStyles.s135w600,
                     ),
                     SizedBox(width: 2),
                     Icon(Icons.chevron_right_rounded, size: 18),
@@ -160,10 +146,7 @@ class RecentBookingsCard extends StatelessWidget {
                     data.areaName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      color: AppColors.textBody,
-                    ),
+                    style: AppTextStyles.s135Body,
                   ),
                 ),
                 DataCell(AdminSpaceCell(spaceNumber: data.spaceNumber)),
@@ -173,11 +156,7 @@ class RecentBookingsCard extends StatelessWidget {
                     ' · ${BookingUtils.formatTimeRange(data.reservation.startTime, data.reservation.endTime)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      color: AppColors.textSecondary,
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
+                    style: AppTextStyles.s135SecondaryTabular,
                   ),
                 ),
                 DataCell(
@@ -187,12 +166,7 @@ class RecentBookingsCard extends StatelessWidget {
                       BookingUtils.formatEgp(
                         data.reservation.totalPriceMinorUnits,
                       ),
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
+                      style: AppTextStyles.s135w700PrimaryTabular,
                     ),
                   ),
                 ),

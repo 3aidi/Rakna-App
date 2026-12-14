@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
 
@@ -36,10 +37,7 @@ class SearchSuggestionsPanel extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
       child: Container(
         constraints: const BoxConstraints(maxHeight: 260),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-          border: Border.all(color: AppColors.border),
-        ),
+        decoration: AppDecorations.outlineRadiusMdBorder,
         child: _buildBody(trimmedQuery),
       ),
     );
@@ -84,11 +82,7 @@ class SearchSuggestionsPanel extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Text(
             headerText,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
-            ),
+            style: AppTextStyles.s12w600Secondary,
           ),
         ),
         Flexible(
@@ -116,18 +110,11 @@ class SearchSuggestionsPanel extends StatelessWidget {
                       Container(
                         width: 32,
                         height: 32,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primarySoft,
-                          shape: BoxShape.circle,
-                        ),
+                        decoration: AppDecorations.primarySoftCircle,
                         alignment: Alignment.center,
                         child: const Text(
                           'P',
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
+                          style: AppTextStyles.s14BoldBrand,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -139,21 +126,14 @@ class SearchSuggestionsPanel extends StatelessWidget {
                               area.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
+                              style: AppTextStyles.s14w600Primary,
                             ),
                             const SizedBox(height: 2),
                             Text(
                               area.address,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
+                              style: AppTextStyles.s12Secondary,
                             ),
                           ],
                         ),
@@ -164,17 +144,10 @@ class SearchSuggestionsPanel extends StatelessWidget {
                           horizontal: 8,
                           vertical: 4,
                         ),
-                        decoration: BoxDecoration(
-                          color: AppColors.primarySoft,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                        decoration: AppDecorations.primarySoft8,
                         child: Text(
                           entry.distanceLabel,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
-                          ),
+                          style: AppTextStyles.s12w600Brand,
                         ),
                       ),
                     ],

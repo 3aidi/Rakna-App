@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 
 /// Top header row with optional back button, title/subtitle, and close button.
 class BookingSheetHeader extends StatelessWidget {
@@ -32,19 +33,12 @@ class BookingSheetHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
+                style: AppTextStyles.s19BoldPrimary,
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTextStyles.s125Secondary,
               ),
             ],
           ),
@@ -105,19 +99,11 @@ class BookingSectionTitle extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
+          style: AppTextStyles.s14w700Primary,
         ),
         Text(
           trailing,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: trailingColor,
-          ),
+          style: AppTextStyles.s125w600.copyWith(color: trailingColor),
         ),
       ],
     );
@@ -146,11 +132,7 @@ class BookingDetailRow extends StatelessWidget {
     final valueWidget = Text(
       value,
       textAlign: TextAlign.right,
-      style: TextStyle(
-        fontSize: 13.5,
-        fontWeight: FontWeight.w700,
-        color: valueColor,
-      ),
+      style: AppTextStyles.s135w700.copyWith(color: valueColor),
     );
 
     return Column(
@@ -162,10 +144,7 @@ class BookingDetailRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTextStyles.s135Secondary,
               ),
               const SizedBox(width: 12),
               Expanded(

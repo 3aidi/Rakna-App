@@ -2,7 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
 
@@ -43,11 +43,7 @@ class ParkingAreasCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
+      decoration: AppDecorations.whiteRadiusMdCardBorder,
       child: _buildContent(),
     );
   }
@@ -68,20 +64,13 @@ class ParkingAreasCard extends StatelessWidget {
           children: [
             const Text(
               'Parking areas',
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTextStyles.s135w500Secondary,
             ),
             const Spacer(),
             Container(
               width: 34,
               height: 34,
-              decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(10),
-              ),
+              decoration: AppDecorations.primarySoft10,
               alignment: Alignment.center,
               child: const Icon(
                 LucideIcons300.mapPin,
@@ -98,19 +87,12 @@ class ParkingAreasCard extends StatelessWidget {
           children: [
             Text(
               '$activeAreasCount',
-              style: const TextStyle(
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-              ),
+              style: AppTextStyles.s30w800Primary,
             ),
             const SizedBox(width: 8),
             Text(
               '· $totalSpaces ${totalSpaces == 1 ? 'space' : 'spaces'}',
-              style: const TextStyle(
-                fontSize: 13.5,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTextStyles.s135Secondary,
             ),
           ],
         ),
@@ -139,22 +121,13 @@ class ParkingAreasCard extends StatelessWidget {
                             topAreas[i].area.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
-                            ),
+                            style: AppTextStyles.s135w600Primary,
                           ),
                         ),
                         const SizedBox(width: 12),
                         Text(
                           '${topAreas[i].usedSpaces} / ${topAreas[i].totalSpaces} occupied',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
+                          style: AppTextStyles.s125w600SecondaryTabular,
                         ),
                       ],
                     ),

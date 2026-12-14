@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 
 /// Top Profile banner with blue gradient, overlapping circular initials avatar,
 /// rounded sheet edge, user identity details, and outlined Edit button.
@@ -72,10 +73,7 @@ class ProfileHeader extends StatelessWidget {
                 child: Container(
                   width: 170,
                   height: 170,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
+                  decoration: AppDecorations.circle(Colors.white.withValues(alpha: 0.08)),
                 ),
               ),
               Positioned(
@@ -84,10 +82,7 @@ class ProfileHeader extends StatelessWidget {
                 child: Container(
                   width: 150,
                   height: 150,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.06),
-                  ),
+                  decoration: AppDecorations.circle(Colors.white.withValues(alpha: 0.06)),
                 ),
               ),
             ],
@@ -120,12 +115,7 @@ class ProfileHeader extends StatelessWidget {
                       displayName,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                        height: 1.2,
-                      ),
+                      style: AppTextStyles.s22BoldPrimaryH12,
                     ),
                     if (email.trim().isNotEmpty) ...[
                       const SizedBox(height: 4),
@@ -133,10 +123,7 @@ class ProfileHeader extends StatelessWidget {
                         email,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: AppTextStyles.s14Secondary,
                       ),
                     ],
                   ],
@@ -148,7 +135,7 @@ class ProfileHeader extends StatelessWidget {
                 icon: const Icon(LucideIcons300.pencil, size: 15),
                 label: const Text(
                   'Edit',
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  style: AppTextStyles.s135w600,
                 ),
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.primary,
@@ -185,12 +172,7 @@ class ProfileHeader extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               initials,
-              style: const TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-                letterSpacing: 0.5,
-              ),
+              style: AppTextStyles.s28BoldWhiteLs05,
             ),
           ),
         ),

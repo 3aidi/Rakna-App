@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/theme/app_theme.dart';
 
 /// Top floating search bar for filtering loaded parking areas locally,
 /// built on material_ui [SearchBar] styled to the Parkway look (audit B4).
@@ -33,10 +34,10 @@ class ParkingSearchBar extends StatelessWidget {
       onChanged: onChanged,
       hintText: 'Search parking in Egypt...',
       hintStyle: const WidgetStatePropertyAll<TextStyle>(
-        TextStyle(color: AppColors.textSecondary, fontSize: 15),
+        AppTextStyles.s15Secondary,
       ),
       textStyle: const WidgetStatePropertyAll<TextStyle>(
-        TextStyle(color: AppColors.textPrimary, fontSize: 15),
+        AppTextStyles.s15Primary,
       ),
       leading: const Icon(Icons.search, color: AppColors.primary, size: 22),
       trailing: [

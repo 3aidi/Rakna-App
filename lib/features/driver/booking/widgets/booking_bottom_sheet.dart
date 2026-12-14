@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/models/reservation_model.dart';
@@ -398,10 +398,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
               child: Container(
                 width: 38,
                 height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.borderStrong,
-                  borderRadius: BorderRadius.circular(2),
-                ),
+                decoration: AppDecorations.borderStrong2,
               ),
             ),
             const SizedBox(height: 12),

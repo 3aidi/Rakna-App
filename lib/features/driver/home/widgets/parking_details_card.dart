@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../data/models/area_model.dart';
 
@@ -41,11 +42,7 @@ class ParkingDetailsCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         child: Container(
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppColors.cardBorder),
-          ),
+          decoration: AppDecorations.white22CardBorder,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -61,12 +58,7 @@ class ParkingDetailsCard extends StatelessWidget {
                           area.name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                            height: 1.2,
-                          ),
+                          style: AppTextStyles.s18BoldPrimaryH12,
                         ),
                         if (subtitle.isNotEmpty) ...[
                           const SizedBox(height: 4),
@@ -74,11 +66,7 @@ class ParkingDetailsCard extends StatelessWidget {
                             subtitle,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.textSecondary,
-                              height: 1.3,
-                            ),
+                            style: AppTextStyles.s13SecondaryH13,
                           ),
                         ],
                       ],
@@ -90,28 +78,17 @@ class ParkingDetailsCard extends StatelessWidget {
                       horizontal: 11,
                       vertical: 7,
                     ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    decoration: AppDecorations.primarySoft12,
                     child: Text.rich(
                       TextSpan(
                         children: [
                           TextSpan(
                             text: priceText,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
+                            style: AppTextStyles.s15BoldBrand,
                           ),
                           const TextSpan(
                             text: ' / h',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textSecondary,
-                            ),
+                            style: AppTextStyles.s12w500Secondary,
                           ),
                         ],
                       ),
@@ -126,10 +103,7 @@ class ParkingDetailsCard extends StatelessWidget {
                       child: Container(
                         width: 32,
                         height: 32,
-                        decoration: const BoxDecoration(
-                          color: AppColors.surfaceSubtle,
-                          shape: BoxShape.circle,
-                        ),
+                        decoration: AppDecorations.surfaceSubtleCircle,
                         alignment: Alignment.center,
                         child: const Icon(
                           LucideIcons300.x,
@@ -151,29 +125,19 @@ class ParkingDetailsCard extends StatelessWidget {
                       horizontal: 10,
                       vertical: 6,
                     ),
-                    decoration: BoxDecoration(
-                      color: AppColors.successSoft,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
+                    decoration: AppDecorations.successSoft20,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
                           width: 7,
                           height: 7,
-                          decoration: const BoxDecoration(
-                            color: AppColors.statusActive,
-                            shape: BoxShape.circle,
-                          ),
+                          decoration: AppDecorations.statusActiveCircle,
                         ),
                         const SizedBox(width: 6),
                         Text(
                           '${area.totalSpaces} ${area.totalSpaces == 1 ? 'spot' : 'spots'} available',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.success,
-                          ),
+                          style: AppTextStyles.s12w600Success,
                         ),
                       ],
                     ),
@@ -195,7 +159,7 @@ class ParkingDetailsCard extends StatelessWidget {
                   ),
                   child: const Text(
                     'Reserve a spot',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: AppTextStyles.s16Bold,
                   ),
                 ),
               ),

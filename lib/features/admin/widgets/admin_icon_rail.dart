@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/rakna_logo.dart';
 
 /// Top-level sections represented in the Admin Web Dashboard navigation rail.
@@ -52,26 +53,14 @@ class AdminIconRail extends StatelessWidget {
           color: AppColors.textSecondary,
           size: 20,
         ),
-        selectedLabelTextStyle: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: AppColors.primary,
-        ),
-        unselectedLabelTextStyle: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w500,
-          color: AppColors.textSecondary,
-        ),
+        selectedLabelTextStyle: AppTextStyles.s11w600Brand,
+        unselectedLabelTextStyle: AppTextStyles.s11w500Secondary,
         leading: Padding(
           padding: const EdgeInsets.only(top: 22, bottom: 24),
           child: Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.cardBorder),
-            ),
+            decoration: AppDecorations.white12CardBorder,
             alignment: Alignment.center,
             child: const RaknaLogo(size: 26),
           ),
@@ -116,11 +105,7 @@ class AdminIconRail extends StatelessWidget {
                         const SizedBox(height: 4),
                         const Text(
                           'Log Out',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.textSecondary,
-                          ),
+                          style: AppTextStyles.s11w500Secondary,
                         ),
                       ],
                     ),
@@ -130,18 +115,11 @@ class AdminIconRail extends StatelessWidget {
                 Container(
                   width: 36,
                   height: 36,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primarySoft,
-                    shape: BoxShape.circle,
-                  ),
+                  decoration: AppDecorations.primarySoftCircle,
                   alignment: Alignment.center,
                   child: Text(
                     adminInitials,
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: AppTextStyles.s12w700Brand,
                   ),
                 ),
                 const SizedBox(height: 20),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/status_views.dart';
@@ -52,31 +53,20 @@ class BookingSpacesStep extends StatelessWidget {
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceSubtle,
-            borderRadius: BorderRadius.circular(12),
-          ),
+          decoration: AppDecorations.surfaceSubtle12,
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   '${BookingUtils.formatShortDate(startLocal)} · ${BookingUtils.formatTimeRange(startLocal, endLocal)}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTextStyles.s13w600Primary,
                 ),
               ),
               GestureDetector(
                 onTap: onEditTime,
                 child: const Text(
                   'Edit',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
-                  ),
+                  style: AppTextStyles.s13BoldBrand,
                 ),
               ),
             ],
@@ -145,22 +135,14 @@ class BookingSpacesStep extends StatelessWidget {
                 child: GestureDetector(
                   onTap: isTaken ? null : () => onSpaceSelected(space),
                   child: Container(
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: borderColor, width: 1.2),
-                    ),
+                    decoration: AppDecorations.bordered(bg, 10, borderColor, borderWidth: 1.2),
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 2),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
                         space.spaceNumber,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: textColor,
-                        ),
+                        style: AppTextStyles.s13Bold.copyWith(color: textColor),
                       ),
                     ),
                   ),
@@ -176,7 +158,7 @@ class BookingSpacesStep extends StatelessWidget {
             child: Text(
               'Tap a free space to review your booking',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              style: AppTextStyles.s13Secondary,
             ),
           )
         else
@@ -230,18 +212,10 @@ class BookingNoSpacesStep extends StatelessWidget {
                 'All spaces at ${area.name} are booked during this interval.',
             extra: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppColors.dangerSoft,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.dangerBorder),
-              ),
+              decoration: AppDecorations.dangerSoft12DangerBorder,
               child: Text(
                 '${BookingUtils.formatShortDate(startLocal)} · ${BookingUtils.formatTimeRange(startLocal, endLocal)}',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.danger,
-                ),
+                style: AppTextStyles.s13w700Danger,
               ),
             ),
           ),
@@ -274,16 +248,12 @@ class _LegendDot extends StatelessWidget {
         Container(
           width: 12,
           height: 12,
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: border),
-          ),
+          decoration: AppDecorations.bordered(fill, 4, border),
         ),
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: AppTextStyles.s12Secondary,
         ),
       ],
     );

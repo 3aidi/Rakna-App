@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/rakna_logo.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -155,10 +156,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           Container(
                             width: 44,
                             height: 44,
-                            decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                            decoration: AppDecorations.primarySoft12,
                             alignment: Alignment.center,
                             child: const RaknaLogo(size: 28),
                           ),
@@ -169,18 +167,11 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                               children: [
                                 Text(
                                   AppStrings.adminAppTitle,
-                                  style: TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.textPrimary,
-                                  ),
+                                  style: AppTextStyles.s22BoldPrimary,
                                 ),
                                 Text(
                                   'Sign in with an authorized admin account',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.textSecondary,
-                                  ),
+                                  style: AppTextStyles.s13Secondary,
                                 ),
                               ],
                             ),
@@ -213,11 +204,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         const SizedBox(height: AppDimensions.spacingMd),
                         Container(
                           padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.dangerSoft,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.dangerBorder),
-                          ),
+                          decoration: AppDecorations.dangerSoft12DangerBorder,
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -230,11 +217,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                               Expanded(
                                 child: Text(
                                   _errorMessage!,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.danger,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                  style: AppTextStyles.s13w500Danger,
                                 ),
                               ),
                             ],

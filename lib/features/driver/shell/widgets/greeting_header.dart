@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 
 /// Top Driver Home header displaying a time-based greeting, user first name,
 /// and uppercase initial avatar.
@@ -59,24 +60,14 @@ class GreetingHeader extends StatelessWidget {
                 greeting,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
-                  height: 1.2,
-                ),
+                style: AppTextStyles.s13w500SecondaryH12,
               ),
               const SizedBox(height: 2),
               Text(
                 firstName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                  height: 1.2,
-                ),
+                style: AppTextStyles.s22BoldPrimaryH12,
               ),
             ],
           ),
@@ -100,11 +91,7 @@ class GreetingHeader extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(
             initial,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primary,
-            ),
+            style: AppTextStyles.s18BoldBrand,
           ),
         ),
       ],

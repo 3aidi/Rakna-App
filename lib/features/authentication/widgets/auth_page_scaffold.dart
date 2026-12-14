@@ -1,8 +1,8 @@
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/rakna_logo.dart';
 
 /// Shared scaffold, header, and footer layout for driver auth screens.
@@ -71,32 +71,20 @@ class AuthPageScaffold extends StatelessWidget {
                                 SizedBox(width: 10),
                                 Text(
                                   'Rakna',
-                                  style: TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.primary,
-                                    letterSpacing: -0.3,
-                                  ),
+                                  style: AppTextStyles.s20w800BrandLsM03,
                                 ),
                               ],
                             ),
                             const SizedBox(height: 18),
                             Text(
                               title!,
-                              style: const TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black,
-                              ),
+                              style: AppTextStyles.s28BoldBlack,
                             ),
                             if (subtitle != null) ...[
                               const SizedBox(height: 8),
                               Text(
                                 subtitle!,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  color: AppColors.textSecondary,
-                                ),
+                                style: AppTextStyles.s15Secondary,
                               ),
                             ],
                             const SizedBox(height: 28),
@@ -110,18 +98,13 @@ class AuthPageScaffold extends StatelessWidget {
                                 children: [
                                   Text(
                                     bottomPrompt!,
-                                    style: const TextStyle(
-                                      color: AppColors.textSecondary,
-                                    ),
+                                    style: AppTextStyles.sSecondary,
                                   ),
                                   GestureDetector(
                                     onTap: isLoading ? null : onBottomAction,
                                     child: Text(
                                       bottomActionLabel!,
-                                      style: const TextStyle(
-                                        color: AppColors.primary,
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                                      style: AppTextStyles.sBoldBrand,
                                     ),
                                   ),
                                 ],

@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 
 /// Percentage change or `"New"` badge pill shared by Admin Overview KPI cards.
 class DeltaPill extends StatelessWidget {
@@ -21,17 +22,10 @@ class DeltaPill extends StatelessWidget {
     if (isNew) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: AppColors.successSoft,
-          borderRadius: BorderRadius.circular(20),
-        ),
+        decoration: AppDecorations.successSoft20,
         child: Text(
           comparisonSuffix == null ? 'New' : 'New · $comparisonSuffix',
-          style: const TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w600,
-            color: AppColors.success,
-          ),
+          style: AppTextStyles.s115w600Success,
         ),
       );
     }
@@ -49,10 +43,7 @@ class DeltaPill extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      decoration: AppDecorations.rounded(bgColor, 20),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -60,11 +51,7 @@ class DeltaPill extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: fgColor,
-            ),
+            style: AppTextStyles.s115w600.copyWith(color: fgColor),
           ),
         ],
       ),

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/map_constants.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/osm_attribution.dart';
 import '../../../../data/models/area_model.dart';
@@ -243,11 +244,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
             Expanded(
               child: Text(
                 _isEditing ? 'Edit Parking Area' : 'Add Parking Area',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
+                style: AppTextStyles.s18w700Primary,
               ),
             ),
             IconButton(
@@ -298,28 +295,18 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                       SizedBox(width: 6),
                       Text(
                         'Location *',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: AppTextStyles.s13w600Secondary,
                       ),
                       Spacer(),
                       Text(
                         'Click the map to place a pin',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: AppTextStyles.s12Secondary,
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.border),
-                    ),
+                    decoration: AppDecorations.outline12Border,
                     child: Padding(
                       padding: const EdgeInsets.all(1),
                       child: RepaintBoundary(
@@ -379,23 +366,10 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                                           horizontal: 10,
                                           vertical: 5,
                                         ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withValues(
-                                            alpha: 0.92,
-                                          ),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                          border: Border.all(
-                                            color: AppColors.border,
-                                          ),
-                                        ),
+                                        decoration: AppDecorations.bordered(Colors.white.withValues( alpha: 0.92, ), 8, AppColors.border),
                                         child: const Text(
                                           'No pin placed yet',
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w500,
-                                            color: AppColors.textSecondary,
-                                          ),
+                                          style: AppTextStyles.s115w500Secondary,
                                         ),
                                       ),
                                     ),
@@ -520,11 +494,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                     const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.dangerSoft,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.dangerBorder),
-                      ),
+                      decoration: AppDecorations.dangerSoft10DangerBorder,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -537,11 +507,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                           Expanded(
                             child: Text(
                               _errorMessage!,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppColors.danger,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              style: AppTextStyles.s13w500Danger,
                             ),
                           ),
                         ],
@@ -601,10 +567,7 @@ class _MapZoomButton extends StatelessWidget {
         child: Container(
           width: 28,
           height: 28,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.border),
-          ),
+          decoration: AppDecorations.outline8Border,
           alignment: Alignment.center,
           child: Icon(icon, size: 15, color: AppColors.textPrimary),
         ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
+import '../theme/app_theme.dart';
 
 /// Shared loading state indicator used across screens and inline panels.
 class StatusLoadingView extends StatelessWidget {
@@ -36,10 +37,7 @@ class StatusLoadingView extends StatelessWidget {
               Expanded(
                 child: Text(
                   message!,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textBody,
-                  ),
+                  style: AppTextStyles.s14Body,
                 ),
               ),
             ],
@@ -57,10 +55,7 @@ class StatusLoadingView extends StatelessWidget {
           Text(
             message!,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 14,
-              color: AppColors.textSecondary,
-            ),
+            style: AppTextStyles.s14Secondary,
           ),
         ],
       ],
@@ -102,7 +97,7 @@ class StatusErrorView extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(fontSize: 13, color: AppColors.textBody),
+                style: AppTextStyles.s13Body,
               ),
             ),
             if (onRetry != null)
@@ -124,7 +119,7 @@ class StatusErrorView extends StatelessWidget {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          style: AppTextStyles.s14Secondary,
         ),
         if (onRetry != null) ...[
           const SizedBox(height: 16),
@@ -191,7 +186,7 @@ class StatusEmptyView extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(fontSize: 14, color: AppColors.textBody),
+                style: AppTextStyles.s14Body,
               ),
             ),
           ],
@@ -209,31 +204,21 @@ class StatusEmptyView extends StatelessWidget {
         Container(
           width: iconContainerSize,
           height: iconContainerSize,
-          decoration: BoxDecoration(
-            color: iconBackgroundColor,
-            shape: BoxShape.circle,
-          ),
+          decoration: AppDecorations.circle(iconBackgroundColor),
           child: Icon(icon, size: iconSize, color: iconColor),
         ),
         const SizedBox(height: 14),
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
+          style: AppTextStyles.s18BoldPrimary,
         ),
         if (subtitle != null) ...[
           const SizedBox(height: 6),
           Text(
             subtitle!,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 13.5,
-              color: AppColors.textSecondary,
-            ),
+            style: AppTextStyles.s135Secondary,
           ),
         ],
         if (extra != null) ...[const SizedBox(height: 16), extra!],

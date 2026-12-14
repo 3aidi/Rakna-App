@@ -2,7 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../data/models/reservation_model.dart';
 
@@ -34,11 +34,7 @@ class ReservationCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(color: AppColors.border),
-      ),
+      decoration: AppDecorations.whiteRadiusMdBorder,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -50,11 +46,7 @@ class ReservationCard extends StatelessWidget {
                   children: [
                     Text(
                       areaName,
-                      style: const TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: AppTextStyles.s165BoldPrimary,
                     ),
                     if ((areaAddress ?? '').trim().isNotEmpty) ...[
                       const SizedBox(height: 2),
@@ -62,10 +54,7 @@ class ReservationCard extends StatelessWidget {
                         areaAddress!.trim(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: AppTextStyles.s125Secondary,
                       ),
                     ],
                   ],
@@ -77,17 +66,10 @@ class ReservationCard extends StatelessWidget {
                   horizontal: 10,
                   vertical: 4,
                 ),
-                decoration: BoxDecoration(
-                  color: badge.fill,
-                  borderRadius: BorderRadius.circular(20),
-                ),
+                decoration: AppDecorations.rounded(badge.fill, 20),
                 child: Text(
                   badge.label,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.bold,
-                    color: badge.text,
-                  ),
+                  style: AppTextStyles.s115Bold.copyWith(color: badge.text),
                 ),
               ),
             ],
@@ -97,17 +79,10 @@ class ReservationCard extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                decoration: AppDecorations.primarySoft8,
                 child: Text(
                   'Space $spaceNumber',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
-                  ),
+                  style: AppTextStyles.s12BoldBrand,
                 ),
               ),
               const SizedBox(width: 10),
@@ -123,11 +98,7 @@ class ReservationCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         BookingUtils.formatFullDate(reservation.startTime),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: AppTextStyles.s13w500Secondary,
                       ),
                     ),
                   ],
@@ -154,12 +125,7 @@ class ReservationCard extends StatelessWidget {
                           reservation.startTime,
                           reservation.endTime,
                         ),
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
+                        style: AppTextStyles.s135w600PrimaryTabular,
                       ),
                     ),
                   ],
@@ -168,12 +134,7 @@ class ReservationCard extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 BookingUtils.formatEgp(reservation.totalPriceMinorUnits),
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
+                style: AppTextStyles.s15BoldPrimaryTabular,
               ),
             ],
           ),
@@ -184,11 +145,7 @@ class ReservationCard extends StatelessWidget {
             children: [
               const Text(
                 'Pay at parking',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTextStyles.s12w500Secondary,
               ),
               const Spacer(),
               if (onCancel != null)
@@ -207,11 +164,7 @@ class ReservationCard extends StatelessWidget {
                         )
                       : const Text(
                           'Cancel Reservation',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.danger,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: AppTextStyles.s13w600Danger,
                         ),
                 ),
             ],

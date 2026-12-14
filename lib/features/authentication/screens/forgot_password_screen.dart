@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -72,10 +73,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             Container(
               width: 72,
               height: 72,
-              decoration: const BoxDecoration(
-                color: AppColors.primarySoft,
-                shape: BoxShape.circle,
-              ),
+              decoration: AppDecorations.primarySoftCircle,
               child: const Icon(
                 Icons.mark_email_read_outlined,
                 color: AppColors.primary,
@@ -86,20 +84,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             const Text(
               'Check your email',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
-              ),
+              style: AppTextStyles.s28BoldBlack,
             ),
             const SizedBox(height: 8),
             Text(
               'We sent a password reset link to ${_emailController.text.trim()}.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 15,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTextStyles.s15Secondary,
             ),
             const SizedBox(height: 32),
             PrimaryButton(

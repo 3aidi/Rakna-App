@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../constants/app_colors.dart';
+import '../theme/app_theme.dart';
 
 /// Shared confirmation dialog (audit B10).
 ///
@@ -30,10 +30,7 @@ Future<bool> showConfirmDialog(
           child: Text(
             confirmLabel,
             style: destructive
-                ? const TextStyle(
-                    color: AppColors.danger,
-                    fontWeight: FontWeight.w600,
-                  )
+                ? AppTextStyles.sw600Danger
                 : null,
           ),
         ),

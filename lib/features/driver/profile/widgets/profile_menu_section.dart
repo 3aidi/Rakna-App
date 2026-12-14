@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/theme/app_theme.dart';
 
 /// Rounded card section displaying driver profile rows under an uppercase title.
 class ProfileMenuSection extends StatelessWidget {
@@ -23,12 +24,7 @@ class ProfileMenuSection extends StatelessWidget {
           padding: const EdgeInsets.only(left: 4, bottom: 10),
           child: Text(
             title,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.1,
-              color: AppColors.textSecondary,
-            ),
+            style: AppTextStyles.s12w700SecondaryLs11,
           ),
         ),
         Container(

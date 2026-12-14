@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
 
 /// Shared styled form field used across the authentication screens.
@@ -52,7 +53,7 @@ class AuthTextField extends StatelessWidget {
       validator: validator,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 15),
+        hintStyle: AppTextStyles.s15Secondary,
         prefixIcon: Icon(icon, color: AppColors.textSecondary, size: 19),
         suffixIcon: toggle == null
             ? null
@@ -95,11 +96,7 @@ class AuthTextField extends StatelessWidget {
       children: [
         Text(
           label!,
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
+          style: AppTextStyles.s135w600Primary,
         ),
         const SizedBox(height: 6),
         field,

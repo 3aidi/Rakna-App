@@ -2,7 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/status_views.dart';
 import 'delta_pill.dart';
 
@@ -37,11 +37,7 @@ class TodayBookingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
+      decoration: AppDecorations.whiteRadiusMdCardBorder,
       child: _buildContent(),
     );
   }
@@ -62,11 +58,7 @@ class TodayBookingsCard extends StatelessWidget {
           children: [
             const Text(
               "Today's bookings",
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTextStyles.s135w500Secondary,
             ),
             const Spacer(),
             if (isNewDelta || deltaPercent != null)
@@ -80,13 +72,7 @@ class TodayBookingsCard extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           '$totalCount',
-          style: const TextStyle(
-            fontSize: 30,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
-            letterSpacing: -0.5,
-            fontFeatures: [FontFeature.tabularFigures()],
-          ),
+          style: AppTextStyles.s30w800PrimaryLsM05Tabular,
         ),
         const SizedBox(height: 14),
         if (totalCount == 0)
@@ -121,24 +107,17 @@ class TodayBookingsCard extends StatelessWidget {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceLight,
-            borderRadius: BorderRadius.circular(10),
-          ),
+          decoration: AppDecorations.surfaceLight10,
           child: Row(
             children: [
               const Text(
                 'Peak hour',
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                style: AppTextStyles.s13Secondary,
               ),
               const Spacer(),
               Text(
                 peakHourRange ?? '—',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
+                style: AppTextStyles.s13w700Primary,
               ),
             ],
           ),
@@ -166,24 +145,17 @@ class _BookingSplitRow extends StatelessWidget {
         Container(
           width: 8,
           height: 8,
-          decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          decoration: AppDecorations.circle(dotColor),
         ),
         const SizedBox(width: 10),
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 13.5,
-            color: AppColors.textSecondary,
-          ),
+          style: AppTextStyles.s135Secondary,
         ),
         const Spacer(),
         Text(
           '$count',
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
+          style: AppTextStyles.s14w700Primary,
         ),
       ],
     );

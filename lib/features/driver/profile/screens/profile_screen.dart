@@ -6,9 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_toast.dart';
-import '../../../../core/widgets/rakna_logo.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/rakna_logo.dart';
 import '../../../../data/repositories/auth_repository.dart';
 import '../../shell/widgets/greeting_header.dart';
 import '../widgets/edit_profile_dialog.dart';
@@ -136,10 +137,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             SizedBox(width: 10),
             Text(
               'About Rakna',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
+              style: AppTextStyles.sBoldPrimary,
             ),
           ],
         ),
@@ -149,20 +147,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             Text(
               'Rakna helps drivers across Egypt discover nearby parking areas, check space availability, and reserve parking spots in advance with Pay at Parking in EGP.',
-              style: TextStyle(
-                fontSize: 14,
-                color: AppColors.textSecondary,
-                height: 1.45,
-              ),
+              style: AppTextStyles.s14SecondaryH145,
             ),
             SizedBox(height: 12),
             Text(
               'Version ${AppStrings.appVersion}',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
+              style: AppTextStyles.s13w600Primary,
             ),
           ],
         ),
@@ -225,10 +215,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const Center(
                     child: Text(
                       'Rakna · Version ${AppStrings.appVersion}',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.textHint,
-                      ),
+                      style: AppTextStyles.s125Hint,
                     ),
                   ),
                 ],

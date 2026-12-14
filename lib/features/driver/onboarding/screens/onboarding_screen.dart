@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
 
 class OnboardingScreen extends StatelessWidget {
@@ -73,23 +73,14 @@ class OnboardingScreen extends StatelessWidget {
                           const Text(
                             'Find the best Rakna',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 32,
-                              fontWeight: FontWeight.bold,
-                              height: 1.25,
-                            ),
+                            style: AppTextStyles.s32BoldWhiteH125,
                           ),
                           const SizedBox(height: 20),
                           const Text(
                             'Discover nearby parking areas, check live space '
                             'availability, and reserve your spot in advance.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: AppColors.borderStrong,
-                              fontSize: 15,
-                              height: 1.5,
-                            ),
+                            style: AppTextStyles.s15BorderStrongH15,
                           ),
                           const SizedBox(height: 36),
                           PrimaryButton(
@@ -102,10 +93,7 @@ class OnboardingScreen extends StatelessWidget {
                             children: [
                               const Text(
                                 'Already have an account? ',
-                                style: TextStyle(
-                                  color: AppColors.textHint,
-                                  fontSize: 14,
-                                ),
+                                style: AppTextStyles.s14Hint,
                               ),
                               TextButton(
                                 onPressed: onSignIn,
@@ -117,11 +105,7 @@ class OnboardingScreen extends StatelessWidget {
                                 ),
                                 child: const Text(
                                   AppStrings.signIn,
-                                  style: TextStyle(
-                                    color: Color.fromARGB(255, 13, 19, 190),
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                  style: AppTextStyles.s14BoldArgb,
                                 ),
                               ),
                             ],

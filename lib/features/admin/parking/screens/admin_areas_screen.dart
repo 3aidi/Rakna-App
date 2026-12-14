@@ -7,16 +7,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/app_toast.dart';
-import '../../../../core/widgets/status_views.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
-import '../../../widgets/reservation_table_cells.dart';
+import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/admin_area_repository.dart';
 import '../../../../data/repositories/auth_repository.dart';
+import '../../../widgets/reservation_table_cells.dart';
 import '../../widgets/admin_icon_rail.dart';
 import '../../widgets/admin_shell_scaffold.dart';
 import '../widgets/area_form_dialog.dart';
@@ -236,19 +236,12 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
           children: [
             const Text(
               'Manage Parking Areas',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
+              style: AppTextStyles.s22BoldPrimary,
             ),
             const SizedBox(height: 2),
             Text(
               subtitle,
-              style: const TextStyle(
-                fontSize: 13.5,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTextStyles.s135Secondary,
             ),
           ],
         ),
@@ -345,11 +338,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     }
 
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
+      decoration: AppDecorations.whiteRadiusMdCardBorder,
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -410,11 +399,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
                           area.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
+                          style: AppTextStyles.s14w600Primary,
                         ),
                       ),
                       DataCell(
@@ -422,10 +407,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
                           area.address,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            color: AppColors.textSecondary,
-                          ),
+                          style: AppTextStyles.s135Secondary,
                         ),
                       ),
                       DataCell(
@@ -433,12 +415,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
                           '${BookingUtils.formatEgp(area.hourlyRateMinorUnits)} / hr',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
+                          style: AppTextStyles.s135w600PrimaryTabular,
                         ),
                       ),
                       DataCell(
@@ -446,12 +423,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
                           alignment: Alignment.centerRight,
                           child: Text(
                             '${area.totalSpaces}',
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
+                            style: AppTextStyles.s135w600PrimaryTabular,
                           ),
                         ),
                       ),
@@ -469,10 +441,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
             child: Text(
               'Showing ${_areas.length} of ${_areas.length} '
               '${_areas.length == 1 ? 'area' : 'areas'}',
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTextStyles.s12Secondary,
             ),
           ),
         ],
@@ -522,17 +491,10 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
       alignment: Alignment.centerLeft,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: isActive ? AppColors.successSoft : AppColors.surfaceSubtle,
-          borderRadius: BorderRadius.circular(20),
-        ),
+        decoration: AppDecorations.rounded(isActive ? AppColors.successSoft : AppColors.surfaceSubtle, 20),
         child: Text(
           isActive ? 'Active' : 'Inactive',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: isActive ? AppColors.success : AppColors.textSecondary,
-          ),
+          style: AppTextStyles.s12w600.copyWith(color: isActive ? AppColors.success : AppColors.textSecondary),
         ),
       ),
     );
@@ -575,7 +537,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
                 ),
           label: const Text(
             'Delete',
-            style: TextStyle(color: AppColors.danger),
+            style: AppTextStyles.sDanger,
           ),
           style: TextButton.styleFrom(
             backgroundColor: AppColors.dangerSoft,
@@ -607,10 +569,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
                       flex: 3,
                       child: Text(
                         'Parking area name',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: AppTextStyles.s14w600,
                       ),
                     ),
                     Expanded(flex: 3, child: Text('Street address, City')),
@@ -630,11 +589,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
   Widget _buildMessageCard({required Widget child}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(color: AppColors.border),
-      ),
+      decoration: AppDecorations.whiteRadiusMdBorder,
       alignment: Alignment.center,
       child: child,
     );
@@ -656,20 +611,13 @@ class _SummaryStatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
+      decoration: AppDecorations.whiteRadiusMdCardBorder,
       child: Row(
         children: [
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(10),
-            ),
+            decoration: AppDecorations.primarySoft10,
             alignment: Alignment.center,
             child: Icon(icon, size: 18, color: AppColors.primary),
           ),
@@ -679,20 +627,12 @@ class _SummaryStatCard extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTextStyles.s12Secondary,
               ),
               const SizedBox(height: 2),
               Text(
                 value,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
+                style: AppTextStyles.s17w700PrimaryTabular,
               ),
             ],
           ),

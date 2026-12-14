@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../data/models/reservation_model.dart';
 
 /// Display classification used for Admin reservation status badges and filters.
@@ -65,26 +66,19 @@ class BookingStatusPill extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: style.fill,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      decoration: AppDecorations.rounded(style.fill, 20),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             width: 6,
             height: 6,
-            decoration: BoxDecoration(color: style.dot, shape: BoxShape.circle),
+            decoration: AppDecorations.circle(style.dot),
           ),
           const SizedBox(width: 6),
           Text(
             style.label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: style.text,
-            ),
+            style: AppTextStyles.s12w600.copyWith(color: style.text),
           ),
         ],
       ),

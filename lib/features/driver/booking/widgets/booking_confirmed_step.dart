@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../data/models/area_model.dart';
@@ -52,10 +53,7 @@ class BookingConfirmedStep extends StatelessWidget {
                   child: Container(
                     width: 64,
                     height: 64,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primarySoft,
-                      shape: BoxShape.circle,
-                    ),
+                    decoration: AppDecorations.primarySoftCircle,
                     child: const Icon(
                       Icons.check_rounded,
                       color: AppColors.primary,
@@ -67,20 +65,13 @@ class BookingConfirmedStep extends StatelessWidget {
                 const Text(
                   'Booking Confirmed',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTextStyles.s22BoldPrimary,
                 ),
                 const SizedBox(height: 6),
                 Text(
                   'Your space is held for you. Pay $totalText at the gate when you arrive.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTextStyles.s13Secondary,
                 ),
                 const SizedBox(height: 16),
                 Container(
@@ -88,29 +79,17 @@ class BookingConfirmedStep extends StatelessWidget {
                     horizontal: 14,
                     vertical: 12,
                   ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceSubtle,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  decoration: AppDecorations.surfaceSubtle14,
                   child: Column(
                     children: [
                       const Text(
                         'RESERVATION REFERENCE',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: AppTextStyles.s105w700SecondaryLs08,
                       ),
                       const SizedBox(height: 4),
                       Text(
                         reservation.id ?? '-',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
-                        ),
+                        style: AppTextStyles.s16BoldBrand,
                       ),
                     ],
                   ),
@@ -121,11 +100,7 @@ class BookingConfirmedStep extends StatelessWidget {
                     horizontal: 14,
                     vertical: 6,
                   ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
-                  ),
+                  decoration: AppDecorations.surfaceLight14Border,
                   child: Column(
                     children: [
                       BookingDetailRow(label: 'Parking area', value: area.name),

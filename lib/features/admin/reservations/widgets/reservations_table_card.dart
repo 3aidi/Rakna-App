@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/app_search_field.dart';
 import '../../../../core/widgets/status_views.dart';
@@ -94,11 +94,7 @@ class _ReservationsTableCardState extends State<ReservationsTableCard> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
+      decoration: AppDecorations.whiteRadiusMdCardBorder,
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -114,20 +110,12 @@ class _ReservationsTableCardState extends State<ReservationsTableCard> {
                     children: [
                       const Text(
                         'Reservations',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                          height: 1.15,
-                        ),
+                        style: AppTextStyles.s22w700PrimaryH115,
                       ),
                       const SizedBox(height: 6),
                       Text(
                         '$widget.allCount total ${widget.allCount == 1 ? 'reservation' : 'reservations'} · Read-only',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: AppTextStyles.s13Secondary,
                       ),
                     ],
                   ),
@@ -156,10 +144,7 @@ class _ReservationsTableCardState extends State<ReservationsTableCard> {
                       child: Container(
                         width: 40,
                         height: 40,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.cardBorder),
-                        ),
+                        decoration: AppDecorations.outline10CardBorder,
                         alignment: Alignment.center,
                         child: Icon(
                           LucideIcons300.refreshCw,
@@ -353,10 +338,7 @@ class _ReservationsTableCardState extends State<ReservationsTableCard> {
           alignment: Alignment.centerLeft,
           child: Text(
             'Showing ${widget.items.length} of ${widget.allCount} reservations',
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
+            style: AppTextStyles.s12Secondary,
           ),
         ),
       ],
@@ -401,29 +383,18 @@ class _FilterChip extends StatelessWidget {
             Container(
               width: 7,
               height: 7,
-              decoration: BoxDecoration(
-                color: dotColor,
-                shape: BoxShape.circle,
-              ),
+              decoration: AppDecorations.circle(dotColor),
             ),
             const SizedBox(width: 6),
           ],
           Text(
             label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-              color: isSelected ? AppColors.primary : AppColors.textBody,
-            ),
+            style: AppTextStyles.s13.copyWith(fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500, color: isSelected ? AppColors.primary : AppColors.textBody),
           ),
           const SizedBox(width: 6),
           Text(
             '$count',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: isSelected ? AppColors.primary : AppColors.textSecondary,
-            ),
+            style: AppTextStyles.s12w600.copyWith(color: isSelected ? AppColors.primary : AppColors.textSecondary),
           ),
         ],
       ),
@@ -451,15 +422,7 @@ class _ReservationsDataSource extends DataTableSource {
             item.areaName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13,
-              fontStyle: item.areaName == 'Unknown area'
-                  ? FontStyle.italic
-                  : FontStyle.normal,
-              color: item.areaName == 'Unknown area'
-                  ? AppColors.textHint
-                  : AppColors.textBody,
-            ),
+            style: AppTextStyles.s13.copyWith(fontStyle: item.areaName == 'Unknown area' ? FontStyle.italic : FontStyle.normal, color: item.areaName == 'Unknown area' ? AppColors.textHint : AppColors.textBody),
           ),
         ),
         DataCell(AdminSpaceCell(spaceNumber: item.spaceNumber)),
@@ -468,10 +431,7 @@ class _ReservationsDataSource extends DataTableSource {
             BookingUtils.formatShortDate(reservation.startTime),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12.5,
-              color: AppColors.textSecondary,
-            ),
+            style: AppTextStyles.s125Secondary,
           ),
         ),
         DataCell(
@@ -482,10 +442,7 @@ class _ReservationsDataSource extends DataTableSource {
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12.5,
-              color: AppColors.textSecondary,
-            ),
+            style: AppTextStyles.s125Secondary,
           ),
         ),
         DataCell(
@@ -493,15 +450,7 @@ class _ReservationsDataSource extends DataTableSource {
             alignment: Alignment.centerRight,
             child: Text(
               BookingUtils.formatEgp(reservation.totalPriceMinorUnits),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                decoration: isCancelled ? TextDecoration.lineThrough : null,
-                color: isCancelled
-                    ? AppColors.textHint
-                    : AppColors.textPrimary,
-              ),
+              style: AppTextStyles.s13w700Tabular.copyWith(decoration: isCancelled ? TextDecoration.lineThrough : null, color: isCancelled ? AppColors.textHint : AppColors.textPrimary),
             ),
           ),
         ),

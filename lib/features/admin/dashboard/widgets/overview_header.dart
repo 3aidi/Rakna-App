@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_search_field.dart';
 
 /// Top header bar for the Admin Overview screen: title, email/date subtitle,
@@ -30,20 +31,12 @@ class OverviewHeader extends StatelessWidget {
             children: [
               const Text(
                 'Overview',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                  height: 1.15,
-                ),
+                style: AppTextStyles.s28w700PrimaryH115,
               ),
               const SizedBox(height: 4),
               Text(
                 subtitleText,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTextStyles.s135Secondary,
               ),
             ],
           ),
@@ -62,7 +55,7 @@ class OverviewHeader extends StatelessWidget {
             icon: const Icon(Icons.add, size: 18),
             label: const Text(
               'New area',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              style: AppTextStyles.s14w600,
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,

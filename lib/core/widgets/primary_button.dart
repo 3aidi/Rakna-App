@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_dimensions.dart';
+import '../theme/app_theme.dart';
 
 /// Shared primary action button with loading indicator.
 class PrimaryButton extends StatelessWidget {
@@ -43,10 +44,7 @@ class PrimaryButton extends StatelessWidget {
               )
             : Text(
                 label,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: AppTextStyles.s16Bold,
               ),
       ),
     );

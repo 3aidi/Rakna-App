@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 
 /// Reusable row displayed inside a rounded Profile card section,
 /// built on material_ui [ListTile] (audit B4).
@@ -38,10 +39,7 @@ class ProfileMenuItem extends StatelessWidget {
       leading: Container(
         width: 38,
         height: 38,
-        decoration: BoxDecoration(
-          color: iconBg,
-          borderRadius: BorderRadius.circular(10),
-        ),
+        decoration: AppDecorations.rounded(iconBg, 10),
         alignment: Alignment.center,
         child: Icon(icon, size: 20, color: iconColor),
       ),
@@ -49,11 +47,7 @@ class ProfileMenuItem extends StatelessWidget {
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 15.5,
-          fontWeight: FontWeight.w600,
-          color: textColor,
-        ),
+        style: AppTextStyles.s155w600.copyWith(color: textColor),
       ),
       trailing: isLoading
           ? SizedBox(
@@ -67,11 +61,7 @@ class ProfileMenuItem extends StatelessWidget {
           : trailingText != null
           ? Text(
               trailingText!,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTextStyles.s14w500Secondary,
             )
           : showChevron
           ? const Icon(

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../data/models/area_model.dart';
@@ -62,28 +63,17 @@ class BookingReviewStep extends StatelessWidget {
               children: [
                 Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
-                  ),
+                  decoration: AppDecorations.surfaceLight14Border,
                   child: Row(
                     children: [
                       Container(
                         width: 36,
                         height: 36,
-                        decoration: BoxDecoration(
-                          color: AppColors.primarySoft,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
+                        decoration: AppDecorations.primarySoft10,
                         alignment: Alignment.center,
                         child: const Text(
                           'P',
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: AppTextStyles.s16BoldBrand,
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -93,11 +83,7 @@ class BookingReviewStep extends StatelessWidget {
                           children: [
                             Text(
                               area.name,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
+                              style: AppTextStyles.s15BoldPrimary,
                             ),
                             if (area.address.trim().isNotEmpty) ...[
                               const SizedBox(height: 2),
@@ -105,10 +91,7 @@ class BookingReviewStep extends StatelessWidget {
                                 area.address,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondary,
-                                ),
+                                style: AppTextStyles.s12Secondary,
                               ),
                             ],
                           ],
@@ -120,17 +103,10 @@ class BookingReviewStep extends StatelessWidget {
                           horizontal: 10,
                           vertical: 6,
                         ),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
+                        decoration: AppDecorations.brand10,
                         child: Text(
                           space.spaceNumber,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: AppTextStyles.s13BoldWhite,
                         ),
                       ),
                     ],
@@ -165,20 +141,12 @@ class BookingReviewStep extends StatelessWidget {
                 const SizedBox(height: 14),
                 const Text(
                   'Payment Method',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTextStyles.s14BoldPrimary,
                 ),
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.primary, width: 1.5),
-                  ),
+                  decoration: AppDecorations.primarySoft14BrandBorderW15,
                   child: Row(
                     children: [
                       const Icon(
@@ -193,18 +161,11 @@ class BookingReviewStep extends StatelessWidget {
                           children: [
                             const Text(
                               'Pay at Parking',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
+                              style: AppTextStyles.s14BoldPrimary,
                             ),
                             Text(
                               'Pay $totalText at the gate on arrival',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
+                              style: AppTextStyles.s12Secondary,
                             ),
                           ],
                         ),
@@ -223,19 +184,11 @@ class BookingReviewStep extends StatelessWidget {
                   children: [
                     const Text(
                       'Total',
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      style: AppTextStyles.s15w500Secondary,
                     ),
                     Text(
                       totalText,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: AppTextStyles.s20BoldPrimary,
                     ),
                   ],
                 ),
@@ -243,11 +196,7 @@ class BookingReviewStep extends StatelessWidget {
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.dangerSoft,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.dangerBorder),
-                    ),
+                    decoration: AppDecorations.dangerSoft12DangerBorder,
                     child: Row(
                       children: [
                         const Icon(
@@ -259,11 +208,7 @@ class BookingReviewStep extends StatelessWidget {
                         Expanded(
                           child: Text(
                             confirmError!,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: AppColors.danger,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: AppTextStyles.s125w600Danger,
                           ),
                         ),
                       ],

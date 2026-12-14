@@ -6,10 +6,10 @@ import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/map_constants.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/location_service.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/osm_attribution.dart';
@@ -438,10 +438,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Container(
                         width: 46,
                         height: 46,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.cardBorder),
-                        ),
+                        decoration: AppDecorations.outlineCircleCardBorder,
                         alignment: Alignment.center,
                         child: _isLocating
                             ? const SizedBox(

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 
 /// Map pin widget displaying a parking area marker (`P`) with a pointer tip.
 class ParkingMarkerPin extends StatelessWidget {
@@ -40,11 +41,7 @@ class ParkingMarkerPin extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(
             'P',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: isSelected ? 18 : 15,
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppTextStyles.sBoldWhite.copyWith(fontSize: isSelected ? 18 : 15),
           ),
         ),
         Transform.translate(

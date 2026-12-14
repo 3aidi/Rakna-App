@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../data/repositories/auth_repository.dart';
 
@@ -87,10 +88,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
       child: AlertDialog(
         title: const Text(
           'Edit Profile',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
+          style: AppTextStyles.sBoldPrimary,
         ),
         content: Form(
           key: _formKey,
@@ -120,7 +118,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                 const SizedBox(height: 10),
                 Text(
                   _errorMessage!,
-                  style: const TextStyle(fontSize: 13, color: AppColors.danger),
+                  style: AppTextStyles.s13Danger,
                 ),
               ],
             ],
