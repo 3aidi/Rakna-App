@@ -6,20 +6,15 @@ import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 
 import '../../core/constants/firestore_constants.dart';
 import '../models/user_model.dart';
+import 'repository_helpers.dart';
 
 /// Exception thrown by [AuthRepository] with a user-friendly error message.
-class AuthException implements Exception {
-  const AuthException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+class AuthException extends RepositoryException {
+  const AuthException(super.message);
 }
 
 /// Repository handling Firebase Authentication and user profile persistence.
 class AuthRepository {
-  static const Duration _operationTimeout = Duration(seconds: 10);
   static const int _maxWhereInIds = 30;
 
   FirebaseAuth get _auth => FirebaseAuth.instance;
@@ -42,7 +37,7 @@ class AuthRepository {
             email: trimmedEmail,
             password: password,
           )
-          .timeout(_operationTimeout);
+          .timeout(firestoreTimeout);
       final created = credential.user;
       if (created == null) {
         throw const AuthException(
@@ -84,7 +79,7 @@ class AuthRepository {
           .collection(FirestoreConstants.usersCollection)
           .doc(profile.uid)
           .set(profile.toMap())
-          .timeout(_operationTimeout);
+          .timeout(firestoreTimeout);
     } on FirebaseException catch (e) {
       if (kDebugMode) {
         debugPrint('Firestore profile save error [${e.code}]: ${e.message}');
@@ -123,7 +118,7 @@ class AuthRepository {
   }
 
   /// Signs out the currently authenticated Firebase user.
-  Future<void> signOut({Duration timeout = _operationTimeout}) {
+  Future<void> signOut({Duration timeout = firestoreTimeout}) {
     return _executeAuthAction(
       () => _auth.signOut(),
       timeout: timeout,
@@ -137,7 +132,7 @@ class AuthRepository {
   /// `admins/{uid}` in Cloud Firestore.
   Future<bool> isAdmin(
     String uid, {
-    Duration timeout = _operationTimeout,
+    Duration timeout = firestoreTimeout,
   }) async {
     final trimmedUid = uid.trim();
     if (trimmedUid.isEmpty) return false;
@@ -190,7 +185,7 @@ class AuthRepository {
         .doc(user.uid);
 
     try {
-      final snap = await userDoc.get().timeout(_operationTimeout);
+      final snap = await userDoc.get().timeout(firestoreTimeout);
       if (kDebugMode) {
         debugPrint('exists=${snap.exists} data=${snap.data()}');
       }
@@ -210,14 +205,14 @@ class AuthRepository {
           createdAt: now,
           updatedAt: now,
         );
-        await userDoc.set(profile.toMap()).timeout(_operationTimeout);
+        await userDoc.set(profile.toMap()).timeout(firestoreTimeout);
       } else {
         await userDoc
             .update(<String, dynamic>{
               FirestoreConstants.fieldDisplayName: trimmedName,
               FirestoreConstants.fieldUpdatedAt: FieldValue.serverTimestamp(),
             })
-            .timeout(_operationTimeout);
+            .timeout(firestoreTimeout);
       }
     } on AuthException {
       rethrow;
@@ -239,7 +234,7 @@ class AuthRepository {
     }
 
     try {
-      await user.updateDisplayName(trimmedName).timeout(_operationTimeout);
+      await user.updateDisplayName(trimmedName).timeout(firestoreTimeout);
     } catch (e) {
       if (kDebugMode) {
         debugPrint('Auth displayName sync failed (ignored): $e');
@@ -259,7 +254,7 @@ class AuthRepository {
           .collection(FirestoreConstants.usersCollection)
           .doc(trimmedUid)
           .get()
-          .timeout(_operationTimeout);
+          .timeout(firestoreTimeout);
       final raw = doc.data()?[FirestoreConstants.fieldDisplayName];
       return raw is String ? raw : null;
     } catch (_) {
@@ -300,14 +295,13 @@ class AuthRepository {
               .collection(FirestoreConstants.usersCollection)
               .where(FieldPath.documentId, whereIn: chunk)
               .get()
-              .timeout(_operationTimeout);
-          for (final doc in snapshot.docs) {
-            try {
-              profiles[doc.id] = UserModel.fromMap(doc.data());
-            } catch (_) {
-              // Skip malformed profile record without dropping other profiles.
-            }
-          }
+              .timeout(firestoreTimeout);
+          profiles.addEntries(
+            parseDocuments(
+              snapshot.docs,
+              (doc) => MapEntry(doc.id, UserModel.fromMap(doc.data())),
+            ),
+          );
         } catch (_) {
           // Best-effort lookup; caller falls back when a profile is unavailable.
         }
@@ -321,7 +315,7 @@ class AuthRepository {
     String displayName,
   ) async {
     try {
-      await user.updateDisplayName(displayName).timeout(_operationTimeout);
+      await user.updateDisplayName(displayName).timeout(firestoreTimeout);
     } catch (_) {
       // Non-critical Auth profile update: Firestore users/{uid} remains the
       // primary user profile record and successful Auth registration stands.
@@ -332,7 +326,7 @@ class AuthRepository {
     Future<void> Function() action, {
     required String timeoutMessage,
     required String fallbackMessage,
-    Duration timeout = _operationTimeout,
+    Duration timeout = firestoreTimeout,
   }) async {
     try {
       await action().timeout(timeout);
