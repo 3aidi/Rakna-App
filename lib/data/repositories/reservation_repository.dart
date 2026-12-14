@@ -273,14 +273,24 @@ class ReservationRepository {
           ),
         ];
 
-        tx.set(reservationRef, reservation.toMap());
+        // Server timestamps for stored createdAt/updatedAt; both resolve to
+        // the same commit time, satisfying the rules' equality + skew checks.
+        // The returned model keeps client time for immediate display.
+        tx.set(
+          reservationRef,
+          reservation.toMap()
+            ..[FirestoreConstants.fieldCreatedAt] =
+                FieldValue.serverTimestamp()
+            ..[FirestoreConstants.fieldUpdatedAt] =
+                FieldValue.serverTimestamp(),
+        );
         tx.set(lockRef, <String, dynamic>{
           FirestoreConstants.fieldParkingAreaId: normalizedAreaId,
           FirestoreConstants.fieldSpaceId: normalizedSpaceId,
           FirestoreConstants.fieldActiveSlots: updatedSlots
               .map((s) => s.toMap())
               .toList(growable: false),
-          FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(txNow),
+          FirestoreConstants.fieldUpdatedAt: FieldValue.serverTimestamp(),
         });
 
         return reservation;
@@ -339,7 +349,7 @@ class ReservationRepository {
 
         tx.update(reservationRef, <String, dynamic>{
           FirestoreConstants.fieldStatus: ReservationStatus.cancelled.name,
-          FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(txNow),
+          FirestoreConstants.fieldUpdatedAt: FieldValue.serverTimestamp(),
         });
 
         if (lockSnap.exists && lockData != null) {
@@ -408,6 +418,57 @@ class ReservationRepository {
     });
   }
 
+  /// Returns count + revenue totals for non-cancelled reservations with
+  /// `startTime` in `[startUtc, endUtc)` using a Firestore aggregate query
+  /// (billed as index reads, not document reads).
+  ///
+  /// NOTE: the status + startTime filter needs a composite index
+  /// (status ASC, startTime ASC) on `reservations`. Until that index exists
+  /// this throws [ReservationRepositoryException]; callers that already hold
+  /// the documents should fall back to client-side totals.
+  Future<({int count, int revenueMinorUnits})> getNonCancelledTotalsInRange({
+    required DateTime startUtc,
+    required DateTime endUtc,
+  }) async {
+    final normalizedStart = startUtc.toUtc();
+    final normalizedEnd = endUtc.toUtc();
+    if (!normalizedEnd.isAfter(normalizedStart)) {
+      return (count: 0, revenueMinorUnits: 0);
+    }
+
+    return _runOperation(FirestoreConstants.reservationsCollection, () async {
+      final snapshot = await _reservationsRef
+          .where(
+            FirestoreConstants.fieldStatus,
+            whereIn: <String>[
+              ReservationStatus.pending.name,
+              ReservationStatus.confirmed.name,
+              ReservationStatus.completed.name,
+            ],
+          )
+          .where(
+            FirestoreConstants.fieldStartTime,
+            isGreaterThanOrEqualTo: Timestamp.fromDate(normalizedStart),
+          )
+          .where(
+            FirestoreConstants.fieldStartTime,
+            isLessThan: Timestamp.fromDate(normalizedEnd),
+          )
+          .aggregate(
+            count(),
+            sum(FirestoreConstants.fieldTotalPriceMinorUnits),
+          )
+          .get();
+      return (
+        count: snapshot.count ?? 0,
+        revenueMinorUnits:
+            (snapshot.getSum(FirestoreConstants.fieldTotalPriceMinorUnits) ??
+                    0)
+                .round(),
+      );
+    });
+  }
+
   /// Returns up to [limit] reservations across all parking areas ordered by
   /// `startTime` descending (single-field index, no composite index needed).
   Future<List<ReservationModel>> getReservations({int limit = 200}) async {
@@ -450,7 +511,7 @@ class ReservationRepository {
       FirestoreConstants.fieldActiveSlots: remainingSlots
           .map((s) => s.toMap())
           .toList(growable: false),
-      FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(nowUtc),
+      FirestoreConstants.fieldUpdatedAt: FieldValue.serverTimestamp(),
     });
   }
 

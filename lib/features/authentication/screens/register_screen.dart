@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -91,12 +92,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               textInputAction: TextInputAction.next,
               hint: 'Full name',
               icon: Icons.person_outline,
-              validator: (value) {
-                if ((value?.trim() ?? '').isEmpty) {
-                  return 'Please enter your name';
-                }
-                return null;
-              },
+              validator: Validators.required('Please enter your name'),
             ),
             const SizedBox(height: AppDimensions.spacingMd),
             AuthTextField(
@@ -128,15 +124,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               icon: Icons.lock_outline,
               onToggleObscure: () =>
                   setState(() => _obscureConfirm = !_obscureConfirm),
-              validator: (value) {
-                if ((value ?? '').isEmpty) {
-                  return 'Please confirm your password';
-                }
-                if (value != _passwordController.text) {
-                  return 'Passwords do not match';
-                }
-                return null;
-              },
+              validator: Validators.confirmPassword(
+                () => _passwordController.text,
+              ),
             ),
             const SizedBox(height: AppDimensions.spacingLg),
             PrimaryButton(

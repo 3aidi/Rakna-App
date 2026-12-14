@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/utils/search_filter.dart';
+import '../../../../core/widgets/app_search_field.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/models/reservation_model.dart';
@@ -49,7 +51,8 @@ class AdminDashboardScreen extends StatefulWidget {
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
-class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+class _AdminDashboardScreenState extends State<AdminDashboardScreen>
+    with SearchQueryState {
   static final DateFormat _headerDateFormat = DateFormat(
     'EEEE, d MMMM yyyy',
     'en_US',
@@ -63,8 +66,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     'Thu',
     'Fri',
   ];
-
-  final TextEditingController _searchController = TextEditingController();
 
   bool _isLoadingAreas = true;
   bool _isLoadingReservations = true;
@@ -80,28 +81,29 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Map<String, UserModel> _driversById = const <String, UserModel>{};
 
   DateTime _referenceNow = DateTime.now();
-  String _searchQuery = '';
+
+  // Aggregate-query totals (B9). Null when the aggregate query is unavailable
+  // (e.g. composite index not created yet) — build() then falls back to the
+  // client-side totals computed from the downloaded reservations, so the
+  // displayed numbers are identical either way.
+  ({int count, int revenueMinorUnits})? _weekTotals;
+  ({int count, int revenueMinorUnits})? _lastWeekTotals;
+  ({int count, int revenueMinorUnits})? _todayTotals;
+  ({int count, int revenueMinorUnits})? _yesterdayTotals;
 
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(_handleSearchChanged);
+    initSearch();
     unawaited(_loadAll());
   }
 
   @override
   void dispose() {
-    _searchController
-      ..removeListener(_handleSearchChanged)
-      ..dispose();
+    disposeSearch();
     super.dispose();
   }
 
-  void _handleSearchChanged() {
-    final next = _searchController.text.trim().toLowerCase();
-    if (next == _searchQuery) return;
-    setState(() => _searchQuery = next);
-  }
 
   Future<void> _loadAll() async {
     _referenceNow = DateTime.now();
@@ -173,6 +175,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       final weekList = results[0];
       final lastWeekList = results[1];
       final recentList = results[2];
+
+      // Headline totals via aggregate queries; best-effort with fallback.
+      final yesterdayStart = DateTime(
+        todayStart.year,
+        todayStart.month,
+        todayStart.day - 1,
+      );
+      final totals = await Future.wait<
+        ({int count, int revenueMinorUnits})?
+      >([
+        _tryTotals(weekStart, weekEnd),
+        _tryTotals(lastWeekStart, weekStart),
+        _tryTotals(todayStart, DateTime(todayStart.year, todayStart.month, todayStart.day + 1)),
+        _tryTotals(yesterdayStart, todayStart),
+      ]);
+      if (!mounted) return;
       final lookups = await Future.wait<Object>([
         AdminReservationHelpers.loadSpaceNumbersFor(
           recentList,
@@ -191,6 +209,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         _recentReservations = recentList;
         _spaceNumbersByArea = lookups[0] as Map<String, Map<String, String>>;
         _driversById = lookups[1] as Map<String, UserModel>;
+        _weekTotals = totals[0];
+        _lastWeekTotals = totals[1];
+        _todayTotals = totals[2];
+        _yesterdayTotals = totals[3];
         _isLoadingReservations = false;
       });
     } on ReservationRepositoryException catch (e) {
@@ -205,6 +227,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         _reservationsError = 'Could not load reservations right now.';
         _isLoadingReservations = false;
       });
+    }
+  }
+
+  Future<({int count, int revenueMinorUnits})?> _tryTotals(
+    DateTime startLocal,
+    DateTime endLocal,
+  ) async {
+    try {
+      return await widget.reservationRepository.getNonCancelledTotalsInRange(
+        startUtc: startLocal.toUtc(),
+        endUtc: endLocal.toUtc(),
+      );
+    } catch (_) {
+      // Aggregate unavailable (missing composite index etc.) — client-side
+      // totals from the downloaded reservations are used instead.
+      return null;
     }
   }
 
@@ -410,16 +448,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       }
     }
 
-    final thisWeekRevenueMinorUnits = dailyRevenue.fold<int>(0, (s, v) => s + v);
+    final thisWeekRevenueMinorUnits =
+        _weekTotals?.revenueMinorUnits ??
+        dailyRevenue.fold<int>(0, (s, v) => s + v);
     final lastWeekRevenueMinorUnits =
+        _lastWeekTotals?.revenueMinorUnits ??
         lastWeekDailyRevenue.fold<int>(0, (s, v) => s + v);
     final revenueDelta = _computeDelta(
       thisWeekRevenueMinorUnits,
       lastWeekRevenueMinorUnits,
     );
     final bookingsDelta = _computeDelta(
-      todayNonCancelled.length,
-      yesterdayNonCancelled.length,
+      _todayTotals?.count ?? todayNonCancelled.length,
+      _yesterdayTotals?.count ?? yesterdayNonCancelled.length,
     );
 
     final todayIndex = todayStart.difference(weekStart).inDays;
@@ -441,18 +482,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       nowUtc: nowUtc,
       currentUser: FirebaseAuth.instance.currentUser,
     );
-    final recentRows = _searchQuery.isEmpty
-        ? allRecentRows
-        : allRecentRows
-              .where(
-                (row) =>
-                    row.driverName.toLowerCase().contains(_searchQuery) ||
-                    row.driverEmail.toLowerCase().contains(_searchQuery) ||
-                    row.areaName.toLowerCase().contains(_searchQuery) ||
-                    row.spaceNumber.toLowerCase().contains(_searchQuery) ||
-                    row.displayStatus.name.contains(_searchQuery),
-              )
-              .toList(growable: false);
+    final recentRows = allRecentRows
+        .where(
+          (row) => matchesSearchQuery(searchQuery, <String>[
+            row.driverName,
+            row.driverEmail,
+            row.areaName,
+            row.spaceNumber,
+            row.displayStatus.name,
+          ]),
+        )
+        .toList(growable: false);
 
     final email = FirebaseAuth.instance.currentUser?.email?.trim() ?? '';
     final dateText = _headerDateFormat.format(nowLocal);
@@ -469,8 +509,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           children: [
             OverviewHeader(
               subtitleText: subtitleText,
-              searchController: _searchController,
-              hasSearchQuery: _searchQuery.isNotEmpty,
+              searchController: searchController,
+              hasSearchQuery: searchQuery.isNotEmpty,
               onNewAreaPressed: _handleAddArea,
             ),
             const SizedBox(height: 16),
@@ -547,7 +587,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               errorMessage: _reservationsError,
               onRetry: _loadReservations,
               rows: recentRows,
-              isFiltered: _searchQuery.isNotEmpty,
+              isFiltered: searchQuery.isNotEmpty,
               onViewAll: widget.onOpenReservations,
             ),
           ],

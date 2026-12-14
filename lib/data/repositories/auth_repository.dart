@@ -87,7 +87,18 @@ class AuthRepository {
     try {
       // Keyed strictly by Firebase Auth UID so duplicate user documents cannot
       // be created for the same account.
-      await _usersRef.doc(profile.uid).set(profile).timeout(repositoryTimeout);
+      // Raw map so createdAt/updatedAt can be server timestamps.
+      await _firestore
+          .collection(FirestoreConstants.usersCollection)
+          .doc(profile.uid)
+          .set(
+            profile.toMap()
+              ..[FirestoreConstants.fieldCreatedAt] =
+                  FieldValue.serverTimestamp()
+              ..[FirestoreConstants.fieldUpdatedAt] =
+                  FieldValue.serverTimestamp(),
+          )
+          .timeout(repositoryTimeout);
     } on FirebaseException catch (e) {
       if (kDebugMode) {
         debugPrint('Firestore profile save error [${e.code}]: ${e.message}');
@@ -208,7 +219,17 @@ class AuthRepository {
           createdAt: now,
           updatedAt: now,
         );
-        await userDoc.set(profile).timeout(repositoryTimeout);
+        await _firestore
+            .collection(FirestoreConstants.usersCollection)
+            .doc(user.uid)
+            .set(
+              profile.toMap()
+                ..[FirestoreConstants.fieldCreatedAt] =
+                    FieldValue.serverTimestamp()
+                ..[FirestoreConstants.fieldUpdatedAt] =
+                    FieldValue.serverTimestamp(),
+            )
+            .timeout(repositoryTimeout);
       } else {
         // Raw update so updatedAt can use a server timestamp.
         await _firestore

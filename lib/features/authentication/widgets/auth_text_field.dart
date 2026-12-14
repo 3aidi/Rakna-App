@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
-import '../../../core/constants/app_strings.dart';
+import '../../../core/utils/validators.dart';
 
 /// Shared styled form field used across the authentication screens.
 class AuthTextField extends StatelessWidget {
@@ -33,22 +33,11 @@ class AuthTextField extends StatelessWidget {
   final FormFieldValidator<String>? validator;
 
   /// Validates a required email address field across authentication forms.
-  static String? validateEmail(String? value) {
-    final v = value?.trim() ?? '';
-    if (v.isEmpty) return AppStrings.emailRequired;
-    if (!v.contains('@') || !v.contains('.')) {
-      return AppStrings.emailInvalid;
-    }
-    return null;
-  }
+  static String? validateEmail(String? value) => Validators.email(value);
 
   /// Validates a required password field (minimum 6 characters).
-  static String? validatePassword(String? value) {
-    final v = value ?? '';
-    if (v.isEmpty) return AppStrings.passwordRequired;
-    if (v.length < 6) return AppStrings.passwordMinLength;
-    return null;
-  }
+  static String? validatePassword(String? value) =>
+      Validators.password(value);
 
   @override
   Widget build(BuildContext context) {

@@ -8,6 +8,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/rakna_logo.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../data/repositories/auth_repository.dart';
 import '../../shell/widgets/greeting_header.dart';
 import '../widgets/edit_profile_dialog.dart';
@@ -98,31 +99,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _handleLogOut() async {
     if (_isLoggingOut) return;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Log Out?'),
-        content: const Text('Are you sure you want to log out of Rakna?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(
-              'Log Out',
-              style: TextStyle(
-                color: AppColors.danger,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Log Out?',
+      message: 'Are you sure you want to log out of Rakna?',
+      confirmLabel: 'Log Out',
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     setState(() => _isLoggingOut = true);
     try {

@@ -10,6 +10,7 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/status_views.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/admin_area_repository.dart';
 import '../../../../data/repositories/auth_repository.dart';
@@ -139,33 +140,15 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
       return;
     }
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Parking Area?'),
-        content: Text(
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Delete Parking Area?',
+      message:
           'Are you sure you want to delete "${area.name}" and all of its spaces? This action cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(
-              'Delete',
-              style: TextStyle(
-                color: AppColors.danger,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
+      confirmLabel: 'Delete',
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     setState(() => _deletingAreaId = areaId);
     try {

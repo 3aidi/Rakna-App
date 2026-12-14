@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/map_constants.dart';
+import '../../../../core/utils/validators.dart';
+import '../../../../core/widgets/osm_attribution.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/admin_area_repository.dart';
 
@@ -212,54 +214,6 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     }
   }
 
-  String? _validateRequired(String? value, String label) {
-    if ((value?.trim() ?? '').isEmpty) {
-      return 'Please enter $label';
-    }
-    return null;
-  }
-
-  String? _validateCoordinate(
-    String? value, {
-    required String label,
-    required double min,
-    required double max,
-  }) {
-    final trimmed = value?.trim() ?? '';
-    if (trimmed.isEmpty) {
-      return 'Enter $label';
-    }
-    final parsed = double.tryParse(trimmed);
-    if (parsed == null || !parsed.isFinite || parsed < min || parsed > max) {
-      return 'Must be between ${min.toInt()} and ${max.toInt()}';
-    }
-    return null;
-  }
-
-  String? _validateHourlyRate(String? value) {
-    final trimmed = value?.trim() ?? '';
-    if (trimmed.isEmpty) {
-      return 'Please enter hourly rate in EGP';
-    }
-    final parsed = double.tryParse(trimmed);
-    if (parsed == null || !parsed.isFinite || parsed <= 0) {
-      return 'Hourly rate must be a positive EGP amount';
-    }
-    return null;
-  }
-
-  String? _validateSpaceCount(String? value) {
-    final trimmed = value?.trim() ?? '';
-    if (trimmed.isEmpty) {
-      return 'Please enter number of spaces';
-    }
-    final parsed = int.tryParse(trimmed);
-    if (parsed == null || parsed < 1 || parsed > _maxSpaceCount) {
-      return 'Must be between 1 and $_maxSpaceCount';
-    }
-    return null;
-  }
-
   void _zoomPicker(double delta) {
     final camera = _pickerMapController.camera;
     final nextZoom = (camera.zoom + delta).clamp(
@@ -320,7 +274,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                       'Area Name',
                       hint: 'e.g. El Tur Downtown',
                     ),
-                    validator: (v) => _validateRequired(v, 'the area name'),
+                    validator: Validators.required('Please enter the area name'),
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -331,7 +285,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                       'Address',
                       hint: 'e.g. Corniche Road, El Tur',
                     ),
-                    validator: (v) => _validateRequired(v, 'the address'),
+                    validator: Validators.required('Please enter the address'),
                   ),
                   const SizedBox(height: 14),
                   const Row(
@@ -412,6 +366,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                                           ),
                                         ],
                                       ),
+                                    const OsmAttribution(),
                                   ],
                                 ),
                                 if (_mapPoint == null)
@@ -486,8 +441,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                             'Latitude',
                             hint: 'e.g. 28.2364',
                           ),
-                          validator: (v) => _validateCoordinate(
-                            v,
+                          validator: Validators.decimalInRange(
                             label: 'latitude',
                             min: -90,
                             max: 90,
@@ -508,8 +462,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                             'Longitude',
                             hint: 'e.g. 33.6254',
                           ),
-                          validator: (v) => _validateCoordinate(
-                            v,
+                          validator: Validators.decimalInRange(
                             label: 'longitude',
                             min: -180,
                             max: 180,
@@ -538,7 +491,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                             'Hourly Rate (EGP) *',
                             hint: 'e.g. 20',
                           ),
-                          validator: _validateHourlyRate,
+                          validator: Validators.positiveAmount,
                         ),
                       ),
                       if (!_isEditing) ...[
@@ -557,7 +510,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                               'Total Spaces *',
                               hint: 'e.g. 20',
                             ),
-                            validator: _validateSpaceCount,
+                            validator: Validators.wholeNumberUpTo(_maxSpaceCount),
                           ),
                         ),
                       ],

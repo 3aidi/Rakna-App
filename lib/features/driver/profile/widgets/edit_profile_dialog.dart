@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../../data/repositories/auth_repository.dart';
 
 /// Dialog allowing the authenticated driver to update their full name.
@@ -111,12 +112,9 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                validator: (value) {
-                  if ((value?.trim() ?? '').isEmpty) {
-                    return 'Please enter your full name';
-                  }
-                  return null;
-                },
+                validator: Validators.required(
+                  'Please enter your full name',
+                ),
               ),
               if (_errorMessage != null) ...[
                 const SizedBox(height: 10),

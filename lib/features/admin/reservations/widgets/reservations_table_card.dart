@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/utils/booking_utils.dart';
+import '../../../../core/widgets/app_search_field.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../admin_reservation_helpers.dart';
 import '../../widgets/booking_status_pill.dart';
@@ -91,57 +92,16 @@ class ReservationsTableCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 16),
-                SizedBox(
-                  width: 280,
+                AdminSearchField(
+                  controller: searchController,
+                  hasQuery: hasSearchQuery,
+                  hintText: 'Search driver, email, area, or space...',
                   height: 40,
-                  child: TextField(
-                    controller: searchController,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      color: AppColors.textPrimary,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Search driver, email, area, or space...',
-                      hintStyle: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textHint,
-                      ),
-                      prefixIcon: const Icon(
-                        LucideIcons300.search,
-                        size: 16,
-                        color: AppColors.textHint,
-                      ),
-                      suffixIcon: hasSearchQuery
-                          ? IconButton(
-                              onPressed: searchController.clear,
-                              icon: const Icon(
-                                LucideIcons300.x,
-                                size: 15,
-                                color: AppColors.textSecondary,
-                              ),
-                            )
-                          : null,
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 0,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(
-                          color: AppColors.cardBorder,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(
-                          color: AppColors.primary,
-                          width: 1.4,
-                        ),
-                      ),
-                    ),
-                  ),
+                  hintFontSize: 13,
+                  iconSize: 16,
+                  clearIconSize: 15,
+                  horizontalPadding: 12,
+                  borderRadius: 10,
                 ),
                 const SizedBox(width: 10),
                 Tooltip(

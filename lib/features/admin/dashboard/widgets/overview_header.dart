@@ -1,7 +1,7 @@
-import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/widgets/app_search_field.dart';
 
 /// Top header bar for the Admin Overview screen: title, email/date subtitle,
 /// search input, and "+ New area" button.
@@ -49,52 +49,10 @@ class OverviewHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 16),
-        SizedBox(
-          width: 280,
-          height: 44,
-          child: TextField(
-            controller: searchController,
-            style: const TextStyle(fontSize: 13.5, color: AppColors.textPrimary),
-            decoration: InputDecoration(
-              hintText: 'Search bookings, drivers, or areas...',
-              hintStyle: const TextStyle(
-                fontSize: 13.5,
-                color: AppColors.textHint,
-              ),
-              prefixIcon: const Icon(
-                LucideIcons300.search,
-                size: 17,
-                color: AppColors.textHint,
-              ),
-              suffixIcon: hasSearchQuery
-                  ? IconButton(
-                      onPressed: searchController.clear,
-                      icon: const Icon(
-                        LucideIcons300.x,
-                        size: 16,
-                        color: AppColors.textSecondary,
-                      ),
-                    )
-                  : null,
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 0,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.cardBorder),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(
-                  color: AppColors.primary,
-                  width: 1.4,
-                ),
-              ),
-            ),
-          ),
+        AdminSearchField(
+          controller: searchController,
+          hasQuery: hasSearchQuery,
+          hintText: 'Search bookings, drivers, or areas...',
         ),
         const SizedBox(width: 12),
         SizedBox(

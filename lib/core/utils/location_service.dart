@@ -17,6 +17,8 @@ class LocationService {
   Future<({LatLng? position, String? error})> getCurrentLocation() async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
+        // Deep-link to system location settings instead of dead-ending.
+        await Geolocator.openLocationSettings();
         return (
           position: null,
           error:
@@ -36,6 +38,8 @@ class LocationService {
         );
       }
       if (permission == LocationPermission.deniedForever) {
+        // Deep-link to app settings where the permission can be re-enabled.
+        await Geolocator.openAppSettings();
         return (
           position: null,
           error:

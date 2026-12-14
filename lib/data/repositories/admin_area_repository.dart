@@ -104,21 +104,33 @@ class AdminAreaRepository {
 
     try {
       final docRef = _areasCollection.doc();
+      // Server timestamps: stored createdAt/updatedAt come from Firestore,
+      // not the device clock (draft model keeps client time for local use).
+      final areaData = draft.toMap()
+        ..[FirestoreConstants.fieldCreatedAt] = FieldValue.serverTimestamp()
+        ..[FirestoreConstants.fieldUpdatedAt] = FieldValue.serverTimestamp();
       if (normalizedSpaces.isEmpty) {
-        await docRef.set(draft.toMap()).timeout(repositoryTimeout);
+        await docRef.set(areaData).timeout(repositoryTimeout);
       } else {
         final spacesCollection = docRef.collection(
           FirestoreConstants.spacesSubcollection,
         );
         final batch = _firestore.batch();
-        batch.set(docRef, draft.toMap());
+        batch.set(docRef, areaData);
         for (final number in normalizedSpaces) {
           final space = SpaceModel(
             spaceNumber: number,
             createdAt: now,
             updatedAt: now,
           );
-          batch.set(spacesCollection.doc(), space.toMap());
+          batch.set(
+            spacesCollection.doc(),
+            space.toMap()
+              ..[FirestoreConstants.fieldCreatedAt] =
+                  FieldValue.serverTimestamp()
+              ..[FirestoreConstants.fieldUpdatedAt] =
+                  FieldValue.serverTimestamp(),
+          );
         }
         await batch.commit().timeout(repositoryTimeout);
       }
@@ -167,9 +179,7 @@ class AdminAreaRepository {
             'latitude': latitude,
             'longitude': longitude,
             'hourlyRateMinorUnits': hourlyRateMinorUnits,
-            FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(
-              DateTime.now().toUtc(),
-            ),
+            FirestoreConstants.fieldUpdatedAt: FieldValue.serverTimestamp(),
           })
           .timeout(repositoryTimeout);
     } on TimeoutException {

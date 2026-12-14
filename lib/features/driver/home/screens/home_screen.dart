@@ -12,6 +12,7 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/map_constants.dart';
 import '../../../../core/utils/location_service.dart';
 import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/widgets/osm_attribution.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/area_repository.dart';
 import '../../../../data/repositories/auth_repository.dart';
@@ -325,6 +326,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
+                const OsmAttribution(),
               ],
             ),
           ),

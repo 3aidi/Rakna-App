@@ -8,6 +8,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../../../core/utils/booking_utils.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/models/reservation_model.dart';
 import '../../../../data/repositories/area_repository.dart';
@@ -145,33 +146,16 @@ class _MyBookingsViewState extends State<MyBookingsView> {
       return;
     }
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Cancel Reservation?'),
-        content: const Text(
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Cancel Reservation?',
+      message:
           'Are you sure you want to cancel this reservation? Your reserved space will be released.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep it'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(
-              'Yes, cancel',
-              style: TextStyle(
-                color: AppColors.danger,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
+      confirmLabel: 'Yes, cancel',
+      cancelLabel: 'Keep it',
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     await _cancelReservation(reservation);
   }
 

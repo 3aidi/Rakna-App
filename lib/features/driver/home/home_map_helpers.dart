@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/utils/search_filter.dart';
 import '../../../data/models/area_model.dart';
 
 /// Pure map, distance, and search-sorting helpers used by the Driver Home screen.
@@ -43,12 +44,11 @@ class HomeMapHelpers {
     required LatLng reference,
     int maxNearbySuggestions = 3,
   }) {
-    final trimmedQuery = query.trim().toLowerCase();
+    final trimmedQuery = normalizeSearchQuery(query);
 
     final candidates = areas.where((area) {
       if (area.status != ParkingAreaStatus.active) return false;
-      if (trimmedQuery.isEmpty) return true;
-      return area.name.toLowerCase().contains(trimmedQuery);
+      return matchesSearchQuery(trimmedQuery, <String>[area.name]);
     });
 
     final withDistances =

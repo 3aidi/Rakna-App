@@ -10,11 +10,17 @@ class BookingUtils {
   static const int minDurationHours = 1;
   static const int maxDurationHours = 10;
 
-  static final NumberFormat _wholeEgpFormat = NumberFormat('#,##0', 'en_US');
-  static final NumberFormat _decimalEgpFormat = NumberFormat(
-    '#,##0.00',
-    'en_US',
+  static final NumberFormat _wholeEgpFormat = NumberFormat.currency(
+    locale: 'en_US',
+    symbol: 'EGP ',
+    decimalDigits: 0,
   );
+  static final NumberFormat _decimalEgpFormat = NumberFormat.currency(
+    locale: 'en_US',
+    symbol: 'EGP ',
+    decimalDigits: 2,
+  );
+  static final DateFormat _time24hFormat = DateFormat.Hm('en_US');
   static final DateFormat _shortDateFormat = DateFormat('EEE, d MMM', 'en_US');
   static final DateFormat _fullDateFormat = DateFormat(
     'EEE, d MMM yyyy',
@@ -180,23 +186,22 @@ class BookingUtils {
 
   /// Formats [minorUnits] as `EGP 60` or `EGP 12.50`.
   static String formatEgp(int minorUnits) {
-    final amount = minorUnits % 100 == 0
+    return minorUnits % 100 == 0
         ? _wholeEgpFormat.format(minorUnits ~/ 100)
         : _decimalEgpFormat.format(minorUnits / 100);
-    return 'EGP $amount';
   }
 
   /// Formats duration label (`1 hour`, `2 hours`, ...).
-  static String formatDuration(int hours) =>
-      hours == 1 ? '1 hour' : '$hours hours';
+  static String formatDuration(int hours) => Intl.plural(
+    hours,
+    one: '1 hour',
+    other: '$hours hours',
+    locale: 'en_US',
+  );
 
   /// Formats [dateTime] in local Egypt 24-hour `HH:mm`.
-  static String formatTime24h(DateTime dateTime) {
-    final local = dateTime.toLocal();
-    final h = local.hour.toString().padLeft(2, '0');
-    final m = local.minute.toString().padLeft(2, '0');
-    return '$h:$m';
-  }
+  static String formatTime24h(DateTime dateTime) =>
+      _time24hFormat.format(dateTime.toLocal());
 
   /// Formats [dateTime] as `Mon, 7 Dec`.
   static String formatShortDate(DateTime dateTime) =>
