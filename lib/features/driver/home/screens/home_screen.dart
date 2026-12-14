@@ -155,8 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     showToast(
       context,
-      result.error ??
-          'Location is unavailable. You can continue exploring the map manually.',
+      result.error ?? 'Location is unavailable. You can continue exploring the map manually.',
       ToastType.info,
     );
   }
@@ -286,15 +285,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final selectedArea = _selectedArea();
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final bottomControlsOffset =
-        HomeBottomNavigation.barHeight +
-        HomeBottomNavigation.exploreOverhang +
-        bottomInset +
-        8;
 
     return Scaffold(
-      extendBody: true,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -394,8 +386,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const SizedBox(height: 8),
                                 SearchSuggestionsPanel(
                                   isLoading: _isLoadingAreas && _areas.isEmpty,
-                                  errorMessage:
-                                      _areas.isEmpty ? _areasError : null,
+                                  errorMessage: _areas.isEmpty
+                                      ? _areasError
+                                      : null,
                                   onRetryLoad: _loadActiveAreas,
                                   query: _searchQuery,
                                   results: _buildSearchResults(),
@@ -425,7 +418,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Positioned(
             left: AppDimensions.spacingMd,
             right: AppDimensions.spacingMd,
-            bottom: bottomControlsOffset,
+            bottom: AppDimensions.spacingMd,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -528,9 +521,8 @@ class _HomeScreenState extends State<HomeScreen> {
             height: isSelected ? 54 : 46,
             alignment: Alignment.topCenter,
             child: GestureDetector(
-              onTap: () => setState(
-                () => _selectedAreaKey = isSelected ? null : key,
-              ),
+              onTap: () =>
+                  setState(() => _selectedAreaKey = isSelected ? null : key),
               child: ParkingMarkerPin(isSelected: isSelected),
             ),
           );

@@ -10,7 +10,6 @@ import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/rakna_logo.dart';
 import '../../../../data/repositories/auth_repository.dart';
 import '../../shell/widgets/greeting_header.dart';
-import '../../shell/widgets/home_bottom_navigation.dart';
 import '../widgets/edit_profile_dialog.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/profile_menu_item.dart';
@@ -195,17 +194,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final bottomClearance =
-        HomeBottomNavigation.barHeight +
-        HomeBottomNavigation.exploreOverhang +
-        bottomInset +
-        24;
-
     return ColoredBox(
       color: AppColors.surface,
       child: SingleChildScrollView(
-        padding: EdgeInsets.only(bottom: bottomClearance),
+        padding: const EdgeInsets.only(bottom: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

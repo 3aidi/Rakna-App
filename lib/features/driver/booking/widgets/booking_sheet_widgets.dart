@@ -23,10 +23,7 @@ class BookingSheetHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (onBack != null) ...[
-          BookingCircleIconButton(
-            icon: Icons.chevron_left,
-            onTap: onBack,
-          ),
+          BookingCircleIconButton(icon: Icons.chevron_left, onTap: onBack),
           const SizedBox(width: 10),
         ],
         Expanded(
@@ -53,10 +50,7 @@ class BookingSheetHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        BookingCircleIconButton(
-          icon: Icons.close,
-          onTap: onClose,
-        ),
+        BookingCircleIconButton(icon: Icons.close, onTap: onClose),
       ],
     );
   }

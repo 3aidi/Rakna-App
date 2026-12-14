@@ -335,7 +335,7 @@ class _MyBookingsViewState extends State<MyBookingsView> {
         AppDimensions.spacingMd,
         16,
         AppDimensions.spacingMd,
-        110,
+        AppDimensions.spacingLg,
       ),
       itemCount: filtered.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),

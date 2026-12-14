@@ -344,9 +344,12 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             child: const Row(
               children: [
-                Expanded(flex: 3, child: _AreaHeaderCell('NAME')),
-                Expanded(flex: 3, child: _AreaHeaderCell('ADDRESS')),
-                Expanded(flex: 2, child: _AreaHeaderCell('HOURLY RATE')),
+                Expanded(flex: 4, child: _AreaHeaderCell('NAME')),
+                SizedBox(width: 12),
+                Expanded(flex: 4, child: _AreaHeaderCell('ADDRESS')),
+                SizedBox(width: 12),
+                Expanded(flex: 3, child: _AreaHeaderCell('HOURLY RATE')),
+                SizedBox(width: 12),
                 Expanded(
                   flex: 2,
                   child: Align(
@@ -354,9 +357,11 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
                     child: _AreaHeaderCell('SPACES'),
                   ),
                 ),
-                Expanded(flex: 2, child: _AreaHeaderCell('STATUS')),
+                SizedBox(width: 24),
+                Expanded(flex: 3, child: _AreaHeaderCell('STATUS')),
+                SizedBox(width: 12),
                 Expanded(
-                  flex: 2,
+                  flex: 5,
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: _AreaHeaderCell('ACTIONS'),
@@ -435,7 +440,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
       child: Row(
         children: [
           Expanded(
-            flex: 3,
+            flex: 4,
             child: Text(
               area.name,
               maxLines: 1,
@@ -447,8 +452,9 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
               ),
             ),
           ),
+          const SizedBox(width: 12),
           Expanded(
-            flex: 3,
+            flex: 4,
             child: Text(
               area.address,
               maxLines: 1,
@@ -459,10 +465,13 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
               ),
             ),
           ),
+          const SizedBox(width: 12),
           Expanded(
-            flex: 2,
+            flex: 3,
             child: Text(
               rateLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
@@ -471,26 +480,25 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
               ),
             ),
           ),
+          const SizedBox(width: 12),
           Expanded(
             flex: 2,
             child: Align(
               alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 20),
-                child: Text(
-                  '${area.totalSpaces}',
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
+              child: Text(
+                '${area.totalSpaces}',
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
             ),
           ),
+          const SizedBox(width: 24),
           Expanded(
-            flex: 2,
+            flex: 3,
             child: Align(
               alignment: Alignment.centerLeft,
               child: Container(
@@ -517,8 +525,9 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
               ),
             ),
           ),
+          const SizedBox(width: 12),
           Expanded(
-            flex: 2,
+            flex: 5,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [

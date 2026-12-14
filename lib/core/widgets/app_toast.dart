@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:toastification/toastification.dart';
 
@@ -14,10 +15,20 @@ void showToast(
   ToastType type,
 ) {
   final style = _ToastPalette.fromType(type);
+  final configuredAlignment =
+      ToastificationConfigProvider.maybeOf(context)?.config.alignment;
+  final isAdminWeb =
+      configuredAlignment == Alignment.topRight ||
+      (configuredAlignment == null && kIsWeb);
 
   toastification.dismissAll(delayForAnimation: false);
   toastification.show(
     context: context,
+    alignment: isAdminWeb ? Alignment.bottomRight : null,
+    margin: isAdminWeb ? const EdgeInsets.fromLTRB(16, 8, 24, 12) : null,
+    sizeConstraints: isAdminWeb
+        ? const BoxConstraints(minHeight: 64.0, maxWidth: 360.0)
+        : null,
     type: style.toastificationType,
     style: ToastificationStyle.flat,
     autoCloseDuration: const Duration(seconds: 4),

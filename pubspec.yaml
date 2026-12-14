@@ -42,6 +42,7 @@ dependencies:
   google_fonts: ^9.0.0
   lucide_icons_flutter: ^4.0.5
   toastification: ^3.2.2
+  flutter_snake_navigationbar: ^0.6.1
 
 dev_dependencies:
   flutter_test:
