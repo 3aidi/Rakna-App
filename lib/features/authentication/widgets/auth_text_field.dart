@@ -52,6 +52,8 @@ class AuthTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final toggle = onToggleObscure;
 
     final field = TextFormField(
@@ -63,7 +65,7 @@ class AuthTextField extends StatelessWidget {
       validator: validator,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 15),
+        hintStyle: textTheme.bodyMedium?.copyWith(fontSize: 15, color: colors.onSurfaceVariant),
         prefixIcon: Icon(icon, color: AppColors.textSecondary, size: 19),
         suffixIcon: toggle == null
             ? null
@@ -106,11 +108,7 @@ class AuthTextField extends StatelessWidget {
       children: [
         Text(
           label!,
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
+          style: textTheme.labelLarge,
         ),
         const SizedBox(height: 6),
         field,

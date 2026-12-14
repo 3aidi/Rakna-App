@@ -24,6 +24,8 @@ class ParkingSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Material(
       color: Colors.white,
       elevation: 3,
@@ -47,16 +49,10 @@ class ParkingSearchBar extends StatelessWidget {
                 onTap: onTap,
                 onChanged: onChanged,
                 textInputAction: TextInputAction.search,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 15,
-                ),
-                decoration: const InputDecoration(
+                style: textTheme.bodyMedium?.copyWith(fontSize: 15),
+                decoration: InputDecoration(
                   hintText: 'Search parking in Egypt...',
-                  hintStyle: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 15,
-                  ),
+                  hintStyle: textTheme.bodyMedium?.copyWith(fontSize: 15, color: colors.onSurfaceVariant),
                   border: InputBorder.none,
                   isDense: true,
                   contentPadding: EdgeInsets.zero,

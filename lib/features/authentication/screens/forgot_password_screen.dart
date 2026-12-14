@@ -62,6 +62,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (_sent) {
       return AuthPageScaffold(
         isLoading: _isLoading,
@@ -83,23 +85,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
             ),
             const SizedBox(height: AppDimensions.spacingLg),
-            const Text(
+            Text(
               'Check your email',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
-              ),
+              style: textTheme.displaySmall?.copyWith(color: Colors.black),
             ),
             const SizedBox(height: 8),
             Text(
               'We sent a password reset link to ${_emailController.text.trim()}.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 15,
-                color: AppColors.textSecondary,
-              ),
+              style: textTheme.bodyMedium?.copyWith(fontSize: 15, color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: 32),
             PrimaryButton(

@@ -81,15 +81,14 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return PopScope(
       canPop: !_isSaving,
       child: AlertDialog(
-        title: const Text(
+        title: Text(
           'Edit Profile',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
+          style: Theme.of(context).dialogTheme.titleTextStyle?.copyWith(fontWeight: FontWeight.bold),
         ),
         content: Form(
           key: _formKey,
@@ -122,7 +121,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                 const SizedBox(height: 10),
                 Text(
                   _errorMessage!,
-                  style: const TextStyle(fontSize: 13, color: AppColors.danger),
+                  style: textTheme.bodySmall?.copyWith(color: colors.error),
                 ),
               ],
             ],

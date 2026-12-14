@@ -28,6 +28,8 @@ class BookingConfirmedStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final totalText = BookingUtils.formatEgp(reservation.totalPriceMinorUnits);
     final durationHours = reservation.endTime
         .difference(reservation.startTime)
@@ -64,23 +66,16 @@ class BookingConfirmedStep extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Text(
+                Text(
                   'Booking Confirmed',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: textTheme.headlineMedium,
                 ),
                 const SizedBox(height: 6),
                 Text(
                   'Your space is held for you. Pay $totalText at the gate when you arrive.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                 ),
                 const SizedBox(height: 16),
                 Container(
@@ -94,23 +89,14 @@ class BookingConfirmedStep extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      const Text(
+                      Text(
                         'RESERVATION REFERENCE',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: textTheme.labelSmall?.copyWith(fontSize: 10.5, fontWeight: FontWeight.w700, color: colors.onSurfaceVariant, letterSpacing: 0.8),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         reservation.id ?? '-',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
-                        ),
+                        style: textTheme.titleMedium?.copyWith(color: colors.primary),
                       ),
                     ],
                   ),

@@ -30,6 +30,8 @@ class ReservationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final badge = _statusStyle(displayStatus ?? reservation.status);
 
     return Container(
@@ -50,11 +52,7 @@ class ReservationCard extends StatelessWidget {
                   children: [
                     Text(
                       areaName,
-                      style: const TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: textTheme.titleMedium?.copyWith(fontSize: 16.5),
                     ),
                     if ((areaAddress ?? '').trim().isNotEmpty) ...[
                       const SizedBox(height: 2),
@@ -62,10 +60,7 @@ class ReservationCard extends StatelessWidget {
                         areaAddress!.trim(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: colors.onSurfaceVariant),
                       ),
                     ],
                   ],
@@ -83,11 +78,7 @@ class ReservationCard extends StatelessWidget {
                 ),
                 child: Text(
                   badge.label,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.bold,
-                    color: badge.text,
-                  ),
+                  style: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold, color: badge.text),
                 ),
               ),
             ],
@@ -103,11 +94,7 @@ class ReservationCard extends StatelessWidget {
                 ),
                 child: Text(
                   'Space $spaceNumber',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
-                  ),
+                  style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.bold, color: colors.primary),
                 ),
               ),
               const SizedBox(width: 10),
@@ -123,11 +110,7 @@ class ReservationCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         BookingUtils.formatFullDate(reservation.startTime),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
                       ),
                     ),
                   ],
@@ -154,12 +137,7 @@ class ReservationCard extends StatelessWidget {
                           reservation.startTime,
                           reservation.endTime,
                         ),
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
+                        style: textTheme.labelLarge?.copyWith(fontFeatures: [FontFeature.tabularFigures()]),
                       ),
                     ),
                   ],
@@ -168,12 +146,7 @@ class ReservationCard extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 BookingUtils.formatEgp(reservation.totalPriceMinorUnits),
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
+                style: textTheme.bodyMedium?.copyWith(fontSize: 15, fontWeight: FontWeight.bold, fontFeatures: [FontFeature.tabularFigures()]),
               ),
             ],
           ),
@@ -182,13 +155,9 @@ class ReservationCard extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              const Text(
+              Text(
                 'Pay at parking',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
-                ),
+                style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
               ),
               const Spacer(),
               if (onCancel != null)
@@ -205,13 +174,9 @@ class ReservationCard extends StatelessWidget {
                           height: 14,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text(
+                      : Text(
                           'Cancel Reservation',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.danger,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: colors.error),
                         ),
                 ),
             ],

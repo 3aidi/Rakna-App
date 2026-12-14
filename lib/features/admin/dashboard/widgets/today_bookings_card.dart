@@ -42,11 +42,13 @@ class TodayBookingsCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
         border: Border.all(color: AppColors.cardBorder),
       ),
-      child: _buildContent(),
+      child: _buildContent(context),
     );
   }
 
-  Widget _buildContent() {
+  Widget _buildContent(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (isLoading) {
       return const StatusLoadingView(message: 'Loading bookings...');
     }
@@ -60,13 +62,9 @@ class TodayBookingsCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text(
+            Text(
               "Today's bookings",
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
-              ),
+              style: textTheme.bodySmall?.copyWith(fontSize: 13.5, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
             ),
             const Spacer(),
             if (isNewDelta || deltaPercent != null)
@@ -80,13 +78,7 @@ class TodayBookingsCard extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           '$totalCount',
-          style: const TextStyle(
-            fontSize: 30,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
-            letterSpacing: -0.5,
-            fontFeatures: [FontFeature.tabularFigures()],
-          ),
+          style: textTheme.displayMedium?.copyWith(letterSpacing: -0.5, fontFeatures: [FontFeature.tabularFigures()]),
         ),
         const SizedBox(height: 14),
         if (totalCount == 0)
@@ -127,18 +119,14 @@ class TodayBookingsCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Text(
+              Text(
                 'Peak hour',
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
               ),
               const Spacer(),
               Text(
                 peakHourRange ?? '—',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
+                style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -161,6 +149,8 @@ class _BookingSplitRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Row(
       children: [
         Container(
@@ -171,19 +161,12 @@ class _BookingSplitRow extends StatelessWidget {
         const SizedBox(width: 10),
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 13.5,
-            color: AppColors.textSecondary,
-          ),
+          style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: colors.onSurfaceVariant),
         ),
         const Spacer(),
         Text(
           '$count',
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
+          style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
       ],
     );

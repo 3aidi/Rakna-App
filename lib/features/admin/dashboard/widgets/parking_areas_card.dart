@@ -48,11 +48,13 @@ class ParkingAreasCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
         border: Border.all(color: AppColors.cardBorder),
       ),
-      child: _buildContent(),
+      child: _buildContent(context),
     );
   }
 
-  Widget _buildContent() {
+  Widget _buildContent(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (isLoading) {
       return const StatusLoadingView(message: 'Loading areas...');
     }
@@ -66,13 +68,9 @@ class ParkingAreasCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text(
+            Text(
               'Parking areas',
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
-              ),
+              style: textTheme.bodySmall?.copyWith(fontSize: 13.5, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
             ),
             const Spacer(),
             Container(
@@ -98,19 +96,12 @@ class ParkingAreasCard extends StatelessWidget {
           children: [
             Text(
               '$activeAreasCount',
-              style: const TextStyle(
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-              ),
+              style: textTheme.displayMedium,
             ),
             const SizedBox(width: 8),
             Text(
               '· $totalSpaces ${totalSpaces == 1 ? 'space' : 'spaces'}',
-              style: const TextStyle(
-                fontSize: 13.5,
-                color: AppColors.textSecondary,
-              ),
+              style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: colors.onSurfaceVariant),
             ),
           ],
         ),
@@ -139,22 +130,13 @@ class ParkingAreasCard extends StatelessWidget {
                             topAreas[i].area.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
-                            ),
+                            style: textTheme.labelLarge,
                           ),
                         ),
                         const SizedBox(width: 12),
                         Text(
                           '${topAreas[i].usedSpaces} / ${topAreas[i].totalSpaces} occupied',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
+                          style: textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant, fontFeatures: [FontFeature.tabularFigures()]),
                         ),
                       ],
                     ),

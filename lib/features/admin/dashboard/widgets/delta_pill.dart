@@ -18,6 +18,8 @@ class DeltaPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (isNew) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -27,11 +29,7 @@ class DeltaPill extends StatelessWidget {
         ),
         child: Text(
           comparisonSuffix == null ? 'New' : 'New · $comparisonSuffix',
-          style: const TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w600,
-            color: AppColors.success,
-          ),
+          style: textTheme.labelSmall?.copyWith(color: colors.tertiary),
         ),
       );
     }
@@ -60,11 +58,7 @@ class DeltaPill extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: fgColor,
-            ),
+            style: textTheme.labelSmall?.copyWith(color: fgColor),
           ),
         ],
       ),

@@ -23,6 +23,8 @@ class ParkingDetailsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final trimmedAddress = area.address.trim();
     final trimmedDistance = distanceLabel?.trim() ?? '';
     final subtitleParts = <String>[
@@ -61,12 +63,7 @@ class ParkingDetailsCard extends StatelessWidget {
                           area.name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                            height: 1.2,
-                          ),
+                          style: textTheme.titleLarge?.copyWith(height: 1.2),
                         ),
                         if (subtitle.isNotEmpty) ...[
                           const SizedBox(height: 4),
@@ -74,11 +71,7 @@ class ParkingDetailsCard extends StatelessWidget {
                             subtitle,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.textSecondary,
-                              height: 1.3,
-                            ),
+                            style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.3),
                           ),
                         ],
                       ],
@@ -99,19 +92,11 @@ class ParkingDetailsCard extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: priceText,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
+                            style: textTheme.bodyMedium?.copyWith(fontSize: 15, fontWeight: FontWeight.bold, color: colors.primary),
                           ),
-                          const TextSpan(
+                          TextSpan(
                             text: ' / h',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textSecondary,
-                            ),
+                            style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
                           ),
                         ],
                       ),
@@ -169,11 +154,7 @@ class ParkingDetailsCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           '${area.totalSpaces} ${area.totalSpaces == 1 ? 'spot' : 'spots'} available',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.success,
-                          ),
+                          style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: colors.tertiary),
                         ),
                       ],
                     ),
@@ -193,9 +174,9 @@ class ParkingDetailsCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Reserve a spot',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: textTheme.titleMedium,
                   ),
                 ),
               ),
