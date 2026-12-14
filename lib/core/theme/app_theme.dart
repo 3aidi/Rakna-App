@@ -1,3 +1,4 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
@@ -5,8 +6,8 @@ import '../constants/app_colors.dart';
 /// Single source of truth for Rakna styling, shared by Driver and Admin.
 ///
 /// Colors come from the [AppColors] palette mapped onto [ColorScheme] roles;
-/// typography is the bundled Inter family (see `assets/fonts/` in
-/// pubspec.yaml) expressed as semantic [TextTheme] roles sized to the
+/// typography is Inter (via google_fonts) expressed as semantic
+/// [TextTheme] roles sized to the
 /// values the screens already used. Component themes preserve the previous
 /// Material 3 defaults where framework widgets (dialogs, buttons, inputs)
 /// relied on them, so migrating screens to theme roles does not change
@@ -20,7 +21,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      fontFamily: 'Inter',
+      fontFamily: GoogleFonts.inter().fontFamily,
       scaffoldBackgroundColor: AppColors.surface,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
