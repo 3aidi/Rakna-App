@@ -30,7 +30,6 @@ class ReservationCard extends StatelessWidget {
     final badge = _statusStyle(displayStatus ?? reservation.status);
 
     return Container(
-      key: Key('reservation_card_${reservation.id ?? ''}'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -136,7 +135,6 @@ class ReservationCard extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                key: Key('cancel_reservation_${reservation.id ?? ''}'),
                 onPressed: isCancelling ? null : onCancel,
                 child: isCancelling
                     ? const SizedBox(

@@ -12,7 +12,6 @@ class FirestoreConstants {
   static const String fieldDisplayName = 'displayName';
   static const String fieldSpaceNumber = 'spaceNumber';
   static const String fieldStatus = 'status';
-  static const String fieldGeohash = 'geohash';
   static const String fieldDriverId = 'driverId';
   static const String fieldParkingAreaId = 'parkingAreaId';
   static const String fieldSpaceId = 'spaceId';

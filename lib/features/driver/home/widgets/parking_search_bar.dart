@@ -42,7 +42,6 @@ class ParkingSearchBar extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: TextField(
-                key: const Key('home_search_field'),
                 controller: controller,
                 focusNode: focusNode,
                 onTap: onTap,
@@ -69,7 +68,6 @@ class ParkingSearchBar extends StatelessWidget {
                 color: AppColors.primarySoft,
                 borderRadius: BorderRadius.circular(10),
                 child: InkWell(
-                  key: const Key('search_clear_button'),
                   onTap: onClear,
                   borderRadius: BorderRadius.circular(10),
                   child: const SizedBox(

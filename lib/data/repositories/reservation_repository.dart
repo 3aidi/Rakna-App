@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import '../../core/constants/firestore_constants.dart';
 import '../../core/utils/booking_utils.dart';
 import '../models/area_model.dart';
-import '../models/model_parsing.dart';
 import '../models/reservation_model.dart';
 import '../models/space_model.dart';
 import 'space_repository.dart';
@@ -55,23 +54,12 @@ class SpaceAvailabilitySnapshot {
 /// Repository handling availability lookup, concurrency-safe booking creation,
 /// driver booking history, and cancellation in Cloud Firestore.
 class ReservationRepository {
-  ReservationRepository({
-    FirebaseFirestore? firestore,
-    SpaceRepository? spaceRepository,
-  }) : _firestoreOverride = firestore,
-       _spaceRepositoryOverride = spaceRepository;
-
   static const Duration _operationTimeout = Duration(seconds: 10);
   static const Duration _submitPastTolerance = Duration(minutes: 2);
 
-  final FirebaseFirestore? _firestoreOverride;
-  final SpaceRepository? _spaceRepositoryOverride;
+  final SpaceRepository _spaceRepository = SpaceRepository();
 
-  FirebaseFirestore get _firestore =>
-      _firestoreOverride ?? FirebaseFirestore.instance;
-
-  SpaceRepository get _spaceRepository =>
-      _spaceRepositoryOverride ?? SpaceRepository(firestore: _firestore);
+  FirebaseFirestore get _firestore => FirebaseFirestore.instance;
 
   DocumentReference<Map<String, dynamic>> _areaDocument(String areaId) {
     return _firestore
@@ -113,10 +101,7 @@ class ReservationRepository {
     required DateTime startTime,
     required int durationHours,
   }) async {
-    final normalizedAreaId = ModelParsing.validateNonEmpty(
-      parkingAreaId,
-      FirestoreConstants.fieldParkingAreaId,
-    );
+    final normalizedAreaId = parkingAreaId.trim();
     final validHours = BookingUtils.validateDurationHours(durationHours);
     final startUtc = startTime.toUtc();
     final endUtc = BookingUtils.calculateEndTime(startUtc, validHours);
@@ -175,18 +160,9 @@ class ReservationRepository {
     required DateTime startTime,
     required int durationHours,
   }) async {
-    final normalizedDriverId = ModelParsing.validateNonEmpty(
-      driverId,
-      FirestoreConstants.fieldDriverId,
-    );
-    final normalizedAreaId = ModelParsing.validateNonEmpty(
-      parkingAreaId,
-      FirestoreConstants.fieldParkingAreaId,
-    );
-    final normalizedSpaceId = ModelParsing.validateNonEmpty(
-      spaceId,
-      FirestoreConstants.fieldSpaceId,
-    );
+    final normalizedDriverId = driverId.trim();
+    final normalizedAreaId = parkingAreaId.trim();
+    final normalizedSpaceId = spaceId.trim();
     final nowUtc = DateTime.now().toUtc();
     final interval = BookingUtils.validateBookingInterval(
       startTime: startTime,
@@ -272,7 +248,7 @@ class ReservationRepository {
           startTime: interval.startUtc,
           endTime: interval.endUtc,
           totalPriceMinorUnits: totalPriceMinorUnits,
-          currency: kDefaultCurrency,
+          currency: AreaModel.defaultCurrency,
           status: ReservationStatus.confirmed,
           createdAt: txNow,
           updatedAt: txNow,
@@ -308,14 +284,8 @@ class ReservationRepository {
     required String reservationId,
     required String driverId,
   }) async {
-    final normalizedReservationId = ModelParsing.validateNonEmpty(
-      reservationId,
-      FirestoreConstants.fieldReservationId,
-    );
-    final normalizedDriverId = ModelParsing.validateNonEmpty(
-      driverId,
-      FirestoreConstants.fieldDriverId,
-    );
+    final normalizedReservationId = reservationId.trim();
+    final normalizedDriverId = driverId.trim();
     final reservationRef = _reservationDocument(normalizedReservationId);
 
     await _runOperation(FirestoreConstants.reservationsCollection, () async {
@@ -379,10 +349,7 @@ class ReservationRepository {
 
   /// Returns all reservations belonging to [driverId], ordered newest first.
   Future<List<ReservationModel>> getDriverReservations(String driverId) async {
-    final normalizedDriverId = ModelParsing.validateNonEmpty(
-      driverId,
-      FirestoreConstants.fieldDriverId,
-    );
+    final normalizedDriverId = driverId.trim();
 
     return _runOperation(FirestoreConstants.reservationsCollection, () async {
       final snapshot = await _firestore
@@ -443,11 +410,6 @@ class ReservationRepository {
     });
   }
 
-  /// Returns the latest [limit] reservations across all parking areas ordered
-  /// by `startTime` descending (single-field index, no composite index needed).
-  Future<List<ReservationModel>> getRecentReservations({int limit = 6}) =>
-      getReservations(limit: limit);
-
   List<ReservationModel> _parseReservationDocs(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
   ) {
@@ -455,7 +417,7 @@ class ReservationRepository {
     for (final doc in docs) {
       try {
         reservations.add(ReservationModel.fromMap(doc.data(), id: doc.id));
-      } on FormatException catch (e) {
+      } catch (e) {
         if (kDebugMode) {
           debugPrint('Skipping malformed reservation ${doc.id}: $e');
         }
@@ -499,19 +461,15 @@ class ReservationRepository {
     for (final entry in rawSlots) {
       if (entry is! Map<String, dynamic>) continue;
       try {
-        final reservationId = ModelParsing.requireString(
-          entry,
-          FirestoreConstants.fieldReservationId,
-        );
-        final startTime = ModelParsing.requireTimestamp(
-          entry,
-          FirestoreConstants.fieldStartTime,
-        );
-        final endTime = ModelParsing.requireTimestamp(
-          entry,
-          FirestoreConstants.fieldEndTime,
-        );
-        if (endTime.isAfter(startTime)) {
+        final reservationId =
+            (entry[FirestoreConstants.fieldReservationId] as String).trim();
+        final startTime = (entry[FirestoreConstants.fieldStartTime] as Timestamp)
+            .toDate()
+            .toUtc();
+        final endTime = (entry[FirestoreConstants.fieldEndTime] as Timestamp)
+            .toDate()
+            .toUtc();
+        if (reservationId.isNotEmpty && endTime.isAfter(startTime)) {
           parsed.add(
             _LockSlot(
               reservationId: reservationId,
@@ -520,7 +478,7 @@ class ReservationRepository {
             ),
           );
         }
-      } on FormatException {
+      } catch (_) {
         // Ignore malformed slot entry instead of blocking other bookings.
       }
     }

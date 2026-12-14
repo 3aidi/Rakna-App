@@ -108,7 +108,11 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     // Include 2 disabled past days + Today + 13 upcoming days.
     _dateOptions = List<DateTime>.generate(
       16,
-      (index) => _todayDateOnly.add(Duration(days: index - 2)),
+      (index) => DateTime(
+        _todayDateOnly.year,
+        _todayDateOnly.month,
+        _todayDateOnly.day + (index - 2),
+      ),
       growable: false,
     );
 
@@ -375,7 +379,6 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
 
     return Container(
-      key: const Key('booking_bottom_sheet'),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),

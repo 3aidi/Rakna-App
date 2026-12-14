@@ -15,7 +15,6 @@ class SearchSuggestionsPanel extends StatelessWidget {
     required this.onRetryLoad,
     required this.query,
     required this.results,
-    required this.areaKeyOf,
     required this.onSelect,
   });
 
@@ -24,7 +23,6 @@ class SearchSuggestionsPanel extends StatelessWidget {
   final VoidCallback onRetryLoad;
   final String query;
   final List<({AreaModel area, String distanceLabel})> results;
-  final String Function(AreaModel area) areaKeyOf;
   final ValueChanged<AreaModel> onSelect;
 
   @override
@@ -32,7 +30,6 @@ class SearchSuggestionsPanel extends StatelessWidget {
     final trimmedQuery = query.trim();
 
     return Material(
-      key: const Key('search_suggestions_panel'),
       color: Colors.white,
       elevation: 4,
       shadowColor: Colors.black26,
@@ -107,9 +104,7 @@ class SearchSuggestionsPanel extends StatelessWidget {
             itemBuilder: (context, index) {
               final entry = results[index];
               final area = entry.area;
-              final key = areaKeyOf(area);
               return InkWell(
-                key: Key('search_result_$key'),
                 onTap: () => onSelect(area),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/booking_utils.dart';
+import '../../../../core/widgets/primary_button.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/models/reservation_model.dart';
 import '../../../../data/models/space_model.dart';
@@ -38,7 +39,6 @@ class BookingConfirmedStep extends StatelessWidget {
         Align(
           alignment: Alignment.centerRight,
           child: BookingCircleIconButton(
-            key: const Key('booking_done_close_button'),
             icon: Icons.close,
             onTap: onClose,
           ),
@@ -106,7 +106,6 @@ class BookingConfirmedStep extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         reservation.id ?? '-',
-                        key: const Key('booking_confirmed_reference'),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -165,8 +164,7 @@ class BookingConfirmedStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        BookingPrimaryButton(
-          buttonKey: const Key('booking_view_my_bookings_button'),
+        PrimaryButton(
           label: 'View My Bookings',
           onPressed: onViewBookings,
         ),

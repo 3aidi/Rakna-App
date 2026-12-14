@@ -4,38 +4,14 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/status_views.dart';
-import '../../../../data/models/area_model.dart';
-import '../../../../data/models/reservation_model.dart';
+import '../../admin_reservation_helpers.dart';
 import '../../widgets/booking_status_pill.dart';
 
 /// Filter chips for the Admin Reservations table.
 enum ReservationFilterTab { all, active, upcoming, completed }
 
-/// Enriched reservation item rendered in the Reservations table and detail drawer.
-class AdminReservationItem {
-  const AdminReservationItem({
-    required this.reservation,
-    required this.area,
-    required this.areaName,
-    required this.spaceNumber,
-    required this.driverName,
-    required this.driverEmail,
-    required this.driverInitials,
-    required this.displayStatus,
-  });
-
-  final ReservationModel reservation;
-  final AreaModel? area;
-  final String areaName;
-  final String spaceNumber;
-  final String driverName;
-  final String driverEmail;
-  final String driverInitials;
-  final DashboardBookingDisplayStatus displayStatus;
-}
-
-/// Filterable dense reservations table card with 44px rows, hover/selection
-/// tinting, and shared loading/empty/error states.
+/// Filterable dense reservations table card with 44px rows and shared
+/// loading/empty/error states.
 class ReservationsTableCard extends StatelessWidget {
   const ReservationsTableCard({
     super.key,
@@ -52,9 +28,7 @@ class ReservationsTableCard extends StatelessWidget {
     required this.upcomingCount,
     required this.completedCount,
     required this.items,
-    required this.selectedReservationId,
     required this.hasActiveFilters,
-    required this.onRowSelected,
   });
 
   final bool isLoading;
@@ -70,9 +44,7 @@ class ReservationsTableCard extends StatelessWidget {
   final int upcomingCount;
   final int completedCount;
   final List<AdminReservationItem> items;
-  final String? selectedReservationId;
   final bool hasActiveFilters;
-  final ValueChanged<AdminReservationItem> onRowSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -311,13 +283,7 @@ class ReservationsTableCard extends StatelessWidget {
         const Divider(height: 1, color: AppColors.cardBorder),
         for (var i = 0; i < items.length; i++) ...[
           if (i > 0) const Divider(height: 1, color: AppColors.cardBorder),
-          _DenseReservationRow(
-            item: items[i],
-            isSelected:
-                selectedReservationId != null &&
-                items[i].reservation.id == selectedReservationId,
-            onTap: () => onRowSelected(items[i]),
-          ),
+          _DenseReservationRow(item: items[i]),
         ],
       ],
     );
@@ -442,57 +408,21 @@ class _HeaderCell extends StatelessWidget {
   }
 }
 
-class _DenseReservationRow extends StatefulWidget {
-  const _DenseReservationRow({
-    required this.item,
-    required this.isSelected,
-    required this.onTap,
-  });
+class _DenseReservationRow extends StatelessWidget {
+  const _DenseReservationRow({required this.item});
 
   final AdminReservationItem item;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  State<_DenseReservationRow> createState() => _DenseReservationRowState();
-}
-
-class _DenseReservationRowState extends State<_DenseReservationRow> {
-  bool _isHovered = false;
 
   @override
   Widget build(BuildContext context) {
-    final item = widget.item;
     final reservation = item.reservation;
-    final bgColor = widget.isSelected
-        ? AppColors.primarySoft
-        : (_isHovered ? AppColors.surfaceLight : Colors.white);
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          decoration: BoxDecoration(
-            color: bgColor,
-            border: widget.isSelected
-                ? const Border(
-                    left: BorderSide(color: AppColors.primary, width: 3),
-                  )
-                : null,
-          ),
-          padding: EdgeInsets.fromLTRB(
-            widget.isSelected ? 17 : 20,
-            6,
-            20,
-            6,
-          ),
-          child: Row(
-            children: [
+    return Container(
+      constraints: const BoxConstraints(minHeight: 44),
+      color: Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      child: Row(
+        children: [
               Expanded(
                 flex: 3,
                 child: Row(
@@ -628,8 +558,6 @@ class _DenseReservationRowState extends State<_DenseReservationRow> {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 }

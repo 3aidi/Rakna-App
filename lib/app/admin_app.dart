@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_strings.dart';
@@ -31,8 +30,7 @@ class _AdminAppState extends State<AdminApp> {
   final AuthRepository _authRepository = AuthRepository();
   final AdminAreaRepository _adminAreaRepository = AdminAreaRepository();
   final SpaceRepository _spaceRepository = SpaceRepository();
-  late final ReservationRepository _reservationRepository =
-      ReservationRepository(spaceRepository: _spaceRepository);
+  final ReservationRepository _reservationRepository = ReservationRepository();
 
   StreamSubscription<User?>? _authSubscription;
   late bool _isVerifiedAdmin;
@@ -46,11 +44,9 @@ class _AdminAppState extends State<AdminApp> {
     _isVerifiedAdmin = widget.initialIsAdmin;
     _initialLoginError = widget.initialErrorMessage;
 
-    if (Firebase.apps.isNotEmpty) {
-      _authSubscription = FirebaseAuth.instance.authStateChanges().listen(
-        _handleAuthStateChanged,
-      );
-    }
+    _authSubscription = FirebaseAuth.instance.authStateChanges().listen(
+      _handleAuthStateChanged,
+    );
   }
 
   Future<void> _handleAuthStateChanged(User? user) async {
@@ -82,7 +78,6 @@ class _AdminAppState extends State<AdminApp> {
   }
 
   Future<void> _signOutIfStillUser(String uid) async {
-    if (Firebase.apps.isEmpty) return;
     if (FirebaseAuth.instance.currentUser?.uid != uid) return;
     try {
       await _authRepository.signOut();

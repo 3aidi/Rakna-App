@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -11,8 +10,8 @@ import '../../../../data/repositories/auth_repository.dart';
 import '../../shell/widgets/greeting_header.dart';
 import '../../shell/widgets/home_bottom_navigation.dart';
 import '../widgets/edit_profile_dialog.dart';
-import '../widgets/profile_about_section.dart';
 import '../widgets/profile_header.dart';
+import '../widgets/profile_menu_item.dart';
 import '../widgets/profile_menu_section.dart';
 
 /// Driver Profile view displayed when the Profile bottom-navigation tab is
@@ -47,9 +46,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _loadCurrentUser() {
-    final user = Firebase.apps.isEmpty
-        ? null
-        : FirebaseAuth.instance.currentUser;
+    final user = FirebaseAuth.instance.currentUser;
     _email = user?.email?.trim() ?? '';
 
     final initial = _firstUsableName(
@@ -208,7 +205,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         24;
 
     return ColoredBox(
-      key: const Key('driver_profile_screen'),
       color: AppColors.surface,
       child: SingleChildScrollView(
         padding: EdgeInsets.only(bottom: bottomClearance),
@@ -218,7 +214,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ProfileHeader(
               displayName: _resolvedDisplayName,
               email: _email,
-              surfaceColor: AppColors.surface,
               isEditEnabled: !_isLoggingOut,
               onEditPressed: _handleEditProfile,
             ),
@@ -229,14 +224,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ProfileMenuSection(
-                    isLoggingOut: _isLoggingOut,
-                    onMyBookingsPressed: widget.onMyBookingsPressed,
-                    onLogOutPressed: _handleLogOut,
+                    title: 'ACCOUNT',
+                    children: [
+                      ProfileMenuItem(
+                        icon: Icons.calendar_today_outlined,
+                        label: 'My Bookings',
+                        onTap: _isLoggingOut ? null : widget.onMyBookingsPressed,
+                      ),
+                      ProfileMenuItem(
+                        icon: Icons.logout,
+                        label: 'Log Out',
+                        isDestructive: true,
+                        showChevron: false,
+                        isLoading: _isLoggingOut,
+                        onTap: _handleLogOut,
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 24),
-                  ProfileAboutSection(
-                    appVersion: AppStrings.appVersion,
-                    onAboutPressed: _showAboutDialog,
+                  ProfileMenuSection(
+                    title: 'ABOUT',
+                    children: [
+                      ProfileMenuItem(
+                        icon: Icons.info_outline,
+                        label: 'About Rakna',
+                        onTap: _showAboutDialog,
+                      ),
+                      const ProfileMenuItem(
+                        icon: Icons.notes,
+                        label: 'App Version',
+                        trailingText: AppStrings.appVersion,
+                        showChevron: false,
+                      ),
+                    ],
                   ),
                 ],
               ),

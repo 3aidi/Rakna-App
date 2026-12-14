@@ -12,12 +12,10 @@ class ParkingDetailsCard extends StatelessWidget {
     required this.area,
     required this.onReservePressed,
     this.distanceLabel,
-    this.spaceCount,
   });
 
   final AreaModel area;
   final String? distanceLabel;
-  final int? spaceCount;
   final VoidCallback onReservePressed;
 
   @override
@@ -34,7 +32,6 @@ class ParkingDetailsCard extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 520),
       child: Material(
-        key: const Key('parking_details_card'),
         color: Colors.white,
         elevation: 6,
         shadowColor: Colors.black26,
@@ -86,7 +83,6 @@ class ParkingDetailsCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Container(
-                    key: const Key('parking_details_price_badge'),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 8,
@@ -145,7 +141,7 @@ class ParkingDetailsCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          '${spaceCount ?? area.totalSpaces} spaces',
+                          '${area.totalSpaces} spaces',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -161,7 +157,6 @@ class ParkingDetailsCard extends StatelessWidget {
               SizedBox(
                 height: 48,
                 child: ElevatedButton(
-                  key: const Key('parking_details_reserve_button'),
                   onPressed: onReservePressed,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,

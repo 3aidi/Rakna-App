@@ -7,7 +7,6 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/map_constants.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/admin_area_repository.dart';
-import '../../../../data/repositories/space_repository.dart';
 
 /// Validated form values submitted from [AreaFormDialog].
 class AreaFormValues {
@@ -46,6 +45,35 @@ class AreaFormDialog extends StatefulWidget {
       barrierDismissible: false,
       builder: (_) =>
           AreaFormDialog(existingArea: existingArea, onSubmit: onSubmit),
+    );
+  }
+
+  /// Opens the dialog to atomically create a new parking area and its initial
+  /// numbered spaces (`A01`..`Ann`), returning `true` when saved.
+  static Future<bool?> showCreate(
+    BuildContext context, {
+    required AdminAreaRepository adminAreaRepository,
+    required String ownerAdminId,
+  }) {
+    return show(
+      context,
+      onSubmit: (values) {
+        final spaceCount = values.numberOfSpaces ?? 0;
+        final spaceNumbers = List<String>.generate(
+          spaceCount,
+          (index) => 'A${(index + 1).toString().padLeft(2, '0')}',
+          growable: false,
+        );
+        return adminAreaRepository.createArea(
+          name: values.name,
+          address: values.address,
+          latitude: values.latitude,
+          longitude: values.longitude,
+          hourlyRateEgp: values.hourlyRateEgp,
+          ownerAdminId: ownerAdminId,
+          initialSpaceNumbers: spaceNumbers,
+        );
+      },
     );
   }
 
@@ -162,12 +190,6 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on AreaRepositoryException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorMessage = e.message;
-      });
-    } on SpaceRepositoryException catch (e) {
       if (!mounted) return;
       setState(() {
         _isSaving = false;

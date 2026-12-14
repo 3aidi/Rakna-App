@@ -1,20 +1,6 @@
 {
   "indexes": [
     {
-      "collectionGroup": "parking_areas",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "status",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "geohash",
-          "order": "ASCENDING"
-        }
-      ]
-    },
-    {
       "collectionGroup": "reservations",
       "queryScope": "COLLECTION",
       "fields": [

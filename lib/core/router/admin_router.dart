@@ -67,7 +67,6 @@ class AdminRouter {
           settings,
           authRepository: authRepository,
           adminAreaRepository: adminAreaRepository,
-          spaceRepository: spaceRepository,
         );
       case reservationsRoute:
         if (!isAdmin) {
@@ -139,11 +138,10 @@ class AdminRouter {
         adminAreaRepository: adminAreaRepository,
         spaceRepository: spaceRepository,
         reservationRepository: reservationRepository,
-        onOpenParkingAreas: () async {
-          await Navigator.of(context).pushNamed(areasRoute);
-        },
+        onOpenParkingAreas: () =>
+            Navigator.of(context).pushReplacementNamed(areasRoute),
         onOpenReservations: () =>
-            Navigator.of(context).pushNamed(reservationsRoute),
+            Navigator.of(context).pushReplacementNamed(reservationsRoute),
       ),
     );
   }
@@ -152,14 +150,16 @@ class AdminRouter {
     RouteSettings settings, {
     required AuthRepository authRepository,
     required AdminAreaRepository adminAreaRepository,
-    required SpaceRepository spaceRepository,
   }) {
     return MaterialPageRoute<void>(
       settings: settings,
-      builder: (_) => AdminAreasScreen(
+      builder: (context) => AdminAreasScreen(
         authRepository: authRepository,
         adminAreaRepository: adminAreaRepository,
-        spaceRepository: spaceRepository,
+        onOpenDashboard: () =>
+            Navigator.of(context).pushReplacementNamed(dashboardRoute),
+        onOpenReservations: () =>
+            Navigator.of(context).pushReplacementNamed(reservationsRoute),
       ),
     );
   }
@@ -178,15 +178,10 @@ class AdminRouter {
         adminAreaRepository: adminAreaRepository,
         spaceRepository: spaceRepository,
         reservationRepository: reservationRepository,
-        onOpenDashboard: () {
-          final navigator = Navigator.of(context);
-          if (navigator.canPop()) {
-            navigator.pop();
-          } else {
-            navigator.pushReplacementNamed(dashboardRoute);
-          }
-        },
-        onOpenParkingAreas: () => Navigator.of(context).pushNamed(areasRoute),
+        onOpenDashboard: () =>
+            Navigator.of(context).pushReplacementNamed(dashboardRoute),
+        onOpenParkingAreas: () =>
+            Navigator.of(context).pushReplacementNamed(areasRoute),
       ),
     );
   }

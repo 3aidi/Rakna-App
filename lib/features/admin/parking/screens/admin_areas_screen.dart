@@ -1,33 +1,34 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/booking_utils.dart';
-import '../../../../core/widgets/rakna_logo.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/admin_area_repository.dart';
 import '../../../../data/repositories/auth_repository.dart';
-import '../../../../data/repositories/space_repository.dart';
+import '../../widgets/admin_icon_rail.dart';
+import '../../widgets/admin_shell_scaffold.dart';
 import '../widgets/area_form_dialog.dart';
 
-/// Admin web screen for viewing, adding, editing, and deleting parking areas.
+/// Admin web screen for viewing, adding, and editing parking areas.
 class AdminAreasScreen extends StatefulWidget {
   const AdminAreasScreen({
     super.key,
     required this.authRepository,
     required this.adminAreaRepository,
-    required this.spaceRepository,
+    required this.onOpenDashboard,
+    required this.onOpenReservations,
   });
 
   final AuthRepository authRepository;
   final AdminAreaRepository adminAreaRepository;
-  final SpaceRepository spaceRepository;
+  final VoidCallback onOpenDashboard;
+  final VoidCallback onOpenReservations;
 
   @override
   State<AdminAreasScreen> createState() => _AdminAreasScreenState();
@@ -38,7 +39,6 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   String? _deletingAreaId;
-  bool _isLoggingOut = false;
 
   @override
   void initState() {
@@ -46,15 +46,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     unawaited(_loadAreas());
   }
 
-  String? get _adminEmail {
-    if (Firebase.apps.isEmpty) return null;
-    return FirebaseAuth.instance.currentUser?.email;
-  }
-
-  String? get _adminUid {
-    if (Firebase.apps.isEmpty) return null;
-    return FirebaseAuth.instance.currentUser?.uid;
-  }
+  String? get _adminUid => FirebaseAuth.instance.currentUser?.uid;
 
   Future<void> _loadAreas() async {
     setState(() {
@@ -87,42 +79,18 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
   Future<void> _handleAddArea() async {
     final ownerUid = _adminUid;
     if (ownerUid == null || ownerUid.trim().isEmpty) {
-      _showSnackBar('Please sign in again to add a parking area.');
+      showAdminSnackBar(context, 'Please sign in again to add a parking area.');
       return;
     }
 
-    AreaModel? createdArea;
-    final saved = await AreaFormDialog.show(
+    final saved = await AreaFormDialog.showCreate(
       context,
-      onSubmit: (values) async {
-        createdArea ??= await widget.adminAreaRepository.createArea(
-          name: values.name,
-          address: values.address,
-          latitude: values.latitude,
-          longitude: values.longitude,
-          hourlyRateEgp: values.hourlyRateEgp,
-          ownerAdminId: ownerUid,
-        );
-        final areaId = createdArea!.id;
-        final spaceCount = values.numberOfSpaces ?? 0;
-        if (areaId != null && spaceCount > 0) {
-          final spaceNumbers = List<String>.generate(
-            spaceCount,
-            (index) => 'A${(index + 1).toString().padLeft(2, '0')}',
-            growable: false,
-          );
-          await widget.spaceRepository.createSpacesBatch(
-            areaId: areaId,
-            spaceNumbers: spaceNumbers,
-          );
-        }
-      },
+      adminAreaRepository: widget.adminAreaRepository,
+      ownerAdminId: ownerUid,
     );
 
     if (saved == true && mounted) {
-      _showSnackBar('Parking area created.');
-      await _loadAreas();
-    } else if (createdArea != null && mounted) {
+      showAdminSnackBar(context, 'Parking area created.');
       await _loadAreas();
     }
   }
@@ -130,7 +98,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
   Future<void> _handleEditArea(AreaModel area) async {
     final areaId = area.id;
     if (areaId == null || areaId.trim().isEmpty) {
-      _showSnackBar('Parking area identifier is missing.');
+      showAdminSnackBar(context, 'Parking area identifier is missing.');
       return;
     }
 
@@ -150,7 +118,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     );
 
     if (saved == true && mounted) {
-      _showSnackBar('Parking area updated.');
+      showAdminSnackBar(context, 'Parking area updated.');
       await _loadAreas();
     }
   }
@@ -166,7 +134,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete Parking Area?'),
         content: Text(
-          'Are you sure you want to delete "${area.name}"? This action cannot be undone.',
+          'Are you sure you want to delete "${area.name}" and all of its spaces? This action cannot be undone.',
         ),
         actions: [
           TextButton(
@@ -194,120 +162,45 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
       await widget.adminAreaRepository.deleteArea(areaId);
       if (!mounted) return;
       setState(() => _deletingAreaId = null);
-      _showSnackBar('Parking area deleted.');
+      showAdminSnackBar(context, 'Parking area deleted.');
       await _loadAreas();
     } on AreaRepositoryException catch (e) {
       if (!mounted) return;
       setState(() => _deletingAreaId = null);
-      _showSnackBar(e.message);
+      showAdminSnackBar(context, e.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _deletingAreaId = null);
-      _showSnackBar('Could not delete parking area right now.');
+      showAdminSnackBar(context, 'Could not delete parking area right now.');
     }
   }
 
-  Future<void> _handleLogOut() async {
-    if (_isLoggingOut) return;
-    setState(() => _isLoggingOut = true);
-    try {
-      await widget.authRepository.signOut();
-    } on AuthException catch (e) {
-      if (!mounted) return;
-      setState(() => _isLoggingOut = false);
-      _showSnackBar(e.message);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _isLoggingOut = false);
-      _showSnackBar('Unable to log out right now. Please try again.');
+  void _handleNavSectionSelected(AdminNavSection section) {
+    switch (section) {
+      case AdminNavSection.dashboard:
+        widget.onOpenDashboard();
+      case AdminNavSection.areas:
+        return;
+      case AdminNavSection.reservations:
+        widget.onOpenReservations();
     }
-  }
-
-  void _showSnackBar(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
-    final email = _adminEmail;
-
-    return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        title: const Row(
-          mainAxisSize: MainAxisSize.min,
+    return AdminShellScaffold(
+      activeSection: AdminNavSection.areas,
+      authRepository: widget.authRepository,
+      onSectionSelected: _handleNavSectionSelected,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            RaknaLogo(size: 28),
-            SizedBox(width: 10),
-            Text(
-              'Parking Areas',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
+            _buildToolbar(),
+            const SizedBox(height: 20),
+            _buildBody(),
           ],
-        ),
-        actions: [
-          if (email != null && email.isNotEmpty)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Text(
-                  email,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: TextButton.icon(
-              onPressed: _isLoggingOut ? null : _handleLogOut,
-              icon: _isLoggingOut
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.danger,
-                      ),
-                    )
-                  : const Icon(Icons.logout, size: 18, color: AppColors.danger),
-              label: const Text(
-                'Log Out',
-                style: TextStyle(
-                  color: AppColors.danger,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-        ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: AppColors.border),
-        ),
-      ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppDimensions.spacingLg),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1120),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildToolbar(),
-                const SizedBox(height: 20),
-                _buildBody(),
-              ],
-            ),
-          ),
         ),
       ),
     );

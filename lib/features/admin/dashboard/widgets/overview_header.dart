@@ -3,21 +3,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_colors.dart';
 
 /// Top header bar for the Admin Overview screen: title, email/date subtitle,
-/// search input, notifications icon button, and "+ New area" button.
+/// search input, and "+ New area" button.
 class OverviewHeader extends StatelessWidget {
   const OverviewHeader({
     super.key,
     required this.subtitleText,
     required this.searchController,
     required this.hasSearchQuery,
-    required this.onNotificationsPressed,
     required this.onNewAreaPressed,
   });
 
   final String subtitleText;
   final TextEditingController searchController;
   final bool hasSearchQuery;
-  final VoidCallback onNotificationsPressed;
   final VoidCallback onNewAreaPressed;
 
   @override
@@ -92,32 +90,6 @@ class OverviewHeader extends StatelessWidget {
                 borderSide: const BorderSide(
                   color: AppColors.primary,
                   width: 1.4,
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Tooltip(
-          message: 'Notifications',
-          child: Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              onTap: onNotificationsPressed,
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.cardBorder),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.notifications_none_rounded,
-                  size: 20,
-                  color: AppColors.textBody,
                 ),
               ),
             ),

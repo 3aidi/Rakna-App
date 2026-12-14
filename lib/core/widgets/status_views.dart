@@ -68,7 +68,9 @@ class StatusLoadingView extends StatelessWidget {
     );
 
     return Center(
-      child: padding != null ? Padding(padding: padding!, child: content) : content,
+      child: padding != null
+          ? Padding(padding: padding!, child: content)
+          : content,
     );
   }
 }
@@ -79,14 +81,12 @@ class StatusErrorView extends StatelessWidget {
     super.key,
     required this.message,
     this.onRetry,
-    this.retryLabel = AppStrings.retry,
     this.compact = false,
     this.padding,
   });
 
   final String message;
   final VoidCallback? onRetry;
-  final String retryLabel;
   final bool compact;
   final EdgeInsetsGeometry? padding;
 
@@ -98,28 +98,19 @@ class StatusErrorView extends StatelessWidget {
             padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            const Icon(
-              Icons.error_outline,
-              color: AppColors.danger,
-              size: 20,
-            ),
+            const Icon(Icons.error_outline, color: AppColors.danger, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textBody,
-                ),
+                style: const TextStyle(fontSize: 13, color: AppColors.textBody),
               ),
             ),
             if (onRetry != null)
               TextButton(
                 onPressed: onRetry,
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                ),
-                child: Text(retryLabel),
+                style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+                child: const Text(AppStrings.retry),
               ),
           ],
         ),
@@ -134,10 +125,7 @@ class StatusErrorView extends StatelessWidget {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 14,
-            color: AppColors.textSecondary,
-          ),
+          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
         ),
         if (onRetry != null) ...[
           const SizedBox(height: 16),
@@ -147,14 +135,16 @@ class StatusErrorView extends StatelessWidget {
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
             ),
-            child: Text(retryLabel),
+            child: const Text(AppStrings.retry),
           ),
         ],
       ],
     );
 
     return Center(
-      child: padding != null ? Padding(padding: padding!, child: content) : content,
+      child: padding != null
+          ? Padding(padding: padding!, child: content)
+          : content,
     );
   }
 }
@@ -206,10 +196,7 @@ class StatusEmptyView extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textBody,
-                ),
+                style: const TextStyle(fontSize: 14, color: AppColors.textBody),
               ),
             ),
           ],
@@ -277,7 +264,9 @@ class StatusEmptyView extends StatelessWidget {
     );
 
     return Center(
-      child: padding != null ? Padding(padding: padding!, child: content) : content,
+      child: padding != null
+          ? Padding(padding: padding!, child: content)
+          : content,
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/booking_utils.dart';
+import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/models/space_model.dart';
@@ -68,7 +69,6 @@ class BookingSpacesStep extends StatelessWidget {
                 ),
               ),
               GestureDetector(
-                key: const Key('booking_edit_time_button'),
                 onTap: onEditTime,
                 child: const Text(
                   'Edit',
@@ -107,7 +107,6 @@ class BookingSpacesStep extends StatelessWidget {
         const SizedBox(height: 12),
         Expanded(
           child: GridView.builder(
-            key: const Key('booking_spaces_grid'),
             itemCount: snapshot.spaces.length,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 5,
@@ -144,7 +143,6 @@ class BookingSpacesStep extends StatelessWidget {
                 selected: isSelected,
                 label: 'Space ${space.spaceNumber}',
                 child: GestureDetector(
-                  key: Key('booking_space_tile_${space.spaceNumber}'),
                   onTap: isTaken ? null : () => onSpaceSelected(space),
                   child: Container(
                     decoration: BoxDecoration(
@@ -182,8 +180,7 @@ class BookingSpacesStep extends StatelessWidget {
             ),
           )
         else
-          BookingPrimaryButton(
-            buttonKey: const Key('booking_continue_review_button'),
+          PrimaryButton(
             label: 'Continue with ${selectedSpace!.spaceNumber}',
             onPressed: onContinue,
           ),
@@ -249,8 +246,7 @@ class BookingNoSpacesStep extends StatelessWidget {
             ),
           ),
         ),
-        BookingPrimaryButton(
-          buttonKey: const Key('booking_change_time_button'),
+        PrimaryButton(
           label: 'Change Date or Time',
           onPressed: onChangeTime,
         ),

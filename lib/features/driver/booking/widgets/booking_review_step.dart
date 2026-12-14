@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/booking_utils.dart';
+import '../../../../core/widgets/primary_button.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/models/space_model.dart';
 import 'booking_sheet_widgets.dart';
@@ -241,7 +242,6 @@ class BookingReviewStep extends StatelessWidget {
                 if (confirmError != null) ...[
                   const SizedBox(height: 12),
                   Container(
-                    key: const Key('booking_confirm_error'),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: AppColors.dangerSoft,
@@ -275,11 +275,9 @@ class BookingReviewStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        BookingPrimaryButton(
-          buttonKey: const Key('booking_confirm_button'),
+        PrimaryButton(
           label: 'Confirm Reservation',
           isLoading: isConfirming,
-          disabledAlpha: 0.6,
           onPressed: onConfirm,
         ),
       ],

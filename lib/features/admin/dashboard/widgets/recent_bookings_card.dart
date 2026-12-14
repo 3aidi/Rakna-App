@@ -4,32 +4,8 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/status_views.dart';
-import '../../../../data/models/reservation_model.dart';
+import '../../admin_reservation_helpers.dart';
 import '../../widgets/booking_status_pill.dart';
-
-export '../../widgets/booking_status_pill.dart'
-    show DashboardBookingDisplayStatus;
-
-/// Enriched row data for the Recent Bookings table.
-class RecentBookingRowData {
-  const RecentBookingRowData({
-    required this.reservation,
-    required this.driverName,
-    required this.driverSubtitle,
-    required this.driverInitials,
-    required this.areaName,
-    required this.spaceNumber,
-    required this.displayStatus,
-  });
-
-  final ReservationModel reservation;
-  final String driverName;
-  final String driverSubtitle;
-  final String driverInitials;
-  final String areaName;
-  final String spaceNumber;
-  final DashboardBookingDisplayStatus displayStatus;
-}
 
 /// Row 3 full-width card: Recent bookings table (newest 6).
 class RecentBookingsCard extends StatelessWidget {
@@ -46,7 +22,7 @@ class RecentBookingsCard extends StatelessWidget {
   final bool isLoading;
   final String? errorMessage;
   final VoidCallback onRetry;
-  final List<RecentBookingRowData> rows;
+  final List<AdminReservationItem> rows;
   final bool isFiltered;
   final VoidCallback onViewAll;
 
@@ -204,7 +180,7 @@ class _TableHeaderCell extends StatelessWidget {
 class _RecentBookingRow extends StatelessWidget {
   const _RecentBookingRow({required this.data});
 
-  final RecentBookingRowData data;
+  final AdminReservationItem data;
 
   @override
   Widget build(BuildContext context) {
@@ -257,7 +233,7 @@ class _RecentBookingRow extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        data.driverSubtitle,
+                        data.driverEmail,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
