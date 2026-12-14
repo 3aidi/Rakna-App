@@ -169,34 +169,34 @@ class ReservationsTableCard extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                _FilterChip(
+                _filterChip(context, 
                   label: 'All',
                   count: allCount,
                   isSelected: selectedFilter == ReservationFilterTab.all,
                   onTap: () => onFilterChanged(ReservationFilterTab.all),
                 ),
-                _FilterChip(
+                _filterChip(context, 
                   label: 'Active',
                   count: activeCount,
                   dotColor: AppColors.statusActive,
                   isSelected: selectedFilter == ReservationFilterTab.active,
                   onTap: () => onFilterChanged(ReservationFilterTab.active),
                 ),
-                _FilterChip(
+                _filterChip(context, 
                   label: 'Upcoming',
                   count: upcomingCount,
                   dotColor: AppColors.primary,
                   isSelected: selectedFilter == ReservationFilterTab.upcoming,
                   onTap: () => onFilterChanged(ReservationFilterTab.upcoming),
                 ),
-                _FilterChip(
+                _filterChip(context, 
                   label: 'Completed',
                   count: completedCount,
                   dotColor: AppColors.statusCompleted,
                   isSelected: selectedFilter == ReservationFilterTab.completed,
                   onTap: () => onFilterChanged(ReservationFilterTab.completed),
                 ),
-                _FilterChip(
+                _filterChip(context, 
                   label: 'Cancelled',
                   count: cancelledCount,
                   dotColor: AppColors.danger,
@@ -208,6 +208,59 @@ class ReservationsTableCard extends StatelessWidget {
           ),
           const Divider(height: 1, color: AppColors.cardBorder),
           _buildBody(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _filterChip(
+    BuildContext context, {
+    required String label,
+    required int count,
+    Color? dotColor,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    return FilterChip(
+      selected: isSelected,
+      onSelected: (_) => onTap(),
+      showCheckmark: false,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      backgroundColor: Colors.white,
+      selectedColor: AppColors.primaryTint,
+      side: BorderSide(
+        color: isSelected ? AppColors.primaryTint : AppColors.cardBorder,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (dotColor != null) ...[
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            style: textTheme.bodySmall?.copyWith(
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              color: isSelected ? colors.primary : AppColors.textBody,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '$count',
+            style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: isSelected ? AppColors.primary : AppColors.textSecondary),
+          ),
         ],
       ),
     );
@@ -290,73 +343,6 @@ class ReservationsTableCard extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.count,
-    this.dotColor,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final String label;
-  final int count;
-  final Color? dotColor;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: isSelected ? AppColors.primaryTint : Colors.white,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isSelected ? AppColors.primaryTint : AppColors.cardBorder,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (dotColor != null) ...[
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: dotColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                label,
-                style: textTheme.bodySmall?.copyWith(
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: isSelected ? colors.primary : AppColors.textBody,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '$count',
-                style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: isSelected ? AppColors.primary : AppColors.textSecondary),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
