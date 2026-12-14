@@ -4,6 +4,7 @@ import 'package:data_table_2/data_table_2.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -46,6 +47,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   String? _deletingAreaId;
+  StreamSubscription<List<AreaModel>>? _areasSubscription;
 
   @override
   void initState() {
@@ -55,32 +57,42 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
 
   String? get _adminUid => FirebaseAuth.instance.currentUser?.uid;
 
+  /// (Re)subscribes to the realtime areas stream (B5). Refresh/retry
+  /// call this again; previous listener cancelled first, [dispose]
+  /// cancels the active one. Add/edit/delete update via the stream.
   Future<void> _loadAreas() async {
+    await _areasSubscription?.cancel();
+    _areasSubscription = null;
+    if (!mounted) return;
     setState(() {
-      _isLoading = true;
+      _isLoading = _areas.isEmpty;
       _errorMessage = null;
     });
+    _areasSubscription = widget.adminAreaRepository.watchAllAreas().listen(
+      (areas) {
+        if (!mounted) return;
+        setState(() {
+          _areas = areas;
+          _isLoading = false;
+          _errorMessage = null;
+        });
+      },
+      onError: (Object error) {
+        if (!mounted) return;
+        setState(() {
+          _errorMessage = error is AreaRepositoryException
+              ? error.message
+              : AppStrings.loadParkingAreasFailed;
+          _isLoading = false;
+        });
+      },
+    );
+  }
 
-    try {
-      final fetched = await widget.adminAreaRepository.getAllAreas();
-      if (!mounted) return;
-      setState(() {
-        _areas = fetched;
-        _isLoading = false;
-      });
-    } on AreaRepositoryException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = e.message;
-        _isLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = AppStrings.loadParkingAreasFailed;
-        _isLoading = false;
-      });
-    }
+  @override
+  void dispose() {
+    _areasSubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _handleAddArea() async {
@@ -102,7 +114,6 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
 
     if (saved == true && mounted) {
       showToast(context, 'Parking area created.', ToastType.success);
-      await _loadAreas();
     }
   }
 
@@ -134,7 +145,6 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
 
     if (saved == true && mounted) {
       showToast(context, 'Parking area updated.', ToastType.success);
-      await _loadAreas();
     }
   }
 
@@ -160,7 +170,6 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
       if (!mounted) return;
       setState(() => _deletingAreaId = null);
       showToast(context, 'Parking area deleted.', ToastType.success);
-      await _loadAreas();
     } on AreaRepositoryException catch (e) {
       if (!mounted) return;
       setState(() => _deletingAreaId = null);
@@ -289,9 +298,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return _buildMessageCard(
-        child: const StatusLoadingView(message: AppStrings.loadingParkingAreas),
-      );
+      return _buildSkeletonTable();
     }
 
     if (_errorMessage != null) {
@@ -455,7 +462,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.cardBorder),
+          const Divider(height: 1),
           Container(
             color: AppColors.surfaceLight,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
@@ -579,6 +586,44 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildSkeletonTable() {
+    return _buildMessageCard(
+      child: Skeletonizer(
+        enabled: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < 5; i++) ...[
+              if (i > 0)
+                const Divider(height: 1),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: Text(
+                        'Parking area name',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Expanded(flex: 3, child: Text('Street address, City')),
+                    Expanded(flex: 2, child: Text('EGP 60 / hr')),
+                    Expanded(flex: 1, child: Text('24')),
+                    Expanded(flex: 2, child: Text('Active')),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 

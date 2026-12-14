@@ -1,5 +1,4 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../data/repositories/auth_repository.dart';
 import '../../features/authentication/screens/forgot_password_screen.dart';
@@ -7,8 +6,13 @@ import '../../features/authentication/screens/login_screen.dart';
 import '../../features/authentication/screens/register_screen.dart';
 import '../../features/driver/home/screens/home_screen.dart';
 import '../../features/driver/onboarding/screens/onboarding_screen.dart';
+import 'auth_gate.dart';
 
-/// Route configuration for the Driver mobile application.
+/// Route configuration for the Driver mobile application (go_router, B7).
+///
+/// Central guard: unauthenticated users cannot reach `/home` (sent to
+/// `/login`, as before); authenticated users are sent to `/home` from the
+/// auth/onboarding routes (matching the previous auth-listener behaviour).
 class DriverRouter {
   DriverRouter._();
 
@@ -18,72 +22,60 @@ class DriverRouter {
   static const String forgotPasswordRoute = '/forgot-password';
   static const String homeRoute = '/home';
 
-  /// Returns the startup route based on whether an authenticated Firebase user
-  /// session already exists.
+  /// Returns the startup route based on whether an authenticated Firebase
+  /// user session already exists.
   static String resolveInitialRoute({required bool isAuthenticated}) =>
       isAuthenticated ? homeRoute : initialRoute;
 
-  static final AuthRepository _authRepository = AuthRepository();
-
-  static bool _isAuthenticated() =>
-      FirebaseAuth.instance.currentUser != null;
-
-  static Route<dynamic> _buildLoginRoute(RouteSettings settings) {
-    return MaterialPageRoute<void>(
-      settings: settings,
-      builder: (context) => LoginScreen(
-        authRepository: _authRepository,
-        onForgotPasswordTap: () =>
-            Navigator.of(context).pushNamed(forgotPasswordRoute),
-        onSignUpTap: () => Navigator.of(context).pushNamed(registerRoute),
-        onSuccess: () =>
-            Navigator.of(context)
-                .pushNamedAndRemoveUntil(homeRoute, (route) => false),
-      ),
-    );
-  }
-
-  static Route<dynamic> onGenerateRoute(RouteSettings settings) {
-    switch (settings.name) {
-      case homeRoute:
-        if (!_isAuthenticated()) {
-          return _buildLoginRoute(const RouteSettings(name: loginRoute));
+  static GoRouter create({required AuthGate authGate}) {
+    final authRepository = AuthRepository();
+    return GoRouter(
+      initialLocation: resolveInitialRoute(isAuthenticated: authGate.value),
+      refreshListenable: authGate,
+      redirect: (context, state) {
+        final location = state.matchedLocation;
+        if (!authGate.value) {
+          return location == homeRoute ? loginRoute : null;
         }
-        return MaterialPageRoute<void>(
-          settings: settings,
-          builder: (_) => const HomeScreen(),
-        );
-      case registerRoute:
-        return MaterialPageRoute<void>(
-          settings: settings,
-          builder: (context) => RegisterScreen(
-            authRepository: _authRepository,
-            onSignInTap: () => Navigator.of(context).pushNamed(loginRoute),
-            onSuccess: () =>
-                Navigator.of(context)
-                    .pushNamedAndRemoveUntil(homeRoute, (route) => false),
+        return location == homeRoute ? null : homeRoute;
+      },
+      routes: [
+        GoRoute(
+          path: initialRoute,
+          builder: (context, state) => OnboardingScreen(
+            onGetStarted: () => context.push(registerRoute),
+            onSignIn: () => context.push(loginRoute),
           ),
-        );
-      case loginRoute:
-        return _buildLoginRoute(settings);
-      case forgotPasswordRoute:
-        return MaterialPageRoute<void>(
-          settings: settings,
-          builder: (context) => ForgotPasswordScreen(
-            authRepository: _authRepository,
-            onBackToSignIn: () =>
-                Navigator.of(context).pushReplacementNamed(loginRoute),
+        ),
+        GoRoute(
+          path: registerRoute,
+          builder: (context, state) => RegisterScreen(
+            authRepository: authRepository,
+            onSignInTap: () => context.push(loginRoute),
+            onSuccess: () => context.go(homeRoute),
           ),
-        );
-      case initialRoute:
-      default:
-        return MaterialPageRoute<void>(
-          settings: settings,
-          builder: (context) => OnboardingScreen(
-            onGetStarted: () => Navigator.of(context).pushNamed(registerRoute),
-            onSignIn: () => Navigator.of(context).pushNamed(loginRoute),
+        ),
+        GoRoute(
+          path: loginRoute,
+          builder: (context, state) => LoginScreen(
+            authRepository: authRepository,
+            onForgotPasswordTap: () => context.push(forgotPasswordRoute),
+            onSignUpTap: () => context.push(registerRoute),
+            onSuccess: () => context.go(homeRoute),
           ),
-        );
-    }
+        ),
+        GoRoute(
+          path: forgotPasswordRoute,
+          builder: (context, state) => ForgotPasswordScreen(
+            authRepository: authRepository,
+            onBackToSignIn: () => context.pushReplacement(loginRoute),
+          ),
+        ),
+        GoRoute(
+          path: homeRoute,
+          builder: (context, state) => const HomeScreen(),
+        ),
+      ],
+    );
   }
 }

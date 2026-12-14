@@ -378,7 +378,6 @@ class BookingTimeStep extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
                         ),
                       ),
                     ],
@@ -427,7 +426,6 @@ class BookingTimeStep extends StatelessWidget {
               height: 14,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: AppColors.primary,
               ),
             ),
             SizedBox(width: 8),

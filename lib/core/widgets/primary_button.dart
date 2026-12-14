@@ -25,15 +25,12 @@ class PrimaryButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
           disabledBackgroundColor: AppColors.primary.withValues(
             alpha: disabledAlpha,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
           ),
-          elevation: 0,
         ),
         child: isLoading
             ? const SizedBox(

@@ -1,74 +1,58 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../../core/constants/firestore_constants.dart';
 import 'area_model.dart';
+import 'timestamp_converter.dart';
+
+part 'reservation_model.freezed.dart';
+part 'reservation_model.g.dart';
 
 /// Lifecycle status of a reservation in `reservations/{reservationId}`.
 enum ReservationStatus { pending, confirmed, cancelled, completed }
 
 /// Parking reservation document stored in `reservations/{reservationId}`.
-class ReservationModel {
-  const ReservationModel({
-    this.id,
-    required this.driverId,
-    required this.parkingAreaId,
-    required this.spaceId,
-    required this.startTime,
-    required this.endTime,
-    required this.totalPriceMinorUnits,
-    this.currency = AreaModel.defaultCurrency,
-    required this.status,
-    required this.createdAt,
-    required this.updatedAt,
-  });
+///
+/// Freezed model (audit B11): generated parts come from build_runner.
+@freezed
+abstract class ReservationModel with _$ReservationModel {
+  const ReservationModel._();
 
-  /// Creates a [ReservationModel] from a Firestore document map.
+  const factory ReservationModel({
+    String? id,
+    required String driverId,
+    required String parkingAreaId,
+    required String spaceId,
+    @TimestampConverter() required DateTime startTime,
+    @TimestampConverter() required DateTime endTime,
+
+    /// Total price in minor currency units (for EGP, 100 piastres = 1 EGP).
+    required int totalPriceMinorUnits,
+    @Default(AreaModel.defaultCurrency) String currency,
+    required ReservationStatus status,
+    @TimestampConverter() required DateTime createdAt,
+    @TimestampConverter() required DateTime updatedAt,
+  }) = _ReservationModel;
+
+  factory ReservationModel.fromJson(Map<String, dynamic> json) =>
+      _$ReservationModelFromJson(json);
+
+  /// Creates a [ReservationModel] from a Firestore document map, preserving
+  /// the previous hand-written parsing (trimmed strings, currency default).
   factory ReservationModel.fromMap(Map<String, dynamic> map, {String? id}) {
-    return ReservationModel(
-      id: id,
-      driverId: (map[FirestoreConstants.fieldDriverId] as String).trim(),
-      parkingAreaId:
-          (map[FirestoreConstants.fieldParkingAreaId] as String).trim(),
-      spaceId: (map[FirestoreConstants.fieldSpaceId] as String).trim(),
-      startTime: (map[FirestoreConstants.fieldStartTime] as Timestamp)
-          .toDate()
-          .toUtc(),
-      endTime: (map[FirestoreConstants.fieldEndTime] as Timestamp)
-          .toDate()
-          .toUtc(),
-      totalPriceMinorUnits:
-          (map[FirestoreConstants.fieldTotalPriceMinorUnits] as num).toInt(),
+    final model = ReservationModel.fromJson(<String, dynamic>{
+      ...map,
+      'id': id,
+    });
+    return model.copyWith(
+      driverId: model.driverId.trim(),
+      parkingAreaId: model.parkingAreaId.trim(),
+      spaceId: model.spaceId.trim(),
       currency:
-          (map[FirestoreConstants.fieldCurrency] as String?)?.trim() ??
-          AreaModel.defaultCurrency,
-      status: ReservationStatus.values.byName(
-        map[FirestoreConstants.fieldStatus] as String,
-      ),
-      createdAt: (map[FirestoreConstants.fieldCreatedAt] as Timestamp)
-          .toDate()
-          .toUtc(),
-      updatedAt: (map[FirestoreConstants.fieldUpdatedAt] as Timestamp)
-          .toDate()
-          .toUtc(),
+          (map['currency'] as String?)?.trim() ?? AreaModel.defaultCurrency,
     );
   }
 
-  final String? id;
-  final String driverId;
-  final String parkingAreaId;
-  final String spaceId;
-  final DateTime startTime;
-  final DateTime endTime;
-
-  /// Total price in minor currency units (for EGP, 100 piastres = 1 EGP).
-  final int totalPriceMinorUnits;
-  final String currency;
-  final ReservationStatus status;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-
-  /// Returns the effective display status at [now] (UTC) without mutating the
-  /// stored Firestore [status].
+  /// Returns the effective display status at [now] (UTC) without mutating
+  /// the stored Firestore [status].
   ReservationStatus effectiveStatus({DateTime? now}) {
     final referenceUtc = (now ?? DateTime.now()).toUtc();
     if (status == ReservationStatus.confirmed &&
@@ -78,19 +62,11 @@ class ReservationModel {
     return status;
   }
 
-  /// Serializes this reservation to a Firestore-compatible map.
+  /// Serializes this reservation to a Firestore-compatible map
+  /// (document id excluded, as before).
   Map<String, dynamic> toMap() {
-    return <String, dynamic>{
-      FirestoreConstants.fieldDriverId: driverId,
-      FirestoreConstants.fieldParkingAreaId: parkingAreaId,
-      FirestoreConstants.fieldSpaceId: spaceId,
-      FirestoreConstants.fieldStartTime: Timestamp.fromDate(startTime.toUtc()),
-      FirestoreConstants.fieldEndTime: Timestamp.fromDate(endTime.toUtc()),
-      FirestoreConstants.fieldTotalPriceMinorUnits: totalPriceMinorUnits,
-      FirestoreConstants.fieldCurrency: currency,
-      FirestoreConstants.fieldStatus: status.name,
-      FirestoreConstants.fieldCreatedAt: Timestamp.fromDate(createdAt.toUtc()),
-      FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(updatedAt.toUtc()),
-    };
+    final map = toJson();
+    map.remove('id');
+    return map;
   }
 }

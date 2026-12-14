@@ -29,7 +29,6 @@ class StatusLoadingView extends StatelessWidget {
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: AppColors.primary,
               ),
             ),
             if (message != null) ...[
@@ -52,7 +51,7 @@ class StatusLoadingView extends StatelessWidget {
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const CircularProgressIndicator(color: AppColors.primary),
+        const CircularProgressIndicator(),
         if (message != null) ...[
           const SizedBox(height: 14),
           Text(
@@ -131,10 +130,6 @@ class StatusErrorView extends StatelessWidget {
           const SizedBox(height: 16),
           ElevatedButton(
             onPressed: onRetry,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-            ),
             child: const Text(AppStrings.retry),
           ),
         ],
@@ -205,8 +200,6 @@ class StatusEmptyView extends StatelessWidget {
     }
 
     final buttonStyle = ElevatedButton.styleFrom(
-      backgroundColor: AppColors.primary,
-      foregroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     );
 

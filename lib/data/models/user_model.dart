@@ -1,47 +1,39 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../../core/constants/firestore_constants.dart';
+import 'timestamp_converter.dart';
+
+part 'user_model.freezed.dart';
+part 'user_model.g.dart';
 
 /// User profile document stored in `users/{uid}`.
-class UserModel {
-  const UserModel({
-    required this.uid,
-    required this.displayName,
-    required this.email,
-    required this.createdAt,
-    required this.updatedAt,
-  });
+///
+/// Freezed model (audit B11): generated parts come from build_runner.
+@freezed
+abstract class UserModel with _$UserModel {
+  const UserModel._();
 
-  /// Creates a [UserModel] from a Firestore document map.
+  const factory UserModel({
+    required String uid,
+    required String displayName,
+    required String email,
+    @TimestampConverter() required DateTime createdAt,
+    @TimestampConverter() required DateTime updatedAt,
+  }) = _UserModel;
+
+  factory UserModel.fromJson(Map<String, dynamic> json) =>
+      _$UserModelFromJson(json);
+
+  /// Creates a [UserModel] from a Firestore document map, preserving the
+  /// previous hand-written parsing (trimmed strings).
   factory UserModel.fromMap(Map<String, dynamic> map) {
-    return UserModel(
-      uid: (map['uid'] as String).trim(),
-      displayName:
-          (map[FirestoreConstants.fieldDisplayName] as String).trim(),
-      email: (map['email'] as String).trim(),
-      createdAt: (map[FirestoreConstants.fieldCreatedAt] as Timestamp)
-          .toDate()
-          .toUtc(),
-      updatedAt: (map[FirestoreConstants.fieldUpdatedAt] as Timestamp)
-          .toDate()
-          .toUtc(),
+    final model = UserModel.fromJson(map);
+    return model.copyWith(
+      uid: model.uid.trim(),
+      displayName: model.displayName.trim(),
+      email: model.email.trim(),
     );
   }
 
-  final String uid;
-  final String displayName;
-  final String email;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-
   /// Serializes this user profile to a Firestore-compatible map.
-  Map<String, dynamic> toMap() {
-    return <String, dynamic>{
-      'uid': uid,
-      FirestoreConstants.fieldDisplayName: displayName,
-      'email': email,
-      FirestoreConstants.fieldCreatedAt: Timestamp.fromDate(createdAt.toUtc()),
-      FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(updatedAt.toUtc()),
-    };
-  }
+  Map<String, dynamic> toMap() => toJson();
 }

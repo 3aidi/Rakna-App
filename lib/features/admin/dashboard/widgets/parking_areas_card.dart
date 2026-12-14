@@ -115,7 +115,7 @@ class ParkingAreasCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        const Divider(height: 1, color: AppColors.cardBorder),
+        const Divider(height: 1),
         const SizedBox(height: 12),
         if (topAreas.isEmpty)
           const StatusEmptyView(

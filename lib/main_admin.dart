@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,9 @@ Future<void> main() async {
   // Subset every Lucide icon font in release builds (~3.6 MB otherwise).
   LucideIcons.forceCompileTimeTreeShaking();
   WidgetsFlutterBinding.ensureInitialized();
+  // Clean Admin Web URLs (/dashboard instead of /#/dashboard); Firebase
+  // Hosting already rewrites all paths to index.html.
+  usePathUrlStrategy();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 

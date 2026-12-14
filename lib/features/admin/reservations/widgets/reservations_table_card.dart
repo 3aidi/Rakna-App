@@ -1,6 +1,7 @@
 import 'package:data_table_2/data_table_2.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -174,7 +175,7 @@ class _ReservationsTableCardState extends State<ReservationsTableCard> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.cardBorder),
+          const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             child: Wrap(
@@ -218,7 +219,7 @@ class _ReservationsTableCardState extends State<ReservationsTableCard> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.cardBorder),
+          const Divider(height: 1),
           _buildBody(),
         ],
       ),
@@ -227,9 +228,31 @@ class _ReservationsTableCardState extends State<ReservationsTableCard> {
 
   Widget _buildBody() {
     if (widget.isLoading) {
-      return const StatusLoadingView(
-        message: 'Loading reservations...',
-        padding: EdgeInsets.symmetric(vertical: 48),
+      return Skeletonizer(
+        enabled: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < 6; i++) ...[
+              if (i > 0)
+                const Divider(height: 1),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                child: Row(
+                  children: [
+                    Expanded(flex: 3, child: Text('Driver name')),
+                    Expanded(flex: 2, child: Text('Parking area')),
+                    Expanded(flex: 1, child: Text('A1')),
+                    Expanded(flex: 1, child: Text('12 Dec')),
+                    Expanded(flex: 2, child: Text('10:00 - 12:00')),
+                    Expanded(flex: 1, child: Text('EGP 60')),
+                    Expanded(flex: 2, child: Text('Confirmed')),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
       );
     }
 
@@ -323,7 +346,7 @@ class _ReservationsTableCardState extends State<ReservationsTableCard> {
             source: _ReservationsDataSource(sorted),
           ),
         ),
-        const Divider(height: 1, color: AppColors.cardBorder),
+        const Divider(height: 1),
         Container(
           color: AppColors.surfaceLight,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),

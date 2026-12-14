@@ -387,6 +387,41 @@ class ReservationRepository {
     });
   }
 
+  /// Realtime stream of all reservations belonging to [driverId], ordered
+  /// newest first (audit B5). Errors are mapped to
+  /// [ReservationRepositoryException] with the same messages as one-shot
+  /// reads. Callers must cancel their subscription on dispose.
+  Stream<List<ReservationModel>> watchDriverReservations(String driverId) {
+    final normalizedDriverId = driverId.trim();
+    return _reservationsRef
+        .where(
+          FirestoreConstants.fieldDriverId,
+          isEqualTo: normalizedDriverId,
+        )
+        .orderBy(FirestoreConstants.fieldStartTime, descending: true)
+        .snapshots()
+        .map(
+          (snapshot) => parseDocsSkippingMalformed(
+            snapshot.docs,
+            debugLabel: 'reservation',
+          ),
+        )
+        .handleError((Object error) {
+          if (error is FirebaseException) {
+            if (kDebugMode) {
+              debugPrint(
+                'Firestore ${FirestoreConstants.reservationsCollection} '
+                'watch error [${error.code}]: ${error.message}',
+              );
+            }
+            throw ReservationRepositoryException(
+              _mapFirestoreError(error.code),
+            );
+          }
+          throw error;
+        });
+  }
+
   /// Returns reservations with `startTime` in `[startUtc, endUtc)` using a
   /// single-field range query on `startTime` (no composite index required).
   Future<List<ReservationModel>> getReservationsInRange({

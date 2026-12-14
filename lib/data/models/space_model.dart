@@ -1,43 +1,39 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../../core/constants/firestore_constants.dart';
+import 'timestamp_converter.dart';
+
+part 'space_model.freezed.dart';
+part 'space_model.g.dart';
 
 /// Individual parking space document stored under
 /// `parking_areas/{areaId}/spaces/{spaceId}`.
-class SpaceModel {
-  const SpaceModel({
-    this.id,
-    required this.spaceNumber,
-    required this.createdAt,
-    required this.updatedAt,
-  });
+///
+/// Freezed model (audit B11): generated parts come from build_runner.
+@freezed
+abstract class SpaceModel with _$SpaceModel {
+  const SpaceModel._();
+
+  const factory SpaceModel({
+    String? id,
+    required String spaceNumber,
+    @TimestampConverter() required DateTime createdAt,
+    @TimestampConverter() required DateTime updatedAt,
+  }) = _SpaceModel;
+
+  factory SpaceModel.fromJson(Map<String, dynamic> json) =>
+      _$SpaceModelFromJson(json);
 
   /// Creates a [SpaceModel] from a Firestore document map.
   factory SpaceModel.fromMap(Map<String, dynamic> map, {String? id}) {
-    return SpaceModel(
-      id: id,
-      spaceNumber:
-          (map[FirestoreConstants.fieldSpaceNumber] as String).trim(),
-      createdAt: (map[FirestoreConstants.fieldCreatedAt] as Timestamp)
-          .toDate()
-          .toUtc(),
-      updatedAt: (map[FirestoreConstants.fieldUpdatedAt] as Timestamp)
-          .toDate()
-          .toUtc(),
-    );
+    final model = SpaceModel.fromJson(<String, dynamic>{...map, 'id': id});
+    return model.copyWith(spaceNumber: model.spaceNumber.trim());
   }
 
-  final String? id;
-  final String spaceNumber;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-
-  /// Serializes this parking space to a Firestore-compatible map.
+  /// Serializes this parking space to a Firestore-compatible map
+  /// (document id excluded, as before).
   Map<String, dynamic> toMap() {
-    return <String, dynamic>{
-      FirestoreConstants.fieldSpaceNumber: spaceNumber,
-      FirestoreConstants.fieldCreatedAt: Timestamp.fromDate(createdAt.toUtc()),
-      FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(updatedAt.toUtc()),
-    };
+    final map = toJson();
+    map.remove('id');
+    return map;
   }
 }

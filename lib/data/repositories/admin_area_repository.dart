@@ -61,6 +61,40 @@ class AdminAreaRepository {
     }
   }
 
+  /// Realtime stream of all [AreaModel] records for Admin management,
+  /// sorted alphabetically by name (audit B5). Errors are mapped to
+  /// [AreaRepositoryException]. Callers must cancel on dispose.
+  Stream<List<AreaModel>> watchAllAreas() {
+    return _areasRef
+        .snapshots()
+        .map((snapshot) {
+          final areas = parseDocsSkippingMalformed(
+            snapshot.docs,
+            debugLabel:
+                'parking area ${FirestoreConstants.parkingAreasCollection}',
+          );
+          areas.sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          );
+          return areas;
+        })
+        .handleError((Object error) {
+          if (error is FirebaseException) {
+            debugLogFirestoreError(
+              '${FirestoreConstants.parkingAreasCollection} watchAllAreas',
+              error,
+            );
+            throw AreaRepositoryException(
+              _mapFirestoreError(
+                error.code,
+                fallback: AppStrings.loadParkingAreasFailed,
+              ),
+            );
+          }
+          throw error;
+        });
+  }
+
   /// Creates a new parking area document under `parking_areas/{areaId}` and,
   /// when [initialSpaceNumbers] is non-empty, atomically creates its initial
   /// `spaces/{spaceId}` documents in the same [WriteBatch].

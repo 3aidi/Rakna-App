@@ -117,7 +117,7 @@ class TodayBookingsCard extends StatelessWidget {
         ],
         const Spacer(),
         const SizedBox(height: 12),
-        const Divider(height: 1, color: AppColors.cardBorder),
+        const Divider(height: 1),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),

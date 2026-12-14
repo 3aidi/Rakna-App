@@ -1,82 +1,62 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../../core/constants/firestore_constants.dart';
+import 'timestamp_converter.dart';
+
+part 'area_model.freezed.dart';
+part 'area_model.g.dart';
 
 /// Lifecycle status of a parking area in `parking_areas/{areaId}`.
 enum ParkingAreaStatus { active, inactive }
 
 /// Parking facility document stored in `parking_areas/{areaId}`.
-class AreaModel {
-  const AreaModel({
-    this.id,
-    required this.name,
-    required this.address,
-    required this.latitude,
-    required this.longitude,
-    required this.totalSpaces,
-    required this.hourlyRateMinorUnits,
-    this.currency = defaultCurrency,
-    required this.status,
-    required this.ownerAdminId,
-    required this.createdAt,
-    required this.updatedAt,
-  });
-
-  /// Creates an [AreaModel] from a Firestore document map.
-  factory AreaModel.fromMap(Map<String, dynamic> map, {String? id}) {
-    return AreaModel(
-      id: id,
-      name: (map['name'] as String).trim(),
-      address: (map['address'] as String).trim(),
-      latitude: (map['latitude'] as num).toDouble(),
-      longitude: (map['longitude'] as num).toDouble(),
-      totalSpaces: (map['totalSpaces'] as num).toInt(),
-      hourlyRateMinorUnits: (map['hourlyRateMinorUnits'] as num).toInt(),
-      currency: (map['currency'] as String?)?.trim() ?? defaultCurrency,
-      status: ParkingAreaStatus.values.byName(
-        map[FirestoreConstants.fieldStatus] as String,
-      ),
-      ownerAdminId: (map['ownerAdminId'] as String).trim(),
-      createdAt: (map[FirestoreConstants.fieldCreatedAt] as Timestamp)
-          .toDate()
-          .toUtc(),
-      updatedAt: (map[FirestoreConstants.fieldUpdatedAt] as Timestamp)
-          .toDate()
-          .toUtc(),
-    );
-  }
+///
+/// Freezed model (audit B11): run
+/// `dart run build_runner build --delete-conflicting-outputs`
+/// to generate `area_model.freezed.dart` / `area_model.g.dart`.
+@freezed
+abstract class AreaModel with _$AreaModel {
+  const AreaModel._();
 
   static const String defaultCurrency = 'EGP';
 
-  final String? id;
-  final String name;
-  final String address;
-  final double latitude;
-  final double longitude;
-  final int totalSpaces;
+  const factory AreaModel({
+    String? id,
+    required String name,
+    required String address,
+    required double latitude,
+    required double longitude,
+    required int totalSpaces,
 
-  /// Hourly parking rate in minor currency units (for EGP, 100 piastres = 1 EGP).
-  final int hourlyRateMinorUnits;
-  final String currency;
-  final ParkingAreaStatus status;
-  final String ownerAdminId;
-  final DateTime createdAt;
-  final DateTime updatedAt;
+    /// Hourly parking rate in minor currency units
+    /// (for EGP, 100 piastres = 1 EGP).
+    required int hourlyRateMinorUnits,
+    @Default(defaultCurrency) String currency,
+    required ParkingAreaStatus status,
+    required String ownerAdminId,
+    @TimestampConverter() required DateTime createdAt,
+    @TimestampConverter() required DateTime updatedAt,
+  }) = _AreaModel;
 
-  /// Serializes this parking area to a Firestore-compatible map.
+  factory AreaModel.fromJson(Map<String, dynamic> json) =>
+      _$AreaModelFromJson(json);
+
+  /// Creates an [AreaModel] from a Firestore document map, preserving the
+  /// previous hand-written parsing (trimmed strings, currency default).
+  factory AreaModel.fromMap(Map<String, dynamic> map, {String? id}) {
+    final model = AreaModel.fromJson(<String, dynamic>{...map, 'id': id});
+    return model.copyWith(
+      name: model.name.trim(),
+      address: model.address.trim(),
+      currency: (map['currency'] as String?)?.trim() ?? defaultCurrency,
+      ownerAdminId: model.ownerAdminId.trim(),
+    );
+  }
+
+  /// Serializes this parking area to a Firestore-compatible map
+  /// (document id excluded, as before).
   Map<String, dynamic> toMap() {
-    return <String, dynamic>{
-      'name': name,
-      'address': address,
-      'latitude': latitude,
-      'longitude': longitude,
-      'totalSpaces': totalSpaces,
-      'hourlyRateMinorUnits': hourlyRateMinorUnits,
-      'currency': currency,
-      FirestoreConstants.fieldStatus: status.name,
-      'ownerAdminId': ownerAdminId,
-      FirestoreConstants.fieldCreatedAt: Timestamp.fromDate(createdAt.toUtc()),
-      FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(updatedAt.toUtc()),
-    };
+    final map = toJson();
+    map.remove('id');
+    return map;
   }
 }

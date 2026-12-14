@@ -449,13 +449,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2.2,
-                                  color: AppColors.primary,
                                 ),
                               )
                             : const Icon(
                                 LucideIcons300.locateFixed,
                                 size: 20,
-                                color: AppColors.primary,
                               ),
                       ),
                     ),

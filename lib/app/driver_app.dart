@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:toastification/toastification.dart';
 
 import '../core/constants/app_strings.dart';
+import '../core/router/auth_gate.dart';
 import '../core/router/driver_router.dart';
 import '../core/theme/app_theme.dart';
 
@@ -19,53 +21,29 @@ class DriverApp extends StatefulWidget {
 }
 
 class _DriverAppState extends State<DriverApp> {
-  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  late final AuthGate _authGate;
+  late final GoRouter _router;
   StreamSubscription<bool>? _authSubscription;
-  late bool _isAuthenticated;
 
   @override
   void initState() {
     super.initState();
-    _isAuthenticated = widget.initialIsAuthenticated;
+    _authGate = AuthGate(widget.initialIsAuthenticated);
+    _router = DriverRouter.create(authGate: _authGate);
 
+    // Flipping the gate re-runs the router redirect: sign-in lands on
+    // /home, sign-out lands on /login (previous listener behaviour).
     _authSubscription = FirebaseAuth.instance
         .authStateChanges()
         .map((user) => user != null)
-        .listen((signedIn) {
-          if (signedIn == _isAuthenticated) return;
-          final wasSignedIn = _isAuthenticated;
-          _isAuthenticated = signedIn;
-
-          if (wasSignedIn && !signedIn) {
-            _navigateToRoute(DriverRouter.loginRoute);
-          } else if (!wasSignedIn && signedIn) {
-            _navigateToRoute(DriverRouter.homeRoute);
-          }
-        });
-  }
-
-  void _navigateToRoute(String routeName) {
-    final navigator = _navigatorKey.currentState;
-    if (navigator != null) {
-      navigator.pushNamedAndRemoveUntil(routeName, (route) => false);
-      return;
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final expectedRoute = _isAuthenticated
-          ? DriverRouter.homeRoute
-          : DriverRouter.loginRoute;
-      if (expectedRoute != routeName) return;
-      _navigatorKey.currentState?.pushNamedAndRemoveUntil(
-        routeName,
-        (route) => false,
-      );
-    });
+        .listen((signedIn) => _authGate.value = signedIn);
   }
 
   @override
   void dispose() {
     _authSubscription?.cancel();
+    _router.dispose();
+    _authGate.dispose();
     super.dispose();
   }
 
@@ -77,15 +55,11 @@ class _DriverAppState extends State<DriverApp> {
         maxTitleLines: 10,
         maxDescriptionLines: 10,
       ),
-      child: MaterialApp(
+      child: MaterialApp.router(
         title: AppStrings.driverAppTitle,
         theme: AppTheme.light(),
         debugShowCheckedModeBanner: false,
-        navigatorKey: _navigatorKey,
-        initialRoute: DriverRouter.resolveInitialRoute(
-          isAuthenticated: _isAuthenticated,
-        ),
-        onGenerateRoute: DriverRouter.onGenerateRoute,
+        routerConfig: _router,
       ),
     );
   }

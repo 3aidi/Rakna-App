@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -45,6 +46,8 @@ class _MyBookingsViewState extends State<MyBookingsView> {
   List<ReservationModel> _reservations = const <ReservationModel>[];
   Map<String, AreaModel> _areasById = const <String, AreaModel>{};
   Map<String, String> _spaceNumbersByKey = const <String, String>{};
+  StreamSubscription<List<ReservationModel>>? _reservationsSubscription;
+  int _loadSequence = 0;
 
   @override
   void initState() {
@@ -63,8 +66,14 @@ class _MyBookingsViewState extends State<MyBookingsView> {
 
   String _spaceLookupKey(String areaId, String spaceId) => '$areaId::$spaceId';
 
+  /// (Re)subscribes to the realtime driver-reservations stream (B5).
+  /// Refresh/retry call this again; the previous listener is cancelled
+  /// first, and [dispose] cancels the active one.
   Future<void> _loadReservations() async {
     final driverId = widget.driverId?.trim() ?? '';
+    await _reservationsSubscription?.cancel();
+    _reservationsSubscription = null;
+    if (!mounted) return;
     if (driverId.isEmpty) {
       setState(() {
         _isLoading = false;
@@ -75,66 +84,70 @@ class _MyBookingsViewState extends State<MyBookingsView> {
     }
 
     setState(() {
-      _isLoading = true;
+      _isLoading = _reservations.isEmpty;
       _errorMessage = null;
     });
 
-    try {
-      final list = await widget.reservationRepository.getDriverReservations(
-        driverId,
-      );
-      final uniqueAreaIds = list.map((r) => r.parkingAreaId).toSet();
+    _reservationsSubscription = widget.reservationRepository
+        .watchDriverReservations(driverId)
+        .listen(
+          (list) => unawaited(_applyReservations(list)),
+          onError: (Object error) {
+            if (!mounted) return;
+            setState(() {
+              _errorMessage = error is ReservationRepositoryException
+                  ? error.message
+                  : 'Could not load your bookings right now.';
+              _isLoading = false;
+            });
+          },
+        );
+  }
 
-      final areas = <String, AreaModel>{};
-      final spaceNumbers = <String, String>{};
+  Future<void> _applyReservations(List<ReservationModel> list) async {
+    final sequence = ++_loadSequence;
+    final uniqueAreaIds = list.map((r) => r.parkingAreaId).toSet();
+    final areas = <String, AreaModel>{..._areasById};
+    final spaceNumbers = <String, String>{..._spaceNumbersByKey};
 
-      await Future.wait(
-        uniqueAreaIds.map((areaId) async {
+    await Future.wait(
+      uniqueAreaIds.map((areaId) async {
+        if (!areas.containsKey(areaId)) {
           try {
             final area = await widget.areaRepository.getAreaById(areaId);
-            if (area != null) {
-              areas[areaId] = area;
-            }
+            if (area != null) areas[areaId] = area;
           } catch (_) {
             // Fall back to areaId when area metadata cannot be loaded.
           }
-
-          try {
-            final spaces = await widget.spaceRepository.getSpacesForArea(
-              areaId,
-            );
-            for (final space in spaces) {
-              if (space.id != null) {
-                spaceNumbers[_spaceLookupKey(areaId, space.id!)] =
-                    space.spaceNumber;
-              }
+        }
+        try {
+          final spaces = await widget.spaceRepository.getSpacesForArea(areaId);
+          for (final space in spaces) {
+            if (space.id != null) {
+              spaceNumbers[_spaceLookupKey(areaId, space.id!)] =
+                  space.spaceNumber;
             }
-          } catch (_) {
-            // Fall back to spaceId when space list cannot be loaded.
           }
-        }),
-      );
+        } catch (_) {
+          // Fall back to spaceId when space list cannot be loaded.
+        }
+      }),
+    );
 
-      if (!mounted) return;
-      setState(() {
-        _reservations = list;
-        _areasById = areas;
-        _spaceNumbersByKey = spaceNumbers;
-        _isLoading = false;
-      });
-    } on ReservationRepositoryException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = e.message;
-        _isLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = 'Could not load your bookings right now.';
-        _isLoading = false;
-      });
-    }
+    if (!mounted || sequence != _loadSequence) return;
+    setState(() {
+      _reservations = list;
+      _areasById = areas;
+      _spaceNumbersByKey = spaceNumbers;
+      _isLoading = false;
+      _errorMessage = null;
+    });
+  }
+
+  @override
+  void dispose() {
+    _reservationsSubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _confirmAndCancelReservation(
@@ -174,7 +187,7 @@ class _MyBookingsViewState extends State<MyBookingsView> {
       );
       if (!mounted) return;
       showToast(context, 'Reservation cancelled.', ToastType.success);
-      await _loadReservations();
+      // The realtime stream refreshes the list automatically.
     } on ReservationRepositoryException catch (e) {
       if (!mounted) return;
       showToast(context, e.message, ToastType.error);
@@ -269,7 +282,7 @@ class _MyBookingsViewState extends State<MyBookingsView> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const StatusLoadingView();
+      return _buildSkeletonList();
     }
 
     if (_errorMessage != null) {
@@ -352,6 +365,44 @@ class _MyBookingsViewState extends State<MyBookingsView> {
               : null,
         );
       },
+      ),
+    );
+  }
+
+  Widget _buildSkeletonList() {
+    final now = DateTime.now().toUtc();
+    final fake = ReservationModel(
+      id: 'skeleton',
+      driverId: 'skeleton',
+      parkingAreaId: 'skeleton',
+      spaceId: 'A1',
+      startTime: now.add(const Duration(hours: 2)),
+      endTime: now.add(const Duration(hours: 4)),
+      totalPriceMinorUnits: 6000,
+      status: ReservationStatus.confirmed,
+      createdAt: now,
+      updatedAt: now,
+    );
+    return Skeletonizer(
+      enabled: true,
+      child: ListView.separated(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
+          AppDimensions.spacingMd,
+          16,
+          AppDimensions.spacingMd,
+          AppDimensions.spacingLg,
+        ),
+        itemCount: 4,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, index) => ReservationCard(
+          reservation: fake,
+          areaName: 'Parking area name',
+          areaAddress: 'Street address, City',
+          spaceNumber: 'A1',
+          isCancelling: false,
+          displayStatus: ReservationStatus.confirmed,
+        ),
       ),
     );
   }
