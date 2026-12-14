@@ -1,3 +1,4 @@
+import 'package:data_table_2/data_table_2.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -6,6 +7,7 @@ import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../admin_reservation_helpers.dart';
 import '../../widgets/booking_status_pill.dart';
+import '../../widgets/reservation_table_cells.dart';
 
 /// Row 3 full-width card: Recent bookings table (newest 6).
 class RecentBookingsCard extends StatelessWidget {
@@ -127,201 +129,81 @@ class RecentBookingsCard extends StatelessWidget {
       );
     }
 
-    return Column(
-      children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              Expanded(flex: 3, child: _TableHeaderCell('DRIVER')),
-              Expanded(flex: 2, child: _TableHeaderCell('AREA')),
-              Expanded(flex: 1, child: _TableHeaderCell('SPACE')),
-              Expanded(flex: 2, child: _TableHeaderCell('SCHEDULE')),
-              Expanded(
-                flex: 1,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: _TableHeaderCell('TOTAL'),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: _TableHeaderCell('STATUS'),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Divider(height: 1, color: AppColors.cardBorder),
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) const Divider(height: 1, color: AppColors.cardBorder),
-          _RecentBookingRow(data: rows[i]),
+    // DataTable2 needs bounded height (admin screens scroll vertically).
+    final tableHeight = 44.0 + rows.length * 57.0;
+    return SizedBox(
+      height: tableHeight,
+      child: DataTable2(
+        columnSpacing: 12,
+        horizontalMargin: 0,
+        minWidth: 760,
+        headingRowHeight: 44,
+        dataRowHeight: 57,
+        dividerThickness: 1,
+        showCheckboxColumn: false,
+        headingTextStyle: adminTableHeaderStyle,
+        columns: const [
+          DataColumn2(label: Text('DRIVER'), size: ColumnSize.L),
+          DataColumn2(label: Text('AREA'), size: ColumnSize.M),
+          DataColumn2(label: Text('SPACE'), size: ColumnSize.S),
+          DataColumn2(label: Text('SCHEDULE'), size: ColumnSize.M),
+          DataColumn2(label: Text('TOTAL'), size: ColumnSize.S, numeric: true),
+          DataColumn2(label: Text('STATUS'), size: ColumnSize.M),
         ],
-      ],
-    );
-  }
-}
-
-class _TableHeaderCell extends StatelessWidget {
-  const _TableHeaderCell(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.4,
-        color: AppColors.textSecondary,
-      ),
-    );
-  }
-}
-
-class _RecentBookingRow extends StatelessWidget {
-  const _RecentBookingRow({required this.data});
-
-  final AdminReservationItem data;
-
-  @override
-  Widget build(BuildContext context) {
-    final reservation = data.reservation;
-    final dateText = BookingUtils.formatShortDate(reservation.startTime);
-    final timeRange = BookingUtils.formatTimeRange(
-      reservation.startTime,
-      reservation.endTime,
-    );
-    final total = BookingUtils.formatEgp(reservation.totalPriceMinorUnits);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 11),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primaryTint,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    data.driverInitials,
+        rows: [
+          for (final data in rows)
+            DataRow(
+              cells: [
+                DataCell(AdminDriverCell(item: data, avatarSize: 34)),
+                DataCell(
+                  Text(
+                    data.areaName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
+                      fontSize: 13.5,
+                      color: AppColors.textBody,
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        data.driverName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
+                DataCell(AdminSpaceCell(spaceNumber: data.spaceNumber)),
+                DataCell(
+                  Text(
+                    '${BookingUtils.formatShortDate(data.reservation.startTime)}'
+                    ' · ${BookingUtils.formatTimeRange(data.reservation.startTime, data.reservation.endTime)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      color: AppColors.textSecondary,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                DataCell(
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      BookingUtils.formatEgp(
+                        data.reservation.totalPriceMinorUnits,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        data.driverEmail,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
-                    ],
+                    ),
+                  ),
+                ),
+                DataCell(
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: BookingStatusPill(status: data.displayStatus),
                   ),
                 ),
               ],
             ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              data.areaName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13.5, color: AppColors.textBody),
-            ),
-          ),
-          Expanded(
-            flex: 1,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  data.spaceNumber,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              '$dateText · $timeRange',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13.5,
-                color: AppColors.textSecondary,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 1,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                total,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: BookingStatusPill(status: data.displayStatus),
-            ),
-          ),
         ],
       ),
     );

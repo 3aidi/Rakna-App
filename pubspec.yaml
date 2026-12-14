@@ -43,6 +43,7 @@ dependencies:
   lucide_icons_flutter: ^4.0.5
   toastification: ^3.2.2
   flutter_snake_navigationbar: ^0.6.1
+  data_table_2: ^3.0.0
 
 dev_dependencies:
   flutter_test:

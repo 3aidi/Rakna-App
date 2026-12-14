@@ -314,8 +314,11 @@ class _MyBookingsViewState extends State<MyBookingsView> {
       );
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(
+    return RefreshIndicator(
+      onRefresh: _loadReservations,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
         AppDimensions.spacingMd,
         16,
         AppDimensions.spacingMd,
@@ -349,6 +352,7 @@ class _MyBookingsViewState extends State<MyBookingsView> {
               : null,
         );
       },
+      ),
     );
   }
 }

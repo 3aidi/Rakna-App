@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart'
+    show DocumentSnapshot;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,6 +57,13 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen>
   Map<String, UserModel> _driversById = const <String, UserModel>{};
 
   DateTime _referenceNow = DateTime.now();
+
+  // Cursor pagination (audit B2): pages of 200 appended via Load more,
+  // replacing the old silent 200-row cap.
+  static const int _pageSize = 200;
+  DocumentSnapshot<Object?>? _lastDocument;
+  bool _hasMore = false;
+  bool _isLoadingMore = false;
   ReservationFilterTab _selectedFilter = ReservationFilterTab.all;
 
   @override
@@ -80,15 +89,24 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen>
     final now = DateTime.now();
     try {
       final fetched = await Future.wait<Object>([
-        widget.reservationRepository.getReservations(limit: 200),
+        widget.reservationRepository.getReservationsPage(limit: _pageSize),
         widget.adminAreaRepository.getAllAreas().catchError(
           (_) => const <AreaModel>[],
         ),
       ]);
       if (!mounted) return;
 
-      final reservations = fetched[0] as List<ReservationModel>;
+      final page =
+          fetched[0]
+              as ({
+                List<ReservationModel> reservations,
+                DocumentSnapshot<Object?>? lastDocument,
+                bool hasMore,
+              });
+      final reservations = page.reservations;
       final areas = fetched[1] as List<AreaModel>;
+      _lastDocument = page.lastDocument;
+      _hasMore = page.hasMore;
 
       final lookups = await Future.wait<Object>([
         AdminReservationHelpers.loadSpaceNumbersFor(
@@ -121,6 +139,46 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen>
         _errorMessage = 'Could not load reservations right now.';
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_isLoadingMore || !_hasMore) return;
+    setState(() => _isLoadingMore = true);
+    try {
+      final page = await widget.reservationRepository.getReservationsPage(
+        limit: _pageSize,
+        startAfter: _lastDocument,
+      );
+      if (!mounted) return;
+      final merged = <ReservationModel>[..._reservations, ...page.reservations];
+      final lookups = await Future.wait<Object>([
+        AdminReservationHelpers.loadSpaceNumbersFor(
+          page.reservations,
+          spaceRepository: widget.spaceRepository,
+        ),
+        widget.authRepository.getUserProfilesByIds(
+          page.reservations.map((r) => r.driverId),
+        ),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _reservations = merged;
+        _lastDocument = page.lastDocument;
+        _hasMore = page.hasMore;
+        _spaceNumbersByArea = <String, Map<String, String>>{
+          ..._spaceNumbersByArea,
+          ...(lookups[0] as Map<String, Map<String, String>>),
+        };
+        _driversById = <String, UserModel>{
+          ..._driversById,
+          ...(lookups[1] as Map<String, UserModel>),
+        };
+        _isLoadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoadingMore = false);
     }
   }
 
@@ -196,7 +254,10 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen>
       onSectionSelected: _handleNavSectionSelected,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
-        child: ReservationsTableCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ReservationsTableCard(
           isLoading: _isLoading,
           errorMessage: _errorMessage,
           onRetry: _loadData,
@@ -211,9 +272,24 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen>
           completedCount: completedCount,
           cancelledCount: cancelledCount,
           items: filtered,
-          hasActiveFilters:
-              _selectedFilter != ReservationFilterTab.all ||
-              searchQuery.isNotEmpty,
+              hasActiveFilters:
+                  _selectedFilter != ReservationFilterTab.all ||
+                  searchQuery.isNotEmpty,
+            ),
+            if (_hasMore) ...[
+              const SizedBox(height: 16),
+              Center(
+                child: OutlinedButton(
+                  onPressed: _isLoadingMore ? null : _loadMore,
+                  child: Text(
+                    _isLoadingMore
+                        ? 'Loading more reservations...'
+                        : 'Load more reservations',
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

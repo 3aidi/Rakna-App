@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 
-/// Top floating search bar for filtering loaded parking areas locally.
+/// Top floating search bar for filtering loaded parking areas locally,
+/// built on material_ui [SearchBar] styled to the Parkway look (audit B4).
+/// Suggestions remain the custom panel below the bar.
 class ParkingSearchBar extends StatelessWidget {
   const ParkingSearchBar({
     super.key,
@@ -24,66 +26,50 @@ class ParkingSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      elevation: 3,
-      shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-      child: Container(
-        height: 52,
-        padding: const EdgeInsets.only(left: 16, right: 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.search, color: AppColors.primary, size: 22),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(
-                controller: controller,
-                focusNode: focusNode,
-                onTap: onTap,
-                onChanged: onChanged,
-                textInputAction: TextInputAction.search,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 15,
-                ),
-                decoration: const InputDecoration(
-                  hintText: 'Search parking in Egypt...',
-                  hintStyle: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 15,
-                  ),
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: EdgeInsets.zero,
-                ),
+    return SearchBar(
+      controller: controller,
+      focusNode: focusNode,
+      onTap: onTap,
+      onChanged: onChanged,
+      hintText: 'Search parking in Egypt...',
+      hintStyle: const WidgetStatePropertyAll<TextStyle>(
+        TextStyle(color: AppColors.textSecondary, fontSize: 15),
+      ),
+      textStyle: const WidgetStatePropertyAll<TextStyle>(
+        TextStyle(color: AppColors.textPrimary, fontSize: 15),
+      ),
+      leading: const Icon(Icons.search, color: AppColors.primary, size: 22),
+      trailing: [
+        if (hasText)
+          Material(
+            color: AppColors.primarySoft,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              onTap: onClear,
+              borderRadius: BorderRadius.circular(10),
+              child: const SizedBox(
+                width: 34,
+                height: 34,
+                child: Icon(Icons.close, color: AppColors.primary, size: 18),
               ),
             ),
-            if (hasText)
-              Material(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(10),
-                child: InkWell(
-                  onTap: onClear,
-                  borderRadius: BorderRadius.circular(10),
-                  child: const SizedBox(
-                    width: 34,
-                    height: 34,
-                    child: Icon(
-                      Icons.close,
-                      color: AppColors.primary,
-                      size: 18,
-                    ),
-                  ),
-                ),
-              ),
-          ],
+          ),
+      ],
+      elevation: const WidgetStatePropertyAll<double>(3),
+      shadowColor: const WidgetStatePropertyAll<Color>(Colors.black26),
+      backgroundColor: const WidgetStatePropertyAll<Color>(Colors.white),
+      side: const WidgetStatePropertyAll<BorderSide>(
+        BorderSide(color: AppColors.border),
+      ),
+      shape: WidgetStatePropertyAll<OutlinedBorder>(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
         ),
       ),
+      padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
+        EdgeInsets.only(left: 16, right: 10),
+      ),
+      constraints: const BoxConstraints(minHeight: 52, maxHeight: 52),
     );
   }
 }

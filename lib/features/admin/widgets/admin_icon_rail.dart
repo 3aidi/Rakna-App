@@ -7,7 +7,8 @@ import '../../../core/widgets/rakna_logo.dart';
 /// Top-level sections represented in the Admin Web Dashboard navigation rail.
 enum AdminNavSection { dashboard, areas, reservations }
 
-/// Fixed 92px vertical navigation rail with icon-plus-label destinations.
+/// Fixed 92px vertical navigation rail with icon-plus-label destinations,
+/// built on material_ui [NavigationRail] (audit B4).
 class AdminIconRail extends StatelessWidget {
   const AdminIconRail({
     super.key,
@@ -34,10 +35,36 @@ class AdminIconRail extends StatelessWidget {
         color: Colors.white,
         border: Border(right: BorderSide(color: AppColors.cardBorder)),
       ),
-      child: Column(
-        children: [
-          const SizedBox(height: 22),
-          Container(
+      child: NavigationRail(
+        minWidth: railWidth,
+        backgroundColor: Colors.white,
+        labelType: NavigationRailLabelType.all,
+        groupAlignment: -1.0,
+        indicatorColor: AppColors.primaryTint,
+        selectedIndex: activeSection.index,
+        onDestinationSelected: (index) =>
+            onSectionSelected(AdminNavSection.values[index]),
+        selectedIconTheme: const IconThemeData(
+          color: AppColors.primary,
+          size: 20,
+        ),
+        unselectedIconTheme: const IconThemeData(
+          color: AppColors.textSecondary,
+          size: 20,
+        ),
+        selectedLabelTextStyle: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: AppColors.primary,
+        ),
+        unselectedLabelTextStyle: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+          color: AppColors.textSecondary,
+        ),
+        leading: Padding(
+          padding: const EdgeInsets.only(top: 22, bottom: 24),
+          child: Container(
             width: 42,
             height: 42,
             decoration: BoxDecoration(
@@ -48,136 +75,94 @@ class AdminIconRail extends StatelessWidget {
             alignment: Alignment.center,
             child: const RaknaLogo(size: 26),
           ),
-          const SizedBox(height: 24),
-          _RailNavButton(
-            icon: LucideIcons300.layoutGrid,
-            label: 'Overview',
-            isActive: activeSection == AdminNavSection.dashboard,
-            onTap: () => onSectionSelected(AdminNavSection.dashboard),
-          ),
-          const SizedBox(height: 10),
-          _RailNavButton(
-            icon: LucideIcons300.mapPin,
-            label: 'Areas',
-            isActive: activeSection == AdminNavSection.areas,
-            onTap: () => onSectionSelected(AdminNavSection.areas),
-          ),
-          const SizedBox(height: 10),
-          _RailNavButton(
-            icon: LucideIcons300.calendarDays,
-            label: 'Bookings',
-            isActive: activeSection == AdminNavSection.reservations,
-            onTap: () => onSectionSelected(AdminNavSection.reservations),
-          ),
-          const Spacer(),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20),
-            child: Divider(height: 1, color: AppColors.cardBorder),
-          ),
-          const SizedBox(height: 14),
-          InkWell(
-            onTap: isLoggingOut ? null : onLogOut,
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (isLoggingOut)
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.textSecondary,
-                      ),
-                    )
-                  else
-                    const Icon(
-                      LucideIcons300.logOut,
-                      size: 19,
-                      color: AppColors.textSecondary,
+        ),
+        trailing: Expanded(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  child: Divider(height: 1, color: AppColors.cardBorder),
+                ),
+                const SizedBox(height: 14),
+                InkWell(
+                  onTap: isLoggingOut ? null : onLogOut,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
                     ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Log Out',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondary,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isLoggingOut)
+                          const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.textSecondary,
+                            ),
+                          )
+                        else
+                          const Icon(
+                            LucideIcons300.logOut,
+                            size: 19,
+                            color: AppColors.textSecondary,
+                          ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Log Out',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            width: 36,
-            height: 36,
-            decoration: const BoxDecoration(
-              color: AppColors.primarySoft,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              adminInitials,
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-        ],
-      ),
-    );
-  }
-}
-
-class _RailNavButton extends StatelessWidget {
-  const _RailNavButton({
-    required this.icon,
-    required this.label,
-    required this.isActive,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool isActive;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = isActive ? AppColors.primary : AppColors.textSecondary;
-    return Material(
-      color: isActive ? AppColors.primaryTint : Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          width: 72,
-          height: 56,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 20, color: fg),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-                  color: fg,
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primarySoft,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    adminInitials,
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
+            ),
           ),
         ),
+        destinations: const [
+          NavigationRailDestination(
+            icon: Icon(LucideIcons300.layoutGrid),
+            label: Text('Overview'),
+          ),
+          NavigationRailDestination(
+            icon: Icon(LucideIcons300.mapPin),
+            label: Text('Areas'),
+          ),
+          NavigationRailDestination(
+            icon: Icon(LucideIcons300.calendarDays),
+            label: Text('Bookings'),
+          ),
+        ],
       ),
     );
   }
