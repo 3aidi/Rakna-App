@@ -342,7 +342,9 @@ class ReservationRepository {
     });
   }
 
-  /// Returns all reservations belonging to [driverId], ordered newest first.
+  /// Returns all reservations belonging to [driverId], ordered newest
+  /// booked first (by `createdAt`, so a just-made booking tops the list
+  /// regardless of its scheduled start time).
   Future<List<ReservationModel>> getDriverReservations(String driverId) async {
     final normalizedDriverId = driverId.trim();
 
@@ -356,7 +358,10 @@ class ReservationRepository {
           .orderBy(FirestoreConstants.fieldStartTime, descending: true)
           .get();
 
-      return _parseReservationDocs(snapshot.docs);
+      // Client-side sort by booking time: ordering the query by createdAt
+      // would need a new composite index, and a driver's list is small.
+      return _parseReservationDocs(snapshot.docs)
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     });
   }
 
