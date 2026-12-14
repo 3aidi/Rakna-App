@@ -31,31 +31,33 @@ class ProfileMenuItem extends StatelessWidget {
     final iconColor = isDestructive ? AppColors.danger : AppColors.primary;
     final textColor = isDestructive ? AppColors.danger : AppColors.textPrimary;
 
-    final content = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            alignment: Alignment.center,
-            child: Icon(icon, size: 20, color: iconColor),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodyMedium?.copyWith(fontSize: 15.5, fontWeight: FontWeight.w600, color: textColor),
-            ),
-          ),
-          if (isLoading)
-            SizedBox(
+    return ListTile(
+      onTap: (onTap == null || isLoading) ? null : onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      minLeadingWidth: 38,
+      horizontalTitleGap: 14,
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: iconBg,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        alignment: Alignment.center,
+        child: Icon(icon, size: 20, color: iconColor),
+      ),
+      title: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: textTheme.bodyMedium?.copyWith(
+          fontSize: 15.5,
+          fontWeight: FontWeight.w600,
+          color: textColor,
+        ),
+      ),
+      trailing: isLoading
+          ? SizedBox(
               width: 18,
               height: 18,
               child: CircularProgressIndicator(
@@ -63,25 +65,21 @@ class ProfileMenuItem extends StatelessWidget {
                 color: iconColor,
               ),
             )
-          else if (trailingText != null)
-            Text(
+          : trailingText != null
+          ? Text(
               trailingText!,
-              style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
+              style: textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w500,
+                color: colors.onSurfaceVariant,
+              ),
             )
-          else if (showChevron)
-            const Icon(
+          : showChevron
+          ? const Icon(
               Icons.chevron_right,
               size: 22,
               color: AppColors.textHint,
-            ),
-        ],
-      ),
+            )
+          : null,
     );
-
-    if (onTap == null || isLoading) {
-      return content;
-    }
-
-    return InkWell(onTap: onTap, child: content);
   }
 }
