@@ -458,7 +458,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       authRepository: widget.authRepository,
       onSectionSelected: _handleNavSectionSelected,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -468,13 +468,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               hasSearchQuery: _searchQuery.isNotEmpty,
               onNewAreaPressed: _handleAddArea,
             ),
-            const SizedBox(height: 24),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: TodayRevenueCard(
+            const SizedBox(height: 16),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: TodayRevenueCard(
                     isLoading: _isLoadingReservations,
                     errorMessage: _reservationsError,
                     onRetry: _loadReservations,
@@ -502,37 +503,40 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     peakHourRange: _computePeakHourRange(todayNonCancelled),
                   ),
                 ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 20),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 1,
-                  child: ParkingAreasCard(
-                    isLoading: _isLoadingAreas,
-                    errorMessage: _areasError,
-                    onRetry: _loadAreas,
-                    activeAreasCount: activeAreas.length,
-                    totalSpaces: totalSpaces,
-                    topAreas: _computeTopAreas(activeAreas, nowUtc),
+            const SizedBox(height: 16),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 1,
+                    child: ParkingAreasCard(
+                      isLoading: _isLoadingAreas,
+                      errorMessage: _areasError,
+                      onRetry: _loadAreas,
+                      activeAreasCount: activeAreas.length,
+                      totalSpaces: totalSpaces,
+                      topAreas: _computeTopAreas(activeAreas, nowUtc),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  flex: 2,
-                  child: QuickActionsCard(
-                    activeAreasCount: activeAreas.length,
-                    totalSpaces: totalSpaces,
-                    todayBookingsCount: todayNonCancelled.length,
-                    onOpenParkingAreas: widget.onOpenParkingAreas,
-                    onOpenReservations: widget.onOpenReservations,
+                  const SizedBox(width: 20),
+                  Expanded(
+                    flex: 2,
+                    child: QuickActionsCard(
+                      activeAreasCount: activeAreas.length,
+                      totalSpaces: totalSpaces,
+                      todayBookingsCount: todayNonCancelled.length,
+                      onOpenParkingAreas: widget.onOpenParkingAreas,
+                      onOpenReservations: widget.onOpenReservations,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             RecentBookingsCard(
               isLoading: _isLoadingReservations,
               errorMessage: _reservationsError,

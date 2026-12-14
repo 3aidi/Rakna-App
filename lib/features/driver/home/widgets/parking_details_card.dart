@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -12,11 +13,13 @@ class ParkingDetailsCard extends StatelessWidget {
     required this.area,
     required this.onReservePressed,
     this.distanceLabel,
+    this.onClose,
   });
 
   final AreaModel area;
   final String? distanceLabel;
   final VoidCallback onReservePressed;
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -35,13 +38,13 @@ class ParkingDetailsCard extends StatelessWidget {
         color: Colors.white,
         elevation: 6,
         shadowColor: Colors.black26,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
         child: Container(
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.surfaceSubtle),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppColors.cardBorder),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -81,15 +84,15 @@ class ParkingDetailsCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+                      horizontal: 11,
+                      vertical: 7,
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text.rich(
                       TextSpan(
@@ -115,6 +118,27 @@ class ParkingDetailsCard extends StatelessWidget {
                       maxLines: 1,
                     ),
                   ),
+                  if (onClose != null) ...[
+                    const SizedBox(width: 6),
+                    InkWell(
+                      onTap: onClose,
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: const BoxDecoration(
+                          color: AppColors.surfaceSubtle,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          LucideIcons300.x,
+                          size: 16,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 12),
@@ -128,24 +152,27 @@ class ParkingDetailsCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceSubtle,
+                      color: AppColors.successSoft,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.local_parking,
-                          size: 14,
-                          color: AppColors.primary,
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
+                            color: AppColors.statusActive,
+                            shape: BoxShape.circle,
+                          ),
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          '${area.totalSpaces} spaces',
+                          '${area.totalSpaces} ${area.totalSpaces == 1 ? 'spot' : 'spots'} available',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textBody,
+                            color: AppColors.success,
                           ),
                         ),
                       ],

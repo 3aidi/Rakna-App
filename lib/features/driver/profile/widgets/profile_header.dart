@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -142,24 +143,21 @@ class ProfileHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              OutlinedButton.icon(
+              TextButton.icon(
                 onPressed: isEditEnabled ? onEditPressed : null,
-                icon: const Icon(Icons.edit_outlined, size: 16),
+                icon: const Icon(LucideIcons300.pencil, size: 15),
                 label: const Text(
                   'Edit',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                 ),
-                style: OutlinedButton.styleFrom(
+                style: TextButton.styleFrom(
                   foregroundColor: AppColors.primary,
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: AppColors.primary, width: 1.4),
+                  backgroundColor: AppColors.primarySoft,
                   shape: const StadiumBorder(),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
-                    vertical: 9,
+                    vertical: 11,
                   ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
             ],

@@ -159,6 +159,7 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
     var activeCount = 0;
     var upcomingCount = 0;
     var completedCount = 0;
+    var cancelledCount = 0;
     for (final item in allItems) {
       switch (item.displayStatus) {
         case DashboardBookingDisplayStatus.active:
@@ -168,7 +169,7 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
         case DashboardBookingDisplayStatus.completed:
           completedCount++;
         case DashboardBookingDisplayStatus.cancelled:
-          break;
+          cancelledCount++;
       }
     }
 
@@ -182,12 +183,15 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
               item.displayStatus == DashboardBookingDisplayStatus.upcoming,
             ReservationFilterTab.completed =>
               item.displayStatus == DashboardBookingDisplayStatus.completed,
+            ReservationFilterTab.cancelled =>
+              item.displayStatus == DashboardBookingDisplayStatus.cancelled,
           };
           if (!matchesFilter) return false;
           if (_searchQuery.isEmpty) return true;
           return item.driverName.toLowerCase().contains(_searchQuery) ||
               item.driverEmail.toLowerCase().contains(_searchQuery) ||
-              item.areaName.toLowerCase().contains(_searchQuery);
+              item.areaName.toLowerCase().contains(_searchQuery) ||
+              item.spaceNumber.toLowerCase().contains(_searchQuery);
         })
         .toList(growable: false);
 
@@ -210,6 +214,7 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
           activeCount: activeCount,
           upcomingCount: upcomingCount,
           completedCount: completedCount,
+          cancelledCount: cancelledCount,
           items: filtered,
           hasActiveFilters:
               _selectedFilter != ReservationFilterTab.all ||

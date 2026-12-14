@@ -105,13 +105,13 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     super.initState();
     final nowLocal = DateTime.now().toLocal();
     _todayDateOnly = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
-    // Include 2 disabled past days + Today + 13 upcoming days.
+    // Start at Today + 13 upcoming days so every visible slot is bookable.
     _dateOptions = List<DateTime>.generate(
-      16,
+      14,
       (index) => DateTime(
         _todayDateOnly.year,
         _todayDateOnly.month,
-        _todayDateOnly.day + (index - 2),
+        _todayDateOnly.day + index,
       ),
       growable: false,
     );

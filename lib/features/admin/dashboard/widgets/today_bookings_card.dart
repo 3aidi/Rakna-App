@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -34,17 +35,14 @@ class TodayBookingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 274),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: _buildContent(),
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+        border: Border.all(color: AppColors.cardBorder),
       ),
+      child: _buildContent(),
     );
   }
 
@@ -72,26 +70,31 @@ class TodayBookingsCard extends StatelessWidget {
             ),
             const Spacer(),
             if (isNewDelta || deltaPercent != null)
-              DeltaPill(percentChange: deltaPercent, isNew: isNewDelta),
+              DeltaPill(
+                percentChange: deltaPercent,
+                isNew: isNewDelta,
+                comparisonSuffix: 'vs yesterday',
+              ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
           '$totalCount',
           style: const TextStyle(
-            fontSize: 32,
+            fontSize: 30,
             fontWeight: FontWeight.w800,
             color: AppColors.textPrimary,
             letterSpacing: -0.5,
+            fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
         if (totalCount == 0)
           const StatusEmptyView(
-            icon: Icons.calendar_today_outlined,
+            icon: LucideIcons300.calendar,
             title: 'No bookings yet today',
             compact: true,
-            padding: EdgeInsets.symmetric(vertical: 20),
+            padding: EdgeInsets.symmetric(vertical: 16),
           )
         else ...[
           _BookingSplitRow(
@@ -99,20 +102,21 @@ class TodayBookingsCard extends StatelessWidget {
             label: 'Active',
             count: activeCount,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           _BookingSplitRow(
             dotColor: AppColors.statusCompleted,
             label: 'Completed',
             count: completedCount,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           _BookingSplitRow(
             dotColor: AppColors.primary,
             label: 'Upcoming',
             count: upcomingCount,
           ),
         ],
-        const SizedBox(height: 16),
+        const Spacer(),
+        const SizedBox(height: 12),
         const Divider(height: 1, color: AppColors.cardBorder),
         const SizedBox(height: 12),
         Container(

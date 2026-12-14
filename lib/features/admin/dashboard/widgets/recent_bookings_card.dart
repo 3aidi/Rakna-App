@@ -29,7 +29,7 @@ class RecentBookingsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
@@ -47,7 +47,7 @@ class RecentBookingsCard extends StatelessWidget {
                     Text(
                       'Recent bookings',
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: 17,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary,
                       ),
@@ -136,10 +136,16 @@ class RecentBookingsCard extends StatelessWidget {
               Expanded(flex: 3, child: _TableHeaderCell('DRIVER')),
               Expanded(flex: 2, child: _TableHeaderCell('AREA')),
               Expanded(flex: 1, child: _TableHeaderCell('SPACE')),
-              Expanded(flex: 2, child: _TableHeaderCell('TIME')),
-              Expanded(flex: 1, child: _TableHeaderCell('TOTAL')),
+              Expanded(flex: 2, child: _TableHeaderCell('SCHEDULE')),
               Expanded(
                 flex: 1,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _TableHeaderCell('TOTAL'),
+                ),
+              ),
+              Expanded(
+                flex: 2,
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: _TableHeaderCell('STATUS'),
@@ -185,6 +191,7 @@ class _RecentBookingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reservation = data.reservation;
+    final dateText = BookingUtils.formatShortDate(reservation.startTime);
     final timeRange = BookingUtils.formatTimeRange(
       reservation.startTime,
       reservation.endTime,
@@ -192,7 +199,7 @@ class _RecentBookingRow extends StatelessWidget {
     final total = BookingUtils.formatEgp(reservation.totalPriceMinorUnits);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
         children: [
           Expanded(
@@ -283,28 +290,33 @@ class _RecentBookingRow extends StatelessWidget {
           Expanded(
             flex: 2,
             child: Text(
-              timeRange,
+              '$dateText · $timeRange',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 13.5,
                 color: AppColors.textSecondary,
+                fontFeatures: [FontFeature.tabularFigures()],
               ),
             ),
           ),
           Expanded(
             flex: 1,
-            child: Text(
-              total,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                total,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
               ),
             ),
           ),
           Expanded(
-            flex: 1,
+            flex: 2,
             child: Align(
               alignment: Alignment.centerRight,
               child: BookingStatusPill(status: data.displayStatus),

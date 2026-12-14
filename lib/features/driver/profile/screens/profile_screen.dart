@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -20,13 +21,11 @@ class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     super.key,
     required this.authRepository,
-    required this.onMyBookingsPressed,
     this.initialDisplayName,
     this.onDisplayNameChanged,
   });
 
   final AuthRepository authRepository;
-  final VoidCallback onMyBookingsPressed;
   final String? initialDisplayName;
   final ValueChanged<String>? onDisplayNameChanged;
 
@@ -224,15 +223,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ProfileMenuSection(
+                    title: 'ABOUT',
+                    children: [
+                      ProfileMenuItem(
+                        icon: LucideIcons300.info,
+                        label: 'About Rakna',
+                        onTap: _showAboutDialog,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  ProfileMenuSection(
                     title: 'ACCOUNT',
                     children: [
                       ProfileMenuItem(
-                        icon: Icons.calendar_today_outlined,
-                        label: 'My Bookings',
-                        onTap: _isLoggingOut ? null : widget.onMyBookingsPressed,
-                      ),
-                      ProfileMenuItem(
-                        icon: Icons.logout,
+                        icon: LucideIcons300.logOut,
                         label: 'Log Out',
                         isDestructive: true,
                         showChevron: false,
@@ -242,21 +247,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  ProfileMenuSection(
-                    title: 'ABOUT',
-                    children: [
-                      ProfileMenuItem(
-                        icon: Icons.info_outline,
-                        label: 'About Rakna',
-                        onTap: _showAboutDialog,
+                  const Center(
+                    child: Text(
+                      'Rakna · Version ${AppStrings.appVersion}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textHint,
                       ),
-                      const ProfileMenuItem(
-                        icon: Icons.notes,
-                        label: 'App Version',
-                        trailingText: AppStrings.appVersion,
-                        showChevron: false,
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),

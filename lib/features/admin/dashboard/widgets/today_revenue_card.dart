@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -22,7 +23,7 @@ class DailyRevenueBar {
 }
 
 /// Row 1 left card (2fr): Today's revenue total, average, weekly delta pill,
-/// and two-week Sat–Fri CustomPainter line chart.
+/// and two-week comparison line chart powered by fl_chart.
 class TodayRevenueCard extends StatelessWidget {
   const TodayRevenueCard({
     super.key,
@@ -49,17 +50,14 @@ class TodayRevenueCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 274),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: _buildContent(),
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+        border: Border.all(color: AppColors.cardBorder),
       ),
+      child: _buildContent(),
     );
   }
 
@@ -81,9 +79,29 @@ class TodayRevenueCard extends StatelessWidget {
         : 0;
     final avgFormatted = BookingUtils.formatEgp(avgMinorUnits);
 
-    final thisWeekValues = weeklyBars
-        .map((day) => day.revenueMinorUnits)
-        .toList(growable: false);
+    final todayIndex = weeklyBars.indexWhere((day) => day.isToday);
+    final realizedEndIndex = todayIndex >= 0
+        ? todayIndex
+        : weeklyBars.length - 1;
+
+    final thisWeekSpots = <FlSpot>[
+      for (var i = 0; i <= realizedEndIndex && i < weeklyBars.length; i++)
+        FlSpot(i.toDouble(), weeklyBars[i].revenueMinorUnits / 100.0),
+    ];
+    final lastWeekSpots = <FlSpot>[
+      for (var i = 0; i < lastWeekValues.length; i++)
+        FlSpot(i.toDouble(), lastWeekValues[i] / 100.0),
+    ];
+
+    var maxEgp = 10.0;
+    for (final spot in thisWeekSpots) {
+      maxEgp = math.max(maxEgp, spot.y);
+    }
+    for (final spot in lastWeekSpots) {
+      maxEgp = math.max(maxEgp, spot.y);
+    }
+    final chartMaxY = _niceMaxY(maxEgp);
+    final yInterval = chartMaxY / 2;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,10 +118,14 @@ class TodayRevenueCard extends StatelessWidget {
             ),
             const Spacer(),
             if (isNewDelta || deltaPercent != null)
-              DeltaPill(percentChange: deltaPercent, isNew: isNewDelta),
+              DeltaPill(
+                percentChange: deltaPercent,
+                isNew: isNewDelta,
+                comparisonSuffix: 'vs last wk',
+              ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
@@ -119,15 +141,24 @@ class TodayRevenueCard extends StatelessWidget {
             Text(
               amountOnly,
               style: const TextStyle(
-                fontSize: 32,
+                fontSize: 30,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary,
                 letterSpacing: -0.5,
+                fontFeatures: [FontFeature.tabularFigures()],
               ),
+            ),
+            const Spacer(),
+            const _LegendItem(color: AppColors.primary, label: 'This week'),
+            const SizedBox(width: 14),
+            const _LegendItem(
+              color: Color(0xFF94A3B8),
+              label: 'Last week',
+              dashed: true,
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 2),
         Text(
           todayBookingsCount == 0
               ? 'No bookings yet today'
@@ -136,61 +167,162 @@ class TodayRevenueCard extends StatelessWidget {
                     'avg $avgFormatted',
           style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
         ),
-        const SizedBox(height: 12),
-        const Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            _LegendItem(color: AppColors.primary, label: 'This week'),
-            SizedBox(width: 16),
-            _LegendItem(color: AppColors.primaryTint, label: 'Last week'),
-          ],
-        ),
-        const SizedBox(height: 6),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            return SizedBox(
-              width: constraints.maxWidth,
-              height: 140,
-              child: CustomPaint(
-                painter: _TwoWeekRevenuePainter(
-                  thisWeekValues: thisWeekValues,
-                  lastWeekValues: lastWeekValues,
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 122,
+          child: LineChart(
+            LineChartData(
+              minX: 0,
+              maxX: math.max(0, weeklyBars.length - 1).toDouble(),
+              minY: 0,
+              maxY: chartMaxY,
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                horizontalInterval: yInterval,
+                getDrawingHorizontalLine: (_) => const FlLine(
+                  color: AppColors.surfaceSubtle,
+                  strokeWidth: 1,
                 ),
               ),
-            );
-          },
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: weeklyBars
-              .map(
-                (day) => Expanded(
-                  child: Center(
-                    child: Text(
-                      day.label,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        color: day.isToday
-                            ? AppColors.primary
-                            : AppColors.textSecondary,
+              borderData: FlBorderData(show: false),
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 44,
+                    interval: yInterval,
+                    getTitlesWidget: (value, meta) => Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Text(
+                        'EGP ${value.round()}',
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: AppColors.textHint,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              )
-              .toList(growable: false),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 22,
+                    interval: 1,
+                    getTitlesWidget: (value, meta) {
+                      final idx = value.round();
+                      if (idx < 0 || idx >= weeklyBars.length) {
+                        return const SizedBox.shrink();
+                      }
+                      final day = weeklyBars[idx];
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          day.label,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: day.isToday
+                                ? FontWeight.w700
+                                : FontWeight.w400,
+                            color: day.isToday
+                                ? AppColors.primary
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              lineTouchData: LineTouchData(
+                touchTooltipData: LineTouchTooltipData(
+                  getTooltipColor: (_) => AppColors.textPrimary,
+                  getTooltipItems: (spots) => spots
+                      .map(
+                        (s) => LineTooltipItem(
+                          'EGP ${s.y.round()}',
+                          const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      )
+                      .toList(growable: false),
+                ),
+              ),
+              lineBarsData: [
+                if (lastWeekSpots.isNotEmpty)
+                  LineChartBarData(
+                    spots: lastWeekSpots,
+                    isCurved: true,
+                    preventCurveOverShooting: true,
+                    color: const Color(0xFF94A3B8),
+                    barWidth: 2,
+                    dashArray: const [5, 4],
+                    dotData: const FlDotData(show: false),
+                  ),
+                if (thisWeekSpots.isNotEmpty)
+                  LineChartBarData(
+                    spots: thisWeekSpots,
+                    isCurved: true,
+                    preventCurveOverShooting: true,
+                    color: AppColors.primary,
+                    barWidth: 2.5,
+                    isStrokeCapRound: true,
+                    belowBarData: BarAreaData(
+                      show: true,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          AppColors.primary.withValues(alpha: 0.16),
+                          AppColors.primary.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                    dotData: FlDotData(
+                      show: true,
+                      getDotPainter: (_, _, _, _) => FlDotCirclePainter(
+                        radius: 3.5,
+                        color: AppColors.primary,
+                        strokeWidth: 1.5,
+                        strokeColor: Colors.white,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ],
     );
   }
+
+  static double _niceMaxY(double rawMax) {
+    if (rawMax <= 60) return 60;
+    return ((rawMax / 50).ceil() * 50).toDouble();
+  }
 }
 
 class _LegendItem extends StatelessWidget {
-  const _LegendItem({required this.color, required this.label});
+  const _LegendItem({
+    required this.color,
+    required this.label,
+    this.dashed = false,
+  });
 
   final Color color;
   final String label;
+  final bool dashed;
 
   @override
   Widget build(BuildContext context) {
@@ -198,9 +330,13 @@ class _LegendItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          width: dashed ? 12 : 8,
+          height: dashed ? 2 : 8,
+          decoration: BoxDecoration(
+            color: color,
+            shape: dashed ? BoxShape.rectangle : BoxShape.circle,
+            borderRadius: dashed ? BorderRadius.circular(1) : null,
+          ),
         ),
         const SizedBox(width: 6),
         Text(
@@ -209,116 +345,5 @@ class _LegendItem extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-class _TwoWeekRevenuePainter extends CustomPainter {
-  const _TwoWeekRevenuePainter({
-    required this.thisWeekValues,
-    required this.lastWeekValues,
-  });
-
-  static const double _verticalPadding = 12.0;
-  static const double _strokeWidth = 2.0;
-  static const double _dotRadius = 4.0;
-
-  final List<int> thisWeekValues;
-  final List<int> lastWeekValues;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final slotCount = math.max(thisWeekValues.length, lastWeekValues.length);
-    if (slotCount == 0 || size.width <= 0 || size.height <= 0) return;
-
-    final slotWidth = size.width / slotCount;
-    final baselineY = size.height - _verticalPadding;
-    final plotHeight = math.max(0.0, size.height - (_verticalPadding * 2));
-
-    var maxValue = 0;
-    for (final v in thisWeekValues) {
-      if (v > maxValue) maxValue = v;
-    }
-    for (final v in lastWeekValues) {
-      if (v > maxValue) maxValue = v;
-    }
-
-    final lastWeekPaint = Paint()
-      ..color = AppColors.primaryTint
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _strokeWidth
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    if (maxValue <= 0) {
-      final flatPath = Path()
-        ..moveTo(slotWidth * 0.5, baselineY)
-        ..lineTo(slotWidth * (slotCount - 0.5), baselineY);
-      canvas.drawPath(flatPath, lastWeekPaint);
-      return;
-    }
-
-    Offset pointFor(int index, int value) {
-      final x = slotWidth * (index + 0.5);
-      final normalized = (value / maxValue).clamp(0.0, 1.0);
-      final y = baselineY - (normalized * plotHeight);
-      return Offset(x, y);
-    }
-
-    if (lastWeekValues.isNotEmpty) {
-      final lastPath = Path();
-      for (var i = 0; i < lastWeekValues.length; i++) {
-        final pt = pointFor(i, lastWeekValues[i]);
-        if (i == 0) {
-          lastPath.moveTo(pt.dx, pt.dy);
-        } else {
-          lastPath.lineTo(pt.dx, pt.dy);
-        }
-      }
-      canvas.drawPath(lastPath, lastWeekPaint);
-    }
-
-    if (thisWeekValues.isNotEmpty) {
-      final thisWeekPaint = Paint()
-        ..color = AppColors.primary
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = _strokeWidth
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
-
-      final dotPaint = Paint()
-        ..color = AppColors.primary
-        ..style = PaintingStyle.fill;
-
-      final thisPath = Path();
-      final points = <Offset>[];
-      for (var i = 0; i < thisWeekValues.length; i++) {
-        final pt = pointFor(i, thisWeekValues[i]);
-        points.add(pt);
-        if (i == 0) {
-          thisPath.moveTo(pt.dx, pt.dy);
-        } else {
-          thisPath.lineTo(pt.dx, pt.dy);
-        }
-      }
-      canvas.drawPath(thisPath, thisWeekPaint);
-      for (final pt in points) {
-        canvas.drawCircle(pt, _dotRadius, dotPaint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _TwoWeekRevenuePainter oldDelegate) {
-    if (oldDelegate.thisWeekValues.length != thisWeekValues.length ||
-        oldDelegate.lastWeekValues.length != lastWeekValues.length) {
-      return true;
-    }
-    for (var i = 0; i < thisWeekValues.length; i++) {
-      if (oldDelegate.thisWeekValues[i] != thisWeekValues[i]) return true;
-    }
-    for (var i = 0; i < lastWeekValues.length; i++) {
-      if (oldDelegate.lastWeekValues[i] != lastWeekValues[i]) return true;
-    }
-    return false;
   }
 }

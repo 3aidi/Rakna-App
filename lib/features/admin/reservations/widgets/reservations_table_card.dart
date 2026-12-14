@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -8,7 +9,7 @@ import '../../admin_reservation_helpers.dart';
 import '../../widgets/booking_status_pill.dart';
 
 /// Filter chips for the Admin Reservations table.
-enum ReservationFilterTab { all, active, upcoming, completed }
+enum ReservationFilterTab { all, active, upcoming, completed, cancelled }
 
 /// Filterable dense reservations table card with 44px rows and shared
 /// loading/empty/error states.
@@ -27,6 +28,7 @@ class ReservationsTableCard extends StatelessWidget {
     required this.activeCount,
     required this.upcomingCount,
     required this.completedCount,
+    required this.cancelledCount,
     required this.items,
     required this.hasActiveFilters,
   });
@@ -43,6 +45,7 @@ class ReservationsTableCard extends StatelessWidget {
   final int activeCount;
   final int upcomingCount;
   final int completedCount;
+  final int cancelledCount;
   final List<AdminReservationItem> items;
   final bool hasActiveFilters;
 
@@ -76,35 +79,20 @@ class ReservationsTableCard extends StatelessWidget {
                           height: 1.15,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 16,
-                        runSpacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          _StatusCountBadge(
-                            dotColor: AppColors.statusActive,
-                            label: 'Active',
-                            count: activeCount,
-                          ),
-                          _StatusCountBadge(
-                            dotColor: AppColors.primary,
-                            label: 'Upcoming',
-                            count: upcomingCount,
-                          ),
-                          _StatusCountBadge(
-                            dotColor: AppColors.statusCompleted,
-                            label: 'Completed',
-                            count: completedCount,
-                          ),
-                        ],
+                      const SizedBox(height: 6),
+                      Text(
+                        '$allCount total ${allCount == 1 ? 'reservation' : 'reservations'} · Read-only',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 16),
                 SizedBox(
-                  width: 260,
+                  width: 280,
                   height: 40,
                   child: TextField(
                     controller: searchController,
@@ -113,22 +101,22 @@ class ReservationsTableCard extends StatelessWidget {
                       color: AppColors.textPrimary,
                     ),
                     decoration: InputDecoration(
-                      hintText: 'Search reservations',
+                      hintText: 'Search driver, email, area, or space...',
                       hintStyle: const TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 13,
                         color: AppColors.textHint,
                       ),
                       prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        size: 18,
+                        LucideIcons300.search,
+                        size: 16,
                         color: AppColors.textHint,
                       ),
                       suffixIcon: hasSearchQuery
                           ? IconButton(
                               onPressed: searchController.clear,
                               icon: const Icon(
-                                Icons.close_rounded,
-                                size: 16,
+                                LucideIcons300.x,
+                                size: 15,
                                 color: AppColors.textSecondary,
                               ),
                             )
@@ -173,8 +161,8 @@ class ReservationsTableCard extends StatelessWidget {
                         ),
                         alignment: Alignment.center,
                         child: Icon(
-                          Icons.refresh_rounded,
-                          size: 19,
+                          LucideIcons300.refreshCw,
+                          size: 17,
                           color: isLoading
                               ? AppColors.textHint
                               : AppColors.textBody,
@@ -202,20 +190,30 @@ class ReservationsTableCard extends StatelessWidget {
                 _FilterChip(
                   label: 'Active',
                   count: activeCount,
+                  dotColor: AppColors.statusActive,
                   isSelected: selectedFilter == ReservationFilterTab.active,
                   onTap: () => onFilterChanged(ReservationFilterTab.active),
                 ),
                 _FilterChip(
                   label: 'Upcoming',
                   count: upcomingCount,
+                  dotColor: AppColors.primary,
                   isSelected: selectedFilter == ReservationFilterTab.upcoming,
                   onTap: () => onFilterChanged(ReservationFilterTab.upcoming),
                 ),
                 _FilterChip(
                   label: 'Completed',
                   count: completedCount,
+                  dotColor: AppColors.statusCompleted,
                   isSelected: selectedFilter == ReservationFilterTab.completed,
                   onTap: () => onFilterChanged(ReservationFilterTab.completed),
+                ),
+                _FilterChip(
+                  label: 'Cancelled',
+                  count: cancelledCount,
+                  dotColor: AppColors.danger,
+                  isSelected: selectedFilter == ReservationFilterTab.cancelled,
+                  onTap: () => onFilterChanged(ReservationFilterTab.cancelled),
                 ),
               ],
             ),
@@ -260,18 +258,25 @@ class ReservationsTableCard extends StatelessWidget {
 
     return Column(
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 11),
-          child: Row(
+        Container(
+          color: AppColors.surfaceLight,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+          child: const Row(
             children: [
               Expanded(flex: 3, child: _HeaderCell('DRIVER')),
               Expanded(flex: 2, child: _HeaderCell('AREA')),
               Expanded(flex: 1, child: _HeaderCell('SPACE')),
               Expanded(flex: 1, child: _HeaderCell('DATE')),
               Expanded(flex: 2, child: _HeaderCell('TIME')),
-              Expanded(flex: 1, child: _HeaderCell('TOTAL')),
               Expanded(
                 flex: 1,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _HeaderCell('TOTAL'),
+                ),
+              ),
+              Expanded(
+                flex: 2,
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: _HeaderCell('STATUS'),
@@ -285,44 +290,16 @@ class ReservationsTableCard extends StatelessWidget {
           if (i > 0) const Divider(height: 1, color: AppColors.cardBorder),
           _DenseReservationRow(item: items[i]),
         ],
-      ],
-    );
-  }
-}
-
-class _StatusCountBadge extends StatelessWidget {
-  const _StatusCountBadge({
-    required this.dotColor,
-    required this.label,
-    required this.count,
-  });
-
-  final Color dotColor;
-  final String label;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
+        const Divider(height: 1, color: AppColors.cardBorder),
         Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          '$count',
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+          color: AppColors.surfaceLight,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          child: Text(
+            'Showing ${items.length} of $allCount reservations',
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+            ),
           ),
         ),
       ],
@@ -334,12 +311,14 @@ class _FilterChip extends StatelessWidget {
   const _FilterChip({
     required this.label,
     required this.count,
+    this.dotColor,
     required this.isSelected,
     required this.onTap,
   });
 
   final String label;
   final int count;
+  final Color? dotColor;
   final bool isSelected;
   final VoidCallback onTap;
 
@@ -362,6 +341,17 @@ class _FilterChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (dotColor != null) ...[
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
               Text(
                 label,
                 style: TextStyle(
@@ -481,9 +471,14 @@ class _DenseReservationRow extends StatelessWidget {
                   item.areaName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.textBody,
+                    fontStyle: item.areaName == 'Unknown area'
+                        ? FontStyle.italic
+                        : FontStyle.normal,
+                    color: item.areaName == 'Unknown area'
+                        ? AppColors.textHint
+                        : AppColors.textBody,
                   ),
                 ),
               ),
@@ -540,17 +535,30 @@ class _DenseReservationRow extends StatelessWidget {
               ),
               Expanded(
                 flex: 1,
-                child: Text(
-                  BookingUtils.formatEgp(reservation.totalPriceMinorUnits),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    BookingUtils.formatEgp(reservation.totalPriceMinorUnits),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      decoration:
+                          item.displayStatus ==
+                              DashboardBookingDisplayStatus.cancelled
+                          ? TextDecoration.lineThrough
+                          : null,
+                      color:
+                          item.displayStatus ==
+                              DashboardBookingDisplayStatus.cancelled
+                          ? AppColors.textHint
+                          : AppColors.textPrimary,
+                    ),
                   ),
                 ),
               ),
               Expanded(
-                flex: 1,
+                flex: 2,
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: BookingStatusPill(status: item.displayStatus),

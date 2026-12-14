@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -5,7 +6,7 @@ import '../../../../core/constants/app_colors.dart';
 /// Available tabs in [HomeBottomNavigation].
 enum DriverHomeTab { bookings, explore, profile }
 
-/// Custom Driver Home bottom navigation bar with a raised circular Explore action.
+/// Uniform 3-tab Driver Home bottom navigation bar aligned on a single baseline.
 class HomeBottomNavigation extends StatelessWidget {
   const HomeBottomNavigation({
     super.key,
@@ -14,8 +15,7 @@ class HomeBottomNavigation extends StatelessWidget {
   });
 
   static const double barHeight = 64;
-  static const double exploreButtonDiameter = 60;
-  static const double exploreOverhang = 26;
+  static const double exploreOverhang = 0;
 
   final DriverHomeTab activeTab;
   final ValueChanged<DriverHomeTab> onTabSelected;
@@ -23,141 +23,59 @@ class HomeBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final totalHeight = barHeight + exploreOverhang + bottomInset;
-    final isExploreActive = activeTab == DriverHomeTab.explore;
-    final isBookingsActive = activeTab == DriverHomeTab.bookings;
-    final isProfileActive = activeTab == DriverHomeTab.profile;
 
-    return SizedBox(
-      height: totalHeight,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.bottomCenter,
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: barHeight + bottomInset,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: const Border(
-                  top: BorderSide(color: AppColors.surfaceSubtle),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 12,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
-              ),
-              child: Padding(
-                padding: EdgeInsets.only(bottom: bottomInset),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _SideNavItem(
-                        icon: Icons.confirmation_number_outlined,
-                        label: 'Bookings',
-                        isActive: isBookingsActive,
-                        onTap: () => onTabSelected(DriverHomeTab.bookings),
-                      ),
-                    ),
-                    const Expanded(child: SizedBox.shrink()),
-                    Expanded(
-                      child: _SideNavItem(
-                        icon: Icons.person_outline,
-                        label: 'Profile',
-                        isActive: isProfileActive,
-                        onTap: () => onTabSelected(DriverHomeTab.profile),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: bottomInset,
-            child: Row(
-              children: [
-                const Expanded(child: SizedBox.shrink()),
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: isExploreActive,
-                    label: 'Explore',
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onTabSelected(DriverHomeTab.explore),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: exploreButtonDiameter,
-                            height: exploreButtonDiameter,
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white,
-                                width: 3.5,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.primary.withValues(
-                                    alpha: 0.35,
-                                  ),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            alignment: Alignment.center,
-                            child: const Icon(
-                              Icons.explore,
-                              color: Colors.white,
-                              size: 28,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Explore',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: isExploreActive
-                                  ? FontWeight.w700
-                                  : FontWeight.w600,
-                              color: isExploreActive
-                                  ? AppColors.primary
-                                  : AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const Expanded(child: SizedBox.shrink()),
-              ],
-            ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: const Border(top: BorderSide(color: AppColors.cardBorder)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
           ),
         ],
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: SizedBox(
+          height: barHeight,
+          child: Row(
+            children: [
+              Expanded(
+                child: _NavTabItem(
+                  icon: LucideIcons300.ticket,
+                  label: 'Bookings',
+                  isActive: activeTab == DriverHomeTab.bookings,
+                  onTap: () => onTabSelected(DriverHomeTab.bookings),
+                ),
+              ),
+              Expanded(
+                child: _NavTabItem(
+                  icon: LucideIcons300.compass,
+                  label: 'Explore',
+                  isActive: activeTab == DriverHomeTab.explore,
+                  onTap: () => onTabSelected(DriverHomeTab.explore),
+                ),
+              ),
+              Expanded(
+                child: _NavTabItem(
+                  icon: LucideIcons300.user,
+                  label: 'Profile',
+                  isActive: activeTab == DriverHomeTab.profile,
+                  onTap: () => onTabSelected(DriverHomeTab.profile),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _SideNavItem extends StatelessWidget {
-  const _SideNavItem({
+class _NavTabItem extends StatelessWidget {
+  const _NavTabItem({
     required this.icon,
     required this.label,
     required this.isActive,
@@ -179,25 +97,29 @@ class _SideNavItem extends StatelessWidget {
       label: label,
       child: InkWell(
         onTap: onTap,
-        child: SizedBox(
-          height: HomeBottomNavigation.barHeight,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 24, color: color),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                  color: color,
-                ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              decoration: BoxDecoration(
+                color: isActive ? AppColors.primarySoft : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
               ),
-            ],
-          ),
+              child: Icon(icon, size: 22, color: color),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -55,22 +56,22 @@ class OverviewHeader extends StatelessWidget {
             controller: searchController,
             style: const TextStyle(fontSize: 13.5, color: AppColors.textPrimary),
             decoration: InputDecoration(
-              hintText: 'Search',
+              hintText: 'Search bookings, drivers, or areas...',
               hintStyle: const TextStyle(
                 fontSize: 13.5,
                 color: AppColors.textHint,
               ),
               prefixIcon: const Icon(
-                Icons.search_rounded,
-                size: 19,
+                LucideIcons300.search,
+                size: 17,
                 color: AppColors.textHint,
               ),
               suffixIcon: hasSearchQuery
                   ? IconButton(
                       onPressed: searchController.clear,
                       icon: const Icon(
-                        Icons.close_rounded,
-                        size: 17,
+                        LucideIcons300.x,
+                        size: 16,
                         color: AppColors.textSecondary,
                       ),
                     )

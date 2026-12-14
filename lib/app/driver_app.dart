@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_strings.dart';
 import '../core/router/driver_router.dart';
+import '../core/theme/app_theme.dart';
 
 /// Root widget for the Driver mobile application.
 class DriverApp extends StatefulWidget {
@@ -71,6 +72,7 @@ class _DriverAppState extends State<DriverApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: AppStrings.driverAppTitle,
+      theme: AppTheme.light(),
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigatorKey,
       initialRoute: DriverRouter.resolveInitialRoute(

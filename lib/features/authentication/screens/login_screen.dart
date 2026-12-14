@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -81,8 +82,9 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
-              hint: 'Email address',
-              icon: Icons.email_outlined,
+              label: 'Email Address',
+              hint: 'driver@example.com',
+              icon: LucideIcons300.mail,
               validator: AuthTextField.validateEmail,
             ),
             const SizedBox(height: AppDimensions.spacingMd),
@@ -91,17 +93,23 @@ class _LoginScreenState extends State<LoginScreen> {
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _submit(),
-              hint: 'Password',
-              icon: Icons.lock_outline,
+              label: 'Password',
+              hint: 'Enter your password',
+              icon: LucideIcons300.lock,
               onToggleObscure: () =>
                   setState(() => _obscurePassword = !_obscurePassword),
               validator: AuthTextField.validatePassword,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: _isLoading ? null : widget.onForgotPasswordTap,
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 child: const Text(
                   'Forgot Password?',
                   style: TextStyle(
@@ -111,7 +119,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 24),
             PrimaryButton(
               label: AppStrings.signIn,
               isLoading: _isLoading,
