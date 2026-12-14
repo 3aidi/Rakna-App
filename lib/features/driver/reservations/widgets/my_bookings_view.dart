@@ -159,12 +159,13 @@ class _MyBookingsViewState extends State<MyBookingsView> {
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(
+            child: Text(
               'Yes, cancel',
-              style: TextStyle(
-                color: AppColors.danger,
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                    color: Theme.of(dialogContext).colorScheme.error,
+                  ),
             ),
           ),
         ],
@@ -210,6 +211,8 @@ class _MyBookingsViewState extends State<MyBookingsView> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return SafeArea(
       bottom: false,
       child: Container(
@@ -222,25 +225,18 @@ class _MyBookingsViewState extends State<MyBookingsView> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'My Bookings',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
+                          style: textTheme.headlineMedium,
                         ),
                         SizedBox(height: 2),
                         Text(
                           'Track your upcoming and past reservations',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
+                          style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -276,14 +272,14 @@ class _MyBookingsViewState extends State<MyBookingsView> {
                 ),
               ),
             const Divider(height: 1, color: AppColors.surfaceSubtle),
-            Expanded(child: _buildBody()),
+            Expanded(child: _buildBody(context)),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(BuildContext context) {
     if (_isLoading) {
       return const StatusLoadingView();
     }

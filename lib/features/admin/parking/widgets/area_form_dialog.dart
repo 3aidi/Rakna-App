@@ -281,6 +281,8 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return PopScope(
       canPop: !_isSaving,
       child: AlertDialog(
@@ -289,11 +291,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
             Expanded(
               child: Text(
                 _isEditing ? 'Edit Parking Area' : 'Add Parking Area',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
+                style: textTheme.titleLarge,
               ),
             ),
             IconButton(
@@ -334,7 +332,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                     validator: (v) => _validateRequired(v, 'the address'),
                   ),
                   const SizedBox(height: 14),
-                  const Row(
+                  Row(
                     children: [
                       Icon(
                         LucideIcons300.mapPin,
@@ -344,19 +342,12 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                       SizedBox(width: 6),
                       Text(
                         'Location *',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: colors.onSurfaceVariant),
                       ),
                       Spacer(),
                       Text(
                         'Click the map to place a pin',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -434,13 +425,9 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                                             color: AppColors.border,
                                           ),
                                         ),
-                                        child: const Text(
+                                        child: Text(
                                           'No pin placed yet',
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w500,
-                                            color: AppColors.textSecondary,
-                                          ),
+                                          style: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
                                         ),
                                       ),
                                     ),
@@ -584,11 +571,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                           Expanded(
                             child: Text(
                               _errorMessage!,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppColors.danger,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: colors.error),
                             ),
                           ),
                         ],

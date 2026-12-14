@@ -57,11 +57,13 @@ class TodayRevenueCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
         border: Border.all(color: AppColors.cardBorder),
       ),
-      child: _buildContent(),
+      child: _buildContent(context),
     );
   }
 
-  Widget _buildContent() {
+  Widget _buildContent(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (isLoading) {
       return const StatusLoadingView(message: 'Loading revenue...');
     }
@@ -108,13 +110,9 @@ class TodayRevenueCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text(
+            Text(
               "Today's revenue",
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
-              ),
+              style: textTheme.bodySmall?.copyWith(fontSize: 13.5, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
             ),
             const Spacer(),
             if (isNewDelta || deltaPercent != null)
@@ -130,23 +128,13 @@ class TodayRevenueCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            const Text(
+            Text(
               'EGP ',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
+              style: textTheme.titleMedium,
             ),
             Text(
               amountOnly,
-              style: const TextStyle(
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-                letterSpacing: -0.5,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
+              style: textTheme.displayMedium?.copyWith(letterSpacing: -0.5, fontFeatures: [FontFeature.tabularFigures()]),
             ),
             const Spacer(),
             const _LegendItem(color: AppColors.primary, label: 'This week'),
@@ -165,7 +153,7 @@ class TodayRevenueCard extends StatelessWidget {
               : '$todayBookingsCount '
                     '${todayBookingsCount == 1 ? 'booking' : 'bookings'} · '
                     'avg $avgFormatted',
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
         ),
         const SizedBox(height: 14),
         SizedBox(
@@ -203,11 +191,7 @@ class TodayRevenueCard extends StatelessWidget {
                       child: Text(
                         'EGP ${value.round()}',
                         textAlign: TextAlign.right,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          color: AppColors.textHint,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
+                        style: textTheme.labelSmall?.copyWith(fontSize: 10.5, fontWeight: FontWeight.normal, color: AppColors.textHint, fontFeatures: [FontFeature.tabularFigures()]),
                       ),
                     ),
                   ),
@@ -227,14 +211,13 @@ class TodayRevenueCard extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
                           day.label,
-                          style: TextStyle(
-                            fontSize: 11.5,
+                          style: textTheme.labelSmall?.copyWith(
                             fontWeight: day.isToday
                                 ? FontWeight.w700
                                 : FontWeight.w400,
                             color: day.isToday
-                                ? AppColors.primary
-                                : AppColors.textSecondary,
+                                ? colors.primary
+                                : colors.onSurfaceVariant,
                           ),
                         ),
                       );
@@ -249,11 +232,7 @@ class TodayRevenueCard extends StatelessWidget {
                       .map(
                         (s) => LineTooltipItem(
                           'EGP ${s.y.round()}',
-                          const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          textTheme.labelSmall!.copyWith(color: Colors.white),
                         ),
                       )
                       .toList(growable: false),
@@ -326,6 +305,8 @@ class _LegendItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -341,7 +322,7 @@ class _LegendItem extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
         ),
       ],
     );

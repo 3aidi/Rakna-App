@@ -14,6 +14,7 @@ void showToast(
   String message,
   ToastType type,
 ) {
+    final textTheme = Theme.of(context).textTheme;
   final style = _ToastPalette.fromType(type);
   final configuredAlignment =
       ToastificationConfigProvider.maybeOf(context)?.config.alignment;
@@ -36,12 +37,7 @@ void showToast(
       message,
       softWrap: true,
       maxLines: 10,
-      style: const TextStyle(
-        color: AppColors.textPrimary,
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        height: 1.35,
-      ),
+      style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500, height: 1.35),
     ),
     icon: Icon(style.icon, color: style.primaryColor, size: 22),
     primaryColor: style.primaryColor,

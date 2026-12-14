@@ -153,12 +153,13 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(
+            child: Text(
               'Delete',
-              style: TextStyle(
-                color: AppColors.danger,
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                    color: Theme.of(dialogContext).colorScheme.error,
+                  ),
             ),
           ),
         ],
@@ -211,20 +212,22 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildToolbar(),
+            _buildToolbar(context),
             if (!_isLoading && _errorMessage == null && _areas.isNotEmpty) ...[
               const SizedBox(height: 16),
-              _buildSummaryStrip(),
+              _buildSummaryStrip(context),
             ],
             const SizedBox(height: 16),
-            _buildBody(),
+            _buildBody(context),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildToolbar() {
+  Widget _buildToolbar(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final subtitle = _isLoading
         ? 'Loading parking areas...'
         : '${_areas.length} ${_areas.length == 1 ? 'parking area' : 'parking areas'}';
@@ -238,21 +241,14 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Manage Parking Areas',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
+              style: textTheme.headlineMedium,
             ),
             const SizedBox(height: 2),
             Text(
               subtitle,
-              style: const TextStyle(
-                fontSize: 13.5,
-                color: AppColors.textSecondary,
-              ),
+              style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: colors.onSurfaceVariant),
             ),
           ],
         ),
@@ -300,21 +296,23 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (_isLoading) {
-      return _buildMessageCard(
+      return _buildMessageCard(context, 
         child: const StatusLoadingView(message: AppStrings.loadingParkingAreas),
       );
     }
 
     if (_errorMessage != null) {
-      return _buildMessageCard(
+      return _buildMessageCard(context, 
         child: StatusErrorView(message: _errorMessage!, onRetry: _loadAreas),
       );
     }
 
     if (_areas.isEmpty) {
-      return _buildMessageCard(
+      return _buildMessageCard(context, 
         child: StatusEmptyView(
           icon: Icons.local_parking_outlined,
           iconContainerSize: 56,
@@ -373,7 +371,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
           const Divider(height: 1, color: AppColors.cardBorder),
           for (var i = 0; i < _areas.length; i++) ...[
             if (i > 0) const Divider(height: 1, color: AppColors.cardBorder),
-            _buildAreaRow(_areas[i]),
+            _buildAreaRow(context, _areas[i]),
           ],
           const Divider(height: 1, color: AppColors.cardBorder),
           Container(
@@ -382,10 +380,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
             child: Text(
               'Showing ${_areas.length} of ${_areas.length} '
               '${_areas.length == 1 ? 'area' : 'areas'}',
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
+              style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
             ),
           ),
         ],
@@ -393,7 +388,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     );
   }
 
-  Widget _buildSummaryStrip() {
+  Widget _buildSummaryStrip(BuildContext context) {
     final totalSpaces = _areas.fold<int>(0, (s, a) => s + a.totalSpaces);
     final avgMinor = _areas.isEmpty
         ? 0
@@ -429,7 +424,9 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     );
   }
 
-  Widget _buildAreaRow(AreaModel area) {
+  Widget _buildAreaRow(BuildContext context, AreaModel area) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final isDeleting = _deletingAreaId != null && _deletingAreaId == area.id;
     final rateLabel =
         '${BookingUtils.formatEgp(area.hourlyRateMinorUnits)} / hr';
@@ -445,11 +442,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
               area.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
+              style: textTheme.titleSmall,
             ),
           ),
           const SizedBox(width: 12),
@@ -459,10 +452,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
               area.address,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13.5,
-                color: AppColors.textSecondary,
-              ),
+              style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: colors.onSurfaceVariant),
             ),
           ),
           const SizedBox(width: 12),
@@ -472,12 +462,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
               rateLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
+              style: textTheme.labelLarge?.copyWith(fontFeatures: [FontFeature.tabularFigures()]),
             ),
           ),
           const SizedBox(width: 12),
@@ -487,12 +472,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
               alignment: Alignment.centerRight,
               child: Text(
                 '${area.totalSpaces}',
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
+                style: textTheme.labelLarge?.copyWith(fontFeatures: [FontFeature.tabularFigures()]),
               ),
             ),
           ),
@@ -514,13 +494,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
                 ),
                 child: Text(
                   isActive ? 'Active' : 'Inactive',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: isActive
-                        ? AppColors.success
-                        : AppColors.textSecondary,
-                  ),
+                  style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: isActive ? AppColors.success : AppColors.textSecondary),
                 ),
               ),
             ),
@@ -564,9 +538,9 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
                           size: 15,
                           color: AppColors.danger,
                         ),
-                  label: const Text(
+                  label: Text(
                     'Delete',
-                    style: TextStyle(color: AppColors.danger),
+                    style: textTheme.bodyMedium?.copyWith(color: colors.error),
                   ),
                   style: TextButton.styleFrom(
                     backgroundColor: AppColors.dangerSoft,
@@ -587,7 +561,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     );
   }
 
-  Widget _buildMessageCard({required Widget child}) {
+  Widget _buildMessageCard(BuildContext context, {required Widget child}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
       decoration: BoxDecoration(
@@ -614,6 +588,8 @@ class _SummaryStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
@@ -639,20 +615,12 @@ class _SummaryStatCard extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
+                style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
               ),
               const SizedBox(height: 2),
               Text(
                 value,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
+                style: textTheme.titleLarge?.copyWith(fontSize: 17, fontFeatures: [FontFeature.tabularFigures()]),
               ),
             ],
           ),
@@ -669,14 +637,11 @@ class _AreaHeaderCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Text(
       text,
-      style: const TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.4,
-        color: AppColors.textSecondary,
-      ),
+      style: textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant, letterSpacing: 0.4),
     );
   }
 }

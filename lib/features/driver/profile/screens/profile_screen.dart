@@ -110,12 +110,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(
+            child: Text(
               'Log Out',
-              style: TextStyle(
-                color: AppColors.danger,
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                    color: Theme.of(dialogContext).colorScheme.error,
+                  ),
             ),
           ),
         ],
@@ -146,39 +147,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            RaknaLogo(size: 32),
-            SizedBox(width: 10),
+            const RaknaLogo(size: 32),
+            const SizedBox(width: 10),
             Text(
               'About Rakna',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
+              style: Theme.of(dialogContext)
+                  .dialogTheme
+                  .titleTextStyle
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
           ],
         ),
-        content: const Column(
+        content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Rakna helps drivers across Egypt discover nearby parking areas, check space availability, and reserve parking spots in advance with Pay at Parking in EGP.',
-              style: TextStyle(
-                fontSize: 14,
-                color: AppColors.textSecondary,
-                height: 1.45,
-              ),
+              style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                    height: 1.45,
+                  ),
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             Text(
               'Version ${AppStrings.appVersion}',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
+              style: Theme.of(dialogContext)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -194,6 +193,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return ColoredBox(
       color: AppColors.surface,
       child: SingleChildScrollView(
@@ -238,13 +238,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  const Center(
+                  Center(
                     child: Text(
                       'Rakna · Version ${AppStrings.appVersion}',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.textHint,
-                      ),
+                      style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: AppColors.textHint),
                     ),
                   ),
                 ],

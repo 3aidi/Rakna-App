@@ -40,11 +40,10 @@ class ParkingMarkerPin extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(
             'P',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: isSelected ? 18 : 15,
-              fontWeight: FontWeight.bold,
-            ),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: Colors.white,
+                  fontSize: isSelected ? 18 : 15,
+                ),
           ),
         ),
         Transform.translate(

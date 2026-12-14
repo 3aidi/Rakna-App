@@ -28,6 +28,8 @@ class AdminIconRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: railWidth,
       decoration: const BoxDecoration(
@@ -99,13 +101,9 @@ class AdminIconRail extends StatelessWidget {
                       color: AppColors.textSecondary,
                     ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Log Out',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: textTheme.labelSmall?.copyWith(fontSize: 11, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -122,11 +120,7 @@ class AdminIconRail extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               adminInitials,
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
+              style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w700, color: colors.primary),
             ),
           ),
           const SizedBox(height: 20),
@@ -151,6 +145,7 @@ class _RailNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final fg = isActive ? AppColors.primary : AppColors.textSecondary;
     return Material(
       color: isActive ? AppColors.primaryTint : Colors.transparent,
@@ -169,7 +164,7 @@ class _RailNavButton extends StatelessWidget {
               Text(
                 label,
                 maxLines: 1,
-                style: TextStyle(
+                style: textTheme.labelSmall?.copyWith(
                   fontSize: 11,
                   fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                   color: fg,

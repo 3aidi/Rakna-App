@@ -74,6 +74,8 @@ class _StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Material(
       color: Colors.white,
       elevation: 2,
@@ -88,11 +90,7 @@ class _StatusPill extends StatelessWidget {
             Flexible(
               child: Text(
                 message,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
@@ -101,11 +99,7 @@ class _StatusPill extends StatelessWidget {
                 onTap: onAction,
                 child: Text(
                   actionLabel!,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold, color: colors.primary),
                 ),
               ),
             ],

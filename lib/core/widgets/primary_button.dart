@@ -20,6 +20,7 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return SizedBox(
       height: AppDimensions.primaryButtonHeight,
       child: ElevatedButton(
@@ -46,10 +47,7 @@ class PrimaryButton extends StatelessWidget {
               )
             : Text(
                 label,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: textTheme.titleMedium,
               ),
       ),
     );

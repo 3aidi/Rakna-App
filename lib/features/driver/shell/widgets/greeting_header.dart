@@ -43,6 +43,8 @@ class GreetingHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final greeting = greetingForTime(DateTime.now());
     final firstName = resolveFirstName(displayName);
     final initial = initialForName(firstName);
@@ -59,24 +61,14 @@ class GreetingHeader extends StatelessWidget {
                 greeting,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
-                  height: 1.2,
-                ),
+                style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: colors.onSurfaceVariant, height: 1.2),
               ),
               const SizedBox(height: 2),
               Text(
                 firstName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                  height: 1.2,
-                ),
+                style: textTheme.headlineMedium?.copyWith(height: 1.2),
               ),
             ],
           ),
@@ -100,11 +92,7 @@ class GreetingHeader extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(
             initial,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primary,
-            ),
+            style: textTheme.titleLarge?.copyWith(color: colors.primary),
           ),
         ),
       ],

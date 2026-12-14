@@ -40,12 +40,14 @@ class SearchSuggestionsPanel extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
           border: Border.all(color: AppColors.border),
         ),
-        child: _buildBody(trimmedQuery),
+        child: _buildBody(context, trimmedQuery),
       ),
     );
   }
 
-  Widget _buildBody(String trimmedQuery) {
+  Widget _buildBody(BuildContext context, String trimmedQuery) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (isLoading) {
       return const StatusLoadingView(
         message: AppStrings.loadingParkingAreas,
@@ -84,11 +86,7 @@ class SearchSuggestionsPanel extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Text(
             headerText,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
-            ),
+            style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: colors.onSurfaceVariant),
           ),
         ),
         Flexible(
@@ -102,6 +100,8 @@ class SearchSuggestionsPanel extends StatelessWidget {
               color: AppColors.surfaceSubtle,
             ),
             itemBuilder: (context, index) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
               final entry = results[index];
               final area = entry.area;
               return InkWell(
@@ -121,13 +121,9 @@ class SearchSuggestionsPanel extends StatelessWidget {
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: const Text(
+                        child: Text(
                           'P',
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
+                          style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: colors.primary),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -139,21 +135,14 @@ class SearchSuggestionsPanel extends StatelessWidget {
                               area.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
+                              style: textTheme.titleSmall,
                             ),
                             const SizedBox(height: 2),
                             Text(
                               area.address,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
+                              style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
                             ),
                           ],
                         ),
@@ -170,11 +159,7 @@ class SearchSuggestionsPanel extends StatelessWidget {
                         ),
                         child: Text(
                           entry.distanceLabel,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
-                          ),
+                          style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: colors.primary),
                         ),
                       ),
                     ],

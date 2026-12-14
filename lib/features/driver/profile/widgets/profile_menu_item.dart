@@ -25,6 +25,8 @@ class ProfileMenuItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final iconBg = isDestructive ? AppColors.dangerSoft : AppColors.primarySoft;
     final iconColor = isDestructive ? AppColors.danger : AppColors.primary;
     final textColor = isDestructive ? AppColors.danger : AppColors.textPrimary;
@@ -49,11 +51,7 @@ class ProfileMenuItem extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 15.5,
-                fontWeight: FontWeight.w600,
-                color: textColor,
-              ),
+              style: textTheme.bodyMedium?.copyWith(fontSize: 15.5, fontWeight: FontWeight.w600, color: textColor),
             ),
           ),
           if (isLoading)
@@ -68,11 +66,7 @@ class ProfileMenuItem extends StatelessWidget {
           else if (trailingText != null)
             Text(
               trailingText!,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
-              ),
+              style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
             )
           else if (showChevron)
             const Icon(

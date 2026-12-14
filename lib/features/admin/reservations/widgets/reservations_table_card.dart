@@ -51,6 +51,8 @@ class ReservationsTableCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -70,22 +72,14 @@ class ReservationsTableCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Reservations',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                          height: 1.15,
-                        ),
+                        style: textTheme.headlineMedium?.copyWith(height: 1.15),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         '$allCount total ${allCount == 1 ? 'reservation' : 'reservations'} · Read-only',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -96,16 +90,10 @@ class ReservationsTableCard extends StatelessWidget {
                   height: 40,
                   child: TextField(
                     controller: searchController,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: textTheme.bodySmall?.copyWith(fontSize: 13.5),
                     decoration: InputDecoration(
                       hintText: 'Search driver, email, area, or space...',
-                      hintStyle: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textHint,
-                      ),
+                      hintStyle: textTheme.bodySmall?.copyWith(color: AppColors.textHint),
                       prefixIcon: const Icon(
                         LucideIcons300.search,
                         size: 16,
@@ -219,13 +207,15 @@ class ReservationsTableCard extends StatelessWidget {
             ),
           ),
           const Divider(height: 1, color: AppColors.cardBorder),
-          _buildBody(),
+          _buildBody(context),
         ],
       ),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (isLoading) {
       return const StatusLoadingView(
         message: 'Loading reservations...',
@@ -296,10 +286,7 @@ class ReservationsTableCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           child: Text(
             'Showing ${items.length} of $allCount reservations',
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
+            style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
           ),
         ),
       ],
@@ -324,6 +311,8 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Material(
       color: isSelected ? AppColors.primaryTint : Colors.white,
       borderRadius: BorderRadius.circular(10),
@@ -354,22 +343,15 @@ class _FilterChip extends StatelessWidget {
               ],
               Text(
                 label,
-                style: TextStyle(
-                  fontSize: 13,
+                style: textTheme.bodySmall?.copyWith(
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: isSelected ? AppColors.primary : AppColors.textBody,
+                  color: isSelected ? colors.primary : AppColors.textBody,
                 ),
               ),
               const SizedBox(width: 6),
               Text(
                 '$count',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isSelected
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
-                ),
+                style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: isSelected ? AppColors.primary : AppColors.textSecondary),
               ),
             ],
           ),
@@ -386,14 +368,11 @@ class _HeaderCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Text(
       text,
-      style: const TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.4,
-        color: AppColors.textSecondary,
-      ),
+      style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant, letterSpacing: 0.4),
     );
   }
 }
@@ -405,6 +384,8 @@ class _DenseReservationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final reservation = item.reservation;
 
     return Container(
@@ -427,11 +408,7 @@ class _DenseReservationRow extends StatelessWidget {
                       alignment: Alignment.center,
                       child: Text(
                         item.driverInitials,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                        ),
+                        style: textTheme.labelSmall?.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: colors.primary),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -444,20 +421,13 @@ class _DenseReservationRow extends StatelessWidget {
                             item.driverName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
-                            ),
+                            style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           Text(
                             item.driverEmail,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: AppColors.textSecondary,
-                            ),
+                            style: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.normal, color: colors.onSurfaceVariant),
                           ),
                         ],
                       ),
@@ -471,15 +441,7 @@ class _DenseReservationRow extends StatelessWidget {
                   item.areaName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontStyle: item.areaName == 'Unknown area'
-                        ? FontStyle.italic
-                        : FontStyle.normal,
-                    color: item.areaName == 'Unknown area'
-                        ? AppColors.textHint
-                        : AppColors.textBody,
-                  ),
+                  style: textTheme.bodySmall?.copyWith(color: item.areaName == 'Unknown area' ? AppColors.textHint : AppColors.textBody, fontStyle: item.areaName == 'Unknown area' ? FontStyle.italic : FontStyle.normal),
                 ),
               ),
               Expanded(
@@ -497,11 +459,7 @@ class _DenseReservationRow extends StatelessWidget {
                     ),
                     child: Text(
                       item.spaceNumber,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -512,10 +470,7 @@ class _DenseReservationRow extends StatelessWidget {
                   BookingUtils.formatShortDate(reservation.startTime),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: colors.onSurfaceVariant),
                 ),
               ),
               Expanded(
@@ -527,10 +482,7 @@ class _DenseReservationRow extends StatelessWidget {
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: colors.onSurfaceVariant),
                 ),
               ),
               Expanded(
@@ -539,21 +491,7 @@ class _DenseReservationRow extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: Text(
                     BookingUtils.formatEgp(reservation.totalPriceMinorUnits),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      decoration:
-                          item.displayStatus ==
-                              DashboardBookingDisplayStatus.cancelled
-                          ? TextDecoration.lineThrough
-                          : null,
-                      color:
-                          item.displayStatus ==
-                              DashboardBookingDisplayStatus.cancelled
-                          ? AppColors.textHint
-                          : AppColors.textPrimary,
-                    ),
+                    style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: item.displayStatus == DashboardBookingDisplayStatus.cancelled ? AppColors.textHint : AppColors.textPrimary, fontFeatures: const [FontFeature.tabularFigures()], decoration: item.displayStatus == DashboardBookingDisplayStatus.cancelled ? TextDecoration.lineThrough : null),
                   ),
                 ),
               ),
