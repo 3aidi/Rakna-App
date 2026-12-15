@@ -40,9 +40,8 @@ class AdminReservationsScreen extends StatefulWidget {
       _AdminReservationsScreenState();
 }
 
-class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
-  final TextEditingController _searchController = TextEditingController();
-
+class _AdminReservationsScreenState extends State<AdminReservationsScreen>
+    with AdminSearchQuery {
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -53,28 +52,12 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
   Map<String, UserModel> _driversById = const <String, UserModel>{};
 
   DateTime _referenceNow = DateTime.now();
-  String _searchQuery = '';
   ReservationFilterTab _selectedFilter = ReservationFilterTab.all;
 
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(_handleSearchChanged);
     unawaited(_loadData());
-  }
-
-  @override
-  void dispose() {
-    _searchController
-      ..removeListener(_handleSearchChanged)
-      ..dispose();
-    super.dispose();
-  }
-
-  void _handleSearchChanged() {
-    final next = _searchController.text.trim().toLowerCase();
-    if (next == _searchQuery) return;
-    setState(() => _searchQuery = next);
   }
 
   Future<void> _loadData() async {
@@ -187,11 +170,7 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
               item.displayStatus == DashboardBookingDisplayStatus.cancelled,
           };
           if (!matchesFilter) return false;
-          if (_searchQuery.isEmpty) return true;
-          return item.driverName.toLowerCase().contains(_searchQuery) ||
-              item.driverEmail.toLowerCase().contains(_searchQuery) ||
-              item.areaName.toLowerCase().contains(_searchQuery) ||
-              item.spaceNumber.toLowerCase().contains(_searchQuery);
+          return item.matchesSearch(searchQuery);
         })
         .toList(growable: false);
 
@@ -205,8 +184,8 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
           isLoading: _isLoading,
           errorMessage: _errorMessage,
           onRetry: _loadData,
-          searchController: _searchController,
-          hasSearchQuery: _searchQuery.isNotEmpty,
+          searchController: searchController,
+          hasSearchQuery: searchQuery.isNotEmpty,
           onRefreshPressed: _loadData,
           selectedFilter: _selectedFilter,
           onFilterChanged: (tab) => setState(() => _selectedFilter = tab),
@@ -218,7 +197,7 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen> {
           items: filtered,
           hasActiveFilters:
               _selectedFilter != ReservationFilterTab.all ||
-              _searchQuery.isNotEmpty,
+              searchQuery.isNotEmpty,
         ),
       ),
     );

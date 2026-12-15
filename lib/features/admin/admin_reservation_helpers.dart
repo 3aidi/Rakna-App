@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/area_model.dart';
 import '../../data/models/reservation_model.dart';
@@ -27,6 +28,17 @@ class AdminReservationItem {
   final String driverEmail;
   final String driverInitials;
   final DashboardBookingDisplayStatus displayStatus;
+
+  /// Case-insensitive match of normalized [query] (trimmed, lower-cased)
+  /// against the searchable fields. The Overview search also matches the
+  /// display-status name; the Reservations search does not.
+  bool matchesSearch(String query, {bool includeStatus = false}) =>
+      query.isEmpty ||
+      driverName.toLowerCase().contains(query) ||
+      driverEmail.toLowerCase().contains(query) ||
+      areaName.toLowerCase().contains(query) ||
+      spaceNumber.toLowerCase().contains(query) ||
+      (includeStatus && displayStatus.name.contains(query));
 }
 
 /// Shared reservation lookup and formatting helpers used across Admin screens.
@@ -160,5 +172,33 @@ class AdminReservationHelpers {
     final clean = uid.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
     if (clean.length >= 2) return clean.substring(0, 2).toUpperCase();
     return 'DR';
+  }
+}
+
+/// Shared search state for the Admin Overview and Reservations screens:
+/// owns the controller and the normalized (trimmed, lower-cased) query
+/// both screens filter their rows by.
+mixin AdminSearchQuery<T extends StatefulWidget> on State<T> {
+  final searchController = TextEditingController();
+  String searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    searchController.addListener(_handleSearchChanged);
+  }
+
+  @override
+  void dispose() {
+    searchController
+      ..removeListener(_handleSearchChanged)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _handleSearchChanged() {
+    final next = searchController.text.trim().toLowerCase();
+    if (next == searchQuery) return;
+    setState(() => searchQuery = next);
   }
 }

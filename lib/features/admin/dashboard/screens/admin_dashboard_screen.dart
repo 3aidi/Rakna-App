@@ -49,7 +49,8 @@ class AdminDashboardScreen extends StatefulWidget {
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
-class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+class _AdminDashboardScreenState extends State<AdminDashboardScreen>
+    with AdminSearchQuery {
   static final DateFormat _headerDateFormat = DateFormat(
     'EEEE, d MMMM yyyy',
     'en_US',
@@ -63,8 +64,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     'Thu',
     'Fri',
   ];
-
-  final TextEditingController _searchController = TextEditingController();
 
   bool _isLoadingAreas = true;
   bool _isLoadingReservations = true;
@@ -80,27 +79,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Map<String, UserModel> _driversById = const <String, UserModel>{};
 
   DateTime _referenceNow = DateTime.now();
-  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(_handleSearchChanged);
     unawaited(_loadAll());
-  }
-
-  @override
-  void dispose() {
-    _searchController
-      ..removeListener(_handleSearchChanged)
-      ..dispose();
-    super.dispose();
-  }
-
-  void _handleSearchChanged() {
-    final next = _searchController.text.trim().toLowerCase();
-    if (next == _searchQuery) return;
-    setState(() => _searchQuery = next);
   }
 
   Future<void> _loadAll() async {
@@ -441,18 +424,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       nowUtc: nowUtc,
       currentUser: FirebaseAuth.instance.currentUser,
     );
-    final recentRows = _searchQuery.isEmpty
-        ? allRecentRows
-        : allRecentRows
-              .where(
-                (row) =>
-                    row.driverName.toLowerCase().contains(_searchQuery) ||
-                    row.driverEmail.toLowerCase().contains(_searchQuery) ||
-                    row.areaName.toLowerCase().contains(_searchQuery) ||
-                    row.spaceNumber.toLowerCase().contains(_searchQuery) ||
-                    row.displayStatus.name.contains(_searchQuery),
-              )
-              .toList(growable: false);
+    final recentRows = allRecentRows
+        .where((row) => row.matchesSearch(searchQuery, includeStatus: true))
+        .toList(growable: false);
 
     final email = FirebaseAuth.instance.currentUser?.email?.trim() ?? '';
     final dateText = _headerDateFormat.format(nowLocal);
@@ -469,8 +443,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           children: [
             OverviewHeader(
               subtitleText: subtitleText,
-              searchController: _searchController,
-              hasSearchQuery: _searchQuery.isNotEmpty,
+              searchController: searchController,
+              hasSearchQuery: searchQuery.isNotEmpty,
               onNewAreaPressed: _handleAddArea,
             ),
             const SizedBox(height: 16),
@@ -547,7 +521,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               errorMessage: _reservationsError,
               onRetry: _loadReservations,
               rows: recentRows,
-              isFiltered: _searchQuery.isNotEmpty,
+              isFiltered: searchQuery.isNotEmpty,
               onViewAll: widget.onOpenReservations,
             ),
           ],
