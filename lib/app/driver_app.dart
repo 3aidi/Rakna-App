@@ -36,10 +36,12 @@ class _DriverAppState extends State<DriverApp> {
           final wasSignedIn = _isAuthenticated;
           _isAuthenticated = signedIn;
 
+          // Only sign-out navigates from here. Sign-in and registration
+          // navigate explicitly from their screens (registration goes
+          // to the email verification step first), so auto-navigating
+          // home on sign-in would race and skip that step.
           if (wasSignedIn && !signedIn) {
             _navigateToRoute(DriverRouter.loginRoute);
-          } else if (!wasSignedIn && signedIn) {
-            _navigateToRoute(DriverRouter.homeRoute);
           }
         });
   }
