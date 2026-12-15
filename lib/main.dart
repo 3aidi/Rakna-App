@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/driver_app.dart';
@@ -11,13 +14,17 @@ Future<void> main() async {
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  final initialUser = await FirebaseAuth.instance
-      .authStateChanges()
-      .first
-      .timeout(
-        const Duration(seconds: 2),
-        onTimeout: () => FirebaseAuth.instance.currentUser,
-      );
+  // Start fetching Inter right away so the first frames are less likely
+  // to render in the fallback font. Fire-and-forget: never blocks startup.
+  unawaited(GoogleFonts.pendingFonts([GoogleFonts.inter()]));
 
-  runApp(DriverApp(initialIsAuthenticated: initialUser != null));
+  // Don't block the first frame waiting on the auth stream: a persisted
+  // session is available synchronously via currentUser, and DriverApp's
+  // auth listener reconciles the initial route if the first stream event
+  // disagrees (e.g. a session restored asynchronously).
+  runApp(
+    DriverApp(
+      initialIsAuthenticated: FirebaseAuth.instance.currentUser != null,
+    ),
+  );
 }

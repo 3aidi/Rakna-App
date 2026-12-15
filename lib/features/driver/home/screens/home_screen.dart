@@ -57,6 +57,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool _isSearchOpen = false;
   String _searchQuery = '';
+  Timer? _searchDebounce;
+
+  // Cached marker list: rebuilt only when the areas list instance or the
+  // selection changes, not on every screen rebuild.
+  List<Marker>? _cachedMarkers;
+  List<AreaModel>? _cachedMarkersAreas;
+  String? _cachedMarkersSelectedKey;
 
   String? _selectedAreaKey;
   LatLng? _currentLocation;
@@ -96,6 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchFocusNode
       ..removeListener(_handleSearchFocusChange)
       ..dispose();
@@ -184,13 +192,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _onSearchChanged(String value) {
-    setState(() {
-      _searchQuery = value;
-      _isSearchOpen = true;
+    // Debounce: typing shouldn't rebuild the whole screen (map included)
+    // and re-filter on every keystroke.
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 150), () {
+      if (!mounted) return;
+      setState(() {
+        _searchQuery = value;
+        _isSearchOpen = true;
+      });
     });
   }
 
   void _clearSearch() {
+    _searchDebounce?.cancel();
     _searchController.clear();
     setState(() {
       _searchQuery = '';
@@ -200,6 +215,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _selectSearchResult(AreaModel area) {
+    _searchDebounce?.cancel();
     _searchFocusNode.unfocus();
     FocusManager.instance.primaryFocus?.unfocus();
     _searchController.value = TextEditingValue(
@@ -342,6 +358,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   urlTemplate: MapConstants.maptilerTileUrl,
                   userAgentPackageName: MapConstants.tileUserAgentPackageName,
                   evictErrorTileStrategy: EvictErrorTileStrategy.notVisible,
+                  // No fade-in animation per tile while panning, and load
+                  // a wider ring around the viewport so fast pans don't
+                  // outrun tile loading.
+                  tileDisplay: const TileDisplay.instantaneous(),
+                  panBuffer: 2,
                 ),
                 MarkerLayer(markers: _buildParkingMarkers()),
                 if (_currentLocation != null)
@@ -541,7 +562,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<Marker> _buildParkingMarkers() {
-    return _areas
+    final cached = _cachedMarkers;
+    if (cached != null &&
+        identical(_cachedMarkersAreas, _areas) &&
+        _cachedMarkersSelectedKey == _selectedAreaKey) {
+      return cached;
+    }
+
+    final markers = _areas
         .map((area) {
           final key = HomeMapHelpers.areaKey(area);
           final isSelected = _selectedAreaKey == key;
@@ -549,7 +577,9 @@ class _HomeScreenState extends State<HomeScreen> {
             point: LatLng(area.latitude, area.longitude),
             width: isSelected ? 48 : 40,
             height: isSelected ? 54 : 46,
-            alignment: Alignment.topCenter,
+            // Pin tip is at the bottom of the marker box, so anchor the
+            // box by its bottom center: the tip lands on the area point.
+            alignment: Alignment.bottomCenter,
             child: GestureDetector(
               onTap: () =>
                   setState(() => _selectedAreaKey = isSelected ? null : key),
@@ -558,5 +588,10 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         })
         .toList(growable: false);
+
+    _cachedMarkers = markers;
+    _cachedMarkersAreas = _areas;
+    _cachedMarkersSelectedKey = _selectedAreaKey;
+    return markers;
   }
 }
