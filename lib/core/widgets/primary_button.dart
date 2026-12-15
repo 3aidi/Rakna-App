@@ -47,7 +47,7 @@ class PrimaryButton extends StatelessWidget {
               )
             : Text(
                 label,
-                style: textTheme.titleMedium,
+                style: textTheme.titleMedium?.copyWith(color: Colors.white),
               ),
       ),
     );

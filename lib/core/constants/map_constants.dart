@@ -1,9 +1,23 @@
 import 'package:latlong2/latlong.dart';
 
-/// Shared OpenStreetMap tile and default viewport configuration.
+/// Shared map tile and default viewport configuration.
 class MapConstants {
   MapConstants._();
 
+  /// MapTiler API key for the driver map's base tiles. Override at build
+  /// time with --dart-define=MAPTILER_KEY=... if the key ever rotates.
+  static const String maptilerKey = String.fromEnvironment(
+    'MAPTILER_KEY',
+    defaultValue: 't1Zx8kxDdKikpZNdMdJu',
+  );
+
+  /// MapTiler base-v4 raster tiles at 256px, matching the tile grid and
+  /// zoom levels the map already uses.
+  static const String maptilerTileUrl =
+      'https://api.maptiler.com/maps/base-v4/256/{z}/{x}/{y}.png'
+      '?key=$maptilerKey';
+
+  /// OpenStreetMap tiles, still used by the admin area form map.
   static const String osmTileUrl =
       'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   static const String tileUserAgentPackageName = 'com.aidi.smart_parking';

@@ -239,8 +239,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   ) {
     final activeSpaceIdsByArea = <String, Set<String>>{};
     for (final r in _weekReservations) {
-      if (classifyAdminBookingStatus(r, nowUtc) ==
-          DashboardBookingDisplayStatus.active) {
+      if (classifyBookingStatus(r, nowUtc) ==
+          BookingDisplayStatus.active) {
         (activeSpaceIdsByArea[r.parkingAreaId] ??= <String>{}).add(r.spaceId);
       }
     }
@@ -381,14 +381,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     var todayRevenueMinorUnits = 0;
     for (final r in todayNonCancelled) {
       todayRevenueMinorUnits += r.totalPriceMinorUnits;
-      switch (classifyAdminBookingStatus(r, nowUtc)) {
-        case DashboardBookingDisplayStatus.active:
+      switch (classifyBookingStatus(r, nowUtc)) {
+        case BookingDisplayStatus.active:
           activeCount++;
-        case DashboardBookingDisplayStatus.completed:
+        case BookingDisplayStatus.completed:
           completedCount++;
-        case DashboardBookingDisplayStatus.upcoming:
+        case BookingDisplayStatus.upcoming:
           upcomingCount++;
-        case DashboardBookingDisplayStatus.cancelled:
+        case BookingDisplayStatus.cancelled:
           break;
       }
     }

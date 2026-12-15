@@ -117,6 +117,102 @@ class AuthRepository {
     );
   }
 
+  /// Email of the currently signed-in user, if any.
+  String? get currentUserEmail => _auth.currentUser?.email;
+
+  /// Sends a verification email to the currently signed-in user.
+  Future<void> sendEmailVerification() {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthException(
+        'Please sign in again to verify your email.',
+      );
+    }
+    return _executeAuthAction(
+      () => user.sendEmailVerification(),
+      timeoutMessage:
+          'Sending the verification email timed out. Check your connection and try again.',
+      fallbackMessage:
+          'Unable to send the verification email right now. Please try again.',
+    );
+  }
+
+  /// Reloads the currently signed-in user and returns whether their email
+  /// address is now verified.
+  Future<bool> reloadAndCheckEmailVerified() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthException(
+        'Please sign in again to verify your email.',
+      );
+    }
+    await _executeAuthAction(
+      () => user.reload(),
+      timeoutMessage:
+          'Checking your verification timed out. Check your connection and try again.',
+      fallbackMessage:
+          'Unable to check your verification right now. Please try again.',
+    );
+    return _auth.currentUser?.emailVerified ?? false;
+  }
+
+  /// Checks a password-reset action [code] and returns the account email
+  /// it was issued for.
+  Future<String> verifyPasswordResetCode(String code) {
+    return _executeAuthValue(
+      () => _auth.verifyPasswordResetCode(code),
+      timeoutMessage:
+          'Checking the reset link timed out. Check your connection and try again.',
+      fallbackMessage:
+          'Unable to check the reset link right now. Please try again.',
+    );
+  }
+
+  /// Completes a password reset using [code] and [newPassword].
+  Future<void> confirmPasswordReset({
+    required String code,
+    required String newPassword,
+  }) {
+    return _executeAuthAction(
+      () => _auth.confirmPasswordReset(code: code, newPassword: newPassword),
+      timeoutMessage:
+          'Saving your new password timed out. Check your connection and try again.',
+      fallbackMessage:
+          'Unable to save your new password right now. Please try again.',
+    );
+  }
+
+  /// Checks an email action [code] without applying it, returning the
+  /// operation name and the email addresses involved.
+  Future<({String operation, String? email, String? previousEmail})>
+  checkActionCode(String code) async {
+    final info = await _executeAuthValue(
+      () => _auth.checkActionCode(code),
+      timeoutMessage:
+          'Checking the link timed out. Check your connection and try again.',
+      fallbackMessage:
+          'Unable to check the link right now. Please try again.',
+    );
+    final email = info.data['email'];
+    final previousEmail = info.data['previousEmail'];
+    return (
+      operation: info.operation.name,
+      email: email is String ? email : null,
+      previousEmail: previousEmail is String ? previousEmail : null,
+    );
+  }
+
+  /// Applies an email action [code] (verify email / recover email).
+  Future<void> applyActionCode(String code) {
+    return _executeAuthAction(
+      () => _auth.applyActionCode(code),
+      timeoutMessage:
+          'Applying the link timed out. Check your connection and try again.',
+      fallbackMessage:
+          'Unable to apply the link right now. Please try again.',
+    );
+  }
+
   /// Signs out the currently authenticated Firebase user.
   Future<void> signOut({Duration timeout = firestoreTimeout}) {
     return _executeAuthAction(
@@ -339,6 +435,23 @@ class AuthRepository {
     }
   }
 
+  Future<T> _executeAuthValue<T>(
+    Future<T> Function() action, {
+    required String timeoutMessage,
+    required String fallbackMessage,
+    Duration timeout = firestoreTimeout,
+  }) async {
+    try {
+      return await action().timeout(timeout);
+    } on TimeoutException {
+      throw AuthException(timeoutMessage);
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_mapFirebaseAuthError(e));
+    } catch (_) {
+      throw AuthException(fallbackMessage);
+    }
+  }
+
   String _mapFirebaseAuthError(FirebaseAuthException e) {
     if (kDebugMode) {
       debugPrint('FirebaseAuthException [${e.code}]: ${e.message}');
@@ -364,6 +477,10 @@ class AuthRepository {
         return 'Network error. Check your connection and try again.';
       case 'too-many-requests':
         return 'Too many attempts. Please wait a moment and try again.';
+      case 'expired-action-code':
+        return 'This link has expired. Please request a new one.';
+      case 'invalid-action-code':
+        return 'This link is invalid or has already been used. Please request a new one.';
       default:
         return e.message ?? 'Authentication failed. Please try again.';
     }
