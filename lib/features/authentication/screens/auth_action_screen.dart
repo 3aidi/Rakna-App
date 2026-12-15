@@ -1,11 +1,42 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_dimensions.dart';
-import '../../../core/router/auth_web_router.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_text_field.dart';
 import '../widgets/web_auth_card.dart';
+
+/// Route this page links back to when the driver wants to sign in again.
+const String _signInRoute = '/login';
+
+/// Route of the page that sends a fresh reset email.
+const String _forgotPasswordRoute = '/forgot-password';
+
+/// The `mode` and `oobCode` query parameters Firebase appends to every email
+/// action link.
+class _ActionParams {
+  const _ActionParams({this.mode, this.oobCode});
+
+  final String? mode;
+  final String? oobCode;
+
+  static const _ActionParams empty = _ActionParams();
+
+  bool get hasCode => (oobCode ?? '').trim().isNotEmpty;
+
+  /// Reads the parameters from the current browser URL, for both the
+  /// `/#/auth/action?mode=...` and `/auth/action?mode=...` URL styles.
+  factory _ActionParams.fromCurrentUrl() {
+    if (!kIsWeb) return empty;
+    final uri = Uri.base;
+    final fragment = uri.fragment;
+    final query = fragment.contains('?')
+        ? Uri.splitQueryString(fragment.substring(fragment.indexOf('?') + 1))
+        : uri.queryParameters;
+    return _ActionParams(mode: query['mode'], oobCode: query['oobCode']);
+  }
+}
 
 /// Landing page for Firebase Auth email links:
 /// https://rakna.work.gd/#/auth/action?mode=...&oobCode=...
@@ -38,7 +69,7 @@ class _AuthActionScreenState extends State<AuthActionScreen> {
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
 
-  late final AuthActionParams _params;
+  late final _ActionParams _params;
   _ActionStage _stage = _ActionStage.loading;
   String? _email;
   String? _errorMessage;
@@ -49,7 +80,7 @@ class _AuthActionScreenState extends State<AuthActionScreen> {
   @override
   void initState() {
     super.initState();
-    _params = AuthActionParams.fromCurrentUrl();
+    _params = _ActionParams.fromCurrentUrl();
     _resolveLink();
   }
 
@@ -146,13 +177,11 @@ class _AuthActionScreenState extends State<AuthActionScreen> {
   }
 
   void _goToSignIn() {
-    Navigator.of(context).pushReplacementNamed(AuthWebRouter.signInRoute);
+    Navigator.of(context).pushReplacementNamed(_signInRoute);
   }
 
   void _goToForgotPassword() {
-    Navigator.of(context).pushReplacementNamed(
-      AuthWebRouter.forgotPasswordRoute,
-    );
+    Navigator.of(context).pushReplacementNamed(_forgotPasswordRoute);
   }
 
   @override

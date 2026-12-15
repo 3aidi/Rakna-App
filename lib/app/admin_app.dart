@@ -6,7 +6,6 @@ import 'package:toastification/toastification.dart';
 
 import '../core/constants/app_strings.dart';
 import '../core/router/admin_router.dart';
-import '../core/router/auth_web_router.dart';
 import '../core/theme/app_theme.dart';
 import '../data/repositories/admin_area_repository.dart';
 import '../data/repositories/auth_repository.dart';
@@ -48,7 +47,7 @@ class _AdminAppState extends State<AdminApp> {
     _isVerifiedAdmin = widget.initialIsAdmin;
     _initialLoginError = widget.initialErrorMessage;
 
-    _currentRoute = AuthWebRouter.initialRouteFromUrl() ??
+    _currentRoute = AdminRouter.initialRouteFromUrl() ??
         AdminRouter.resolveInitialRoute(isAdminAuthenticated: _isVerifiedAdmin);
 
     _authSubscription = FirebaseAuth.instance.authStateChanges().listen(
@@ -59,7 +58,7 @@ class _AdminAppState extends State<AdminApp> {
   Future<void> _handleAuthStateChanged(User? user) async {
     // Public auth pages manage their own session; never bounce them to the
     // admin dashboard or sign them out mid-form.
-    if (AuthWebRouter.isPublicRoute(_currentRoute)) return;
+    if (AdminRouter.isPublicRoute(_currentRoute)) return;
 
     final checkSequence = ++_authCheckSequence;
 

@@ -1,17 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_dimensions.dart';
-import '../../../core/router/auth_web_router.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_text_field.dart';
 import '../widgets/web_auth_card.dart';
 
+/// Where Firebase sends the browser once the reset is finished. Must be a
+/// domain authorized in Firebase Authentication.
+const String _continueUrl = 'https://rakna.work.gd/';
+
+/// The admin sign-in route this page links back to.
+const String _signInRoute = '/login';
+
 /// Public forgot-password page at https://rakna.work.gd/#/forgot-password.
 ///
 /// The email itself is sent by Firebase Auth through the custom SMTP sender
-/// (admin@rakna.work.gd). [AuthWebLinks.home] is passed as the continue URL so
-/// the browser comes back to rakna.work.gd once the reset is done.
+/// (admin@rakna.work.gd). [_continueUrl] is passed as the continue URL so the
+/// browser comes back to rakna.work.gd once the reset is done.
 class WebForgotPasswordScreen extends StatefulWidget {
   const WebForgotPasswordScreen({super.key, required this.authRepository});
 
@@ -49,7 +55,7 @@ class _WebForgotPasswordScreenState extends State<WebForgotPasswordScreen> {
     try {
       await widget.authRepository.sendPasswordReset(
         email: email,
-        continueUrl: AuthWebLinks.home,
+        continueUrl: _continueUrl,
       );
       if (!mounted) return;
       setState(() {
@@ -72,7 +78,7 @@ class _WebForgotPasswordScreenState extends State<WebForgotPasswordScreen> {
   }
 
   void _goToSignIn() {
-    Navigator.of(context).pushReplacementNamed(AuthWebRouter.signInRoute);
+    Navigator.of(context).pushReplacementNamed(_signInRoute);
   }
 
   @override

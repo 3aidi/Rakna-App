@@ -5,7 +5,6 @@ import '../../data/repositories/auth_repository.dart';
 import '../../features/authentication/screens/forgot_password_screen.dart';
 import '../../features/authentication/screens/login_screen.dart';
 import '../../features/authentication/screens/register_screen.dart';
-import '../../features/authentication/screens/verify_email_screen.dart';
 import '../../features/driver/home/screens/home_screen.dart';
 import '../../features/driver/onboarding/screens/onboarding_screen.dart';
 
@@ -17,7 +16,6 @@ class DriverRouter {
   static const String registerRoute = '/register';
   static const String loginRoute = '/login';
   static const String forgotPasswordRoute = '/forgot-password';
-  static const String verifyEmailRoute = '/verify-email';
   static const String homeRoute = '/home';
 
   /// Returns the startup route based on whether an authenticated Firebase user
@@ -62,21 +60,8 @@ class DriverRouter {
             authRepository: _authRepository,
             onSignInTap: () => Navigator.of(context).pushNamed(loginRoute),
             onSuccess: () =>
-                Navigator.of(context).pushReplacementNamed(verifyEmailRoute),
-          ),
-        );
-      case verifyEmailRoute:
-        if (!_isAuthenticated()) {
-          return _buildLoginRoute(const RouteSettings(name: loginRoute));
-        }
-        return MaterialPageRoute<void>(
-          settings: settings,
-          builder: (context) => VerifyEmailScreen(
-            authRepository: _authRepository,
-            onVerified: () => Navigator.of(context)
-                .pushNamedAndRemoveUntil(homeRoute, (route) => false),
-            onSkip: () => Navigator.of(context)
-                .pushNamedAndRemoveUntil(homeRoute, (route) => false),
+                Navigator.of(context)
+                    .pushNamedAndRemoveUntil(homeRoute, (route) => false),
           ),
         );
       case loginRoute:
