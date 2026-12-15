@@ -122,6 +122,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
@@ -163,24 +165,17 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                             child: const RaknaLogo(size: 28),
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   AppStrings.adminAppTitle,
-                                  style: TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.textPrimary,
-                                  ),
+                                  style: textTheme.headlineMedium,
                                 ),
                                 Text(
                                   'Sign in with an authorized admin account',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.textSecondary,
-                                  ),
+                                  style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                                 ),
                               ],
                             ),
@@ -230,11 +225,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                               Expanded(
                                 child: Text(
                                   _errorMessage!,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.danger,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                  style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: colors.error),
                                 ),
                               ),
                             ],

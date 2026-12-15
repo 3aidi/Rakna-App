@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -10,6 +11,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/map_constants.dart';
 import '../../../../core/utils/location_service.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/area_repository.dart';
 import '../../../../data/repositories/auth_repository.dart';
@@ -151,16 +153,11 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            result.error ??
-                'Location is unavailable. You can continue exploring the map manually.',
-          ),
-        ),
-      );
+    showToast(
+      context,
+      result.error ?? 'Location is unavailable. You can continue exploring the map manually.',
+      ToastType.info,
+    );
   }
 
   void _handleSearchFocusChange() {
@@ -203,6 +200,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _selectSearchResult(AreaModel area) {
     _searchFocusNode.unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
     _searchController.value = TextEditingValue(
       text: area.name,
       selection: TextSelection.collapsed(offset: area.name.length),
@@ -287,15 +285,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final selectedArea = _selectedArea();
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final bottomControlsOffset =
-        HomeBottomNavigation.barHeight +
-        HomeBottomNavigation.exploreOverhang +
-        bottomInset +
-        8;
 
     return Scaffold(
-      extendBody: true,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -350,10 +341,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          stops: const [0.0, 0.72, 1.0],
+                          stops: const [0.0, 0.78, 1.0],
                           colors: [
-                            Colors.white.withValues(alpha: 0.96),
-                            Colors.white.withValues(alpha: 0.88),
+                            Colors.white.withValues(alpha: 0.98),
+                            Colors.white.withValues(alpha: 0.94),
                             Colors.white.withValues(alpha: 0.0),
                           ],
                         ),
@@ -364,13 +355,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 SafeArea(
                   bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        GreetingHeader(displayName: _greetingDisplayName),
-                        const SizedBox(height: 12),
+                        if (!_isSearchOpen && selectedArea == null) ...[
+                          GreetingHeader(displayName: _greetingDisplayName),
+                          const SizedBox(height: 12),
+                        ],
                         TapRegion(
                           onTapOutside: (_) {
                             if (_isSearchOpen || _searchFocusNode.hasFocus) {
@@ -393,8 +386,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const SizedBox(height: 8),
                                 SearchSuggestionsPanel(
                                   isLoading: _isLoadingAreas && _areas.isEmpty,
-                                  errorMessage:
-                                      _areas.isEmpty ? _areasError : null,
+                                  errorMessage: _areas.isEmpty
+                                      ? _areasError
+                                      : null,
                                   onRetryLoad: _loadActiveAreas,
                                   query: _searchQuery,
                                   results: _buildSearchResults(),
@@ -424,39 +418,59 @@ class _HomeScreenState extends State<HomeScreen> {
           Positioned(
             left: AppDimensions.spacingMd,
             right: AppDimensions.spacingMd,
-            bottom: bottomControlsOffset,
+            bottom: AppDimensions.spacingMd,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Align(
                   alignment: Alignment.centerRight,
-                  child: FloatingActionButton(
-                    backgroundColor: Colors.white,
-                    foregroundColor: AppColors.primary,
-                    onPressed: _isLocating ? null : _onMyLocationPressed,
-                    tooltip: 'My Location',
-                    child: _isLocating
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: AppColors.primary,
-                            ),
-                          )
-                        : const Icon(Icons.my_location),
+                  child: Material(
+                    color: Colors.white,
+                    shape: const CircleBorder(),
+                    elevation: 4,
+                    shadowColor: Colors.black26,
+                    child: InkWell(
+                      onTap: _isLocating ? null : _onMyLocationPressed,
+                      customBorder: const CircleBorder(),
+                      child: Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.cardBorder),
+                        ),
+                        alignment: Alignment.center,
+                        child: _isLocating
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: AppColors.primary,
+                                ),
+                              )
+                            : const Icon(
+                                LucideIcons300.locateFixed,
+                                size: 20,
+                                color: AppColors.primary,
+                              ),
+                      ),
+                    ),
                   ),
                 ),
                 if (selectedArea != null) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Center(
                     child: ParkingDetailsCard(
                       area: selectedArea,
-                      distanceLabel: HomeMapHelpers.distanceAwayLabel(
-                        selectedArea,
-                        _searchReferencePoint(),
-                      ),
+                      distanceLabel: _currentLocation == null
+                          ? null
+                          : HomeMapHelpers.distanceAwayLabel(
+                              selectedArea,
+                              _currentLocation!,
+                            ),
+                      onClose: () => setState(() => _selectedAreaKey = null),
                       onReservePressed: () => _openBookingSheet(selectedArea),
                     ),
                   ),
@@ -480,8 +494,6 @@ class _HomeScreenState extends State<HomeScreen> {
               child: ProfileScreen(
                 authRepository: _authRepository,
                 initialDisplayName: _greetingDisplayName,
-                onMyBookingsPressed: () =>
-                    _onNavigationTabSelected(DriverHomeTab.bookings),
                 onDisplayNameChanged: (name) {
                   if (mounted) {
                     setState(() => _greetingDisplayName = name);
@@ -506,11 +518,11 @@ class _HomeScreenState extends State<HomeScreen> {
           return Marker(
             point: LatLng(area.latitude, area.longitude),
             width: isSelected ? 48 : 40,
-            height: isSelected ? 48 : 40,
+            height: isSelected ? 54 : 46,
+            alignment: Alignment.topCenter,
             child: GestureDetector(
-              onTap: () => setState(
-                () => _selectedAreaKey = isSelected ? null : key,
-              ),
+              onTap: () =>
+                  setState(() => _selectedAreaKey = isSelected ? null : key),
               child: ParkingMarkerPin(isSelected: isSelected),
             ),
           );

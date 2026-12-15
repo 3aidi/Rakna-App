@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -22,60 +23,55 @@ class QuickActionsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 220),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Quick actions',
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            'Quick actions',
+            style: textTheme.titleLarge?.copyWith(fontSize: 17),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _QuickActionTile(
+                  icon: LucideIcons300.mapPin,
+                  iconBackground: AppColors.primaryTint,
+                  iconColor: AppColors.primary,
+                  title: 'Parking Areas',
+                  subtitle:
+                      'Manage $activeAreasCount '
+                      '${activeAreasCount == 1 ? 'area and its' : 'areas and their'} '
+                      '$totalSpaces ${totalSpaces == 1 ? 'space' : 'spaces'}',
+                  onTap: onOpenParkingAreas,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _QuickActionTile(
-                    icon: Icons.location_on_outlined,
-                    iconBackground: AppColors.primaryTint,
-                    iconColor: AppColors.primary,
-                    title: 'Parking Areas',
-                    subtitle:
-                        'Manage $activeAreasCount '
-                        '${activeAreasCount == 1 ? 'area' : 'areas'} and their '
-                        '$totalSpaces ${totalSpaces == 1 ? 'space' : 'spaces'}',
-                    onTap: onOpenParkingAreas,
-                  ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: _QuickActionTile(
+                  icon: LucideIcons300.calendarCheck,
+                  iconBackground: AppColors.successSoft,
+                  iconColor: AppColors.statusActive,
+                  title: 'Reservations',
+                  subtitle:
+                      '$todayBookingsCount booked today across '
+                      '$activeAreasCount '
+                      '${activeAreasCount == 1 ? 'area' : 'areas'}',
+                  onTap: onOpenReservations,
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _QuickActionTile(
-                    icon: Icons.calendar_today_outlined,
-                    iconBackground: AppColors.successSoft,
-                    iconColor: AppColors.statusActive,
-                    title: 'Reservations',
-                    subtitle:
-                        '$todayBookingsCount booked today across '
-                        '$activeAreasCount '
-                        '${activeAreasCount == 1 ? 'area' : 'areas'}',
-                    onTap: onOpenReservations,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -100,6 +96,8 @@ class _QuickActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(14),
@@ -107,7 +105,7 @@ class _QuickActionTile extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 34),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: AppColors.cardBorder),
@@ -132,29 +130,22 @@ class _QuickActionTile extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: textTheme.titleMedium,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
               const Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
+                LucideIcons300.chevronRight,
+                size: 18,
                 color: AppColors.textSecondary,
               ),
             ],

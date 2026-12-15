@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_page_scaffold.dart';
@@ -46,10 +47,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       setState(() => _sent = true);
     } on AuthException catch (e) {
       if (!mounted) return;
-      showAuthError(context, e.message);
+      showToast(context, e.message, ToastType.error);
     } catch (_) {
       if (!mounted) return;
-      showAuthError(context, 'Could not send reset link. Please try again.');
+      showToast(
+        context,
+        'Could not send reset link. Please try again.',
+        ToastType.error,
+      );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -57,6 +62,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (_sent) {
       return AuthPageScaffold(
         isLoading: _isLoading,
@@ -78,23 +85,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
             ),
             const SizedBox(height: AppDimensions.spacingLg),
-            const Text(
+            Text(
               'Check your email',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
-              ),
+              style: textTheme.displaySmall?.copyWith(color: Colors.black),
             ),
             const SizedBox(height: 8),
             Text(
               'We sent a password reset link to ${_emailController.text.trim()}.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 15,
-                color: AppColors.textSecondary,
-              ),
+              style: textTheme.bodyMedium?.copyWith(fontSize: 15, color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: 32),
             PrimaryButton(

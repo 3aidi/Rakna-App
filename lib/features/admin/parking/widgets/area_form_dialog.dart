@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -259,25 +260,46 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     return null;
   }
 
+  void _zoomPicker(double delta) {
+    final camera = _pickerMapController.camera;
+    final nextZoom = (camera.zoom + delta).clamp(
+      MapConstants.minZoom,
+      MapConstants.maxZoom,
+    );
+    _pickerMapController.move(camera.center, nextZoom);
+  }
+
   InputDecoration _fieldDecoration(String label, {String? hint}) {
     return InputDecoration(
       labelText: label,
       hintText: hint,
+      filled: true,
+      fillColor: AppColors.surfaceLight,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return PopScope(
       canPop: !_isSaving,
       child: AlertDialog(
-        title: Text(
-          _isEditing ? 'Edit Parking Area' : 'Add Parking Area',
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                _isEditing ? 'Edit Parking Area' : 'Add Parking Area',
+                style: textTheme.titleLarge,
+              ),
+            ),
+            IconButton(
+              onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
+              icon: const Icon(LucideIcons300.x, size: 18),
+              tooltip: 'Close',
+            ),
+          ],
         ),
         content: SizedBox(
           width: 460,
@@ -310,74 +332,126 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                     validator: (v) => _validateRequired(v, 'the address'),
                   ),
                   const SizedBox(height: 14),
-                  const Row(
+                  Row(
                     children: [
                       Icon(
-                        Icons.map_outlined,
-                        size: 16,
+                        LucideIcons300.mapPin,
+                        size: 15,
                         color: AppColors.textSecondary,
                       ),
                       SizedBox(width: 6),
                       Text(
-                        'Location',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
-                        ),
+                        'Location *',
+                        style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: colors.onSurfaceVariant),
                       ),
                       Spacer(),
                       Text(
-                        'Tap the map to pick the spot',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
+                        'Click the map to place a pin',
+                        style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  RepaintBoundary(
-                    child: ClipRRect(
+                  DecoratedBox(
+                    decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
-                      child: SizedBox(
-                        height: 200,
-                        child: FlutterMap(
-                          mapController: _pickerMapController,
-                          options: MapOptions(
-                            initialCenter: _initialMapCenter,
-                            initialZoom: MapConstants.defaultZoom,
-                            minZoom: MapConstants.minZoom,
-                            maxZoom: MapConstants.maxZoom,
-                            interactionOptions: const InteractionOptions(
-                              flags:
-                                  InteractiveFlag.all & ~InteractiveFlag.rotate,
-                            ),
-                            onTap: _handleMapTap,
-                          ),
-                          children: [
-                            TileLayer(
-                              urlTemplate: MapConstants.osmTileUrl,
-                              userAgentPackageName:
-                                  MapConstants.tileUserAgentPackageName,
-                              tileDisplay: const TileDisplay.instantaneous(),
-                            ),
-                            if (_mapPoint != null)
-                              MarkerLayer(
-                                markers: [
-                                  Marker(
-                                    point: _mapPoint!,
-                                    width: 40,
-                                    height: 40,
-                                    child: const Icon(
-                                      Icons.location_pin,
-                                      size: 40,
-                                      color: AppColors.primary,
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(1),
+                      child: RepaintBoundary(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(11),
+                          child: SizedBox(
+                            height: 220,
+                            child: Stack(
+                              children: [
+                                FlutterMap(
+                                  mapController: _pickerMapController,
+                                  options: MapOptions(
+                                    initialCenter: _initialMapCenter,
+                                    initialZoom: MapConstants.defaultZoom,
+                                    minZoom: MapConstants.minZoom,
+                                    maxZoom: MapConstants.maxZoom,
+                                    interactionOptions:
+                                        const InteractionOptions(
+                                      flags: InteractiveFlag.all &
+                                          ~InteractiveFlag.rotate,
+                                    ),
+                                    onTap: _handleMapTap,
+                                  ),
+                                  children: [
+                                    TileLayer(
+                                      urlTemplate: MapConstants.osmTileUrl,
+                                      userAgentPackageName: MapConstants
+                                          .tileUserAgentPackageName,
+                                      tileDisplay:
+                                          const TileDisplay.instantaneous(),
+                                    ),
+                                    if (_mapPoint != null)
+                                      MarkerLayer(
+                                        markers: [
+                                          Marker(
+                                            point: _mapPoint!,
+                                            width: 40,
+                                            height: 40,
+                                            child: const Icon(
+                                              Icons.location_pin,
+                                              size: 40,
+                                              color: AppColors.primary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                  ],
+                                ),
+                                if (_mapPoint == null)
+                                  Positioned(
+                                    left: 10,
+                                    top: 10,
+                                    child: IgnorePointer(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.92,
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: AppColors.border,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'No pin placed yet',
+                                          style: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ],
-                              ),
-                          ],
+                                Positioned(
+                                  right: 10,
+                                  top: 10,
+                                  child: Column(
+                                    children: [
+                                      _MapZoomButton(
+                                        icon: LucideIcons300.plus,
+                                        onTap: () => _zoomPicker(1),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      _MapZoomButton(
+                                        icon: LucideIcons300.minus,
+                                        onTap: () => _zoomPicker(-1),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -432,38 +506,50 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _hourlyRateController,
-                    enabled: !_isSaving,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    textInputAction: _isEditing
-                        ? TextInputAction.done
-                        : TextInputAction.next,
-                    onFieldSubmitted: _isEditing ? (_) => _handleSubmit() : null,
-                    decoration: _fieldDecoration(
-                      'Hourly Rate (EGP)',
-                      hint: 'e.g. 20',
-                    ),
-                    validator: _validateHourlyRate,
-                  ),
-                  if (!_isEditing) ...[
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _spaceCountController,
-                      enabled: !_isSaving,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _handleSubmit(),
-                      decoration: _fieldDecoration(
-                        'Number of spaces',
-                        hint: 'e.g. 20',
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _hourlyRateController,
+                          enabled: !_isSaving,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          textInputAction: _isEditing
+                              ? TextInputAction.done
+                              : TextInputAction.next,
+                          onFieldSubmitted:
+                              _isEditing ? (_) => _handleSubmit() : null,
+                          decoration: _fieldDecoration(
+                            'Hourly Rate (EGP) *',
+                            hint: 'e.g. 20',
+                          ),
+                          validator: _validateHourlyRate,
+                        ),
                       ),
-                      validator: _validateSpaceCount,
-                    ),
-                  ],
+                      if (!_isEditing) ...[
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextFormField(
+                            controller: _spaceCountController,
+                            enabled: !_isSaving,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) => _handleSubmit(),
+                            decoration: _fieldDecoration(
+                              'Total Spaces *',
+                              hint: 'e.g. 20',
+                            ),
+                            validator: _validateSpaceCount,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                   if (_errorMessage != null) ...[
                     const SizedBox(height: 14),
                     Container(
@@ -485,11 +571,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                           Expanded(
                             child: Text(
                               _errorMessage!,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppColors.danger,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: colors.error),
                             ),
                           ),
                         ],
@@ -527,6 +609,35 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                 : Text(_isEditing ? 'Save Changes' : 'Create Area'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _MapZoomButton extends StatelessWidget {
+  const _MapZoomButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.94),
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppColors.border),
+          ),
+          alignment: Alignment.center,
+          child: Icon(icon, size: 15, color: AppColors.textPrimary),
+        ),
       ),
     );
   }

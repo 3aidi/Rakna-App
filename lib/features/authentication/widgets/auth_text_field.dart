@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -11,6 +12,7 @@ class AuthTextField extends StatelessWidget {
     required this.controller,
     required this.hint,
     required this.icon,
+    this.label,
     this.keyboardType,
     this.textInputAction,
     this.obscureText = false,
@@ -22,6 +24,7 @@ class AuthTextField extends StatelessWidget {
   final TextEditingController controller;
   final String hint;
   final IconData icon;
+  final String? label;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final bool obscureText;
@@ -49,9 +52,11 @@ class AuthTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final toggle = onToggleObscure;
 
-    return TextFormField(
+    final field = TextFormField(
       controller: controller,
       keyboardType: keyboardType,
       obscureText: obscureText,
@@ -60,28 +65,27 @@ class AuthTextField extends StatelessWidget {
       validator: validator,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 15),
-        prefixIcon: Icon(icon, color: AppColors.textSecondary, size: 20),
+        hintStyle: textTheme.bodyMedium?.copyWith(fontSize: 15, color: colors.onSurfaceVariant),
+        prefixIcon: Icon(icon, color: AppColors.textSecondary, size: 19),
         suffixIcon: toggle == null
             ? null
             : IconButton(
                 icon: Icon(
-                  obscureText
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
+                  obscureText ? LucideIcons300.eyeOff : LucideIcons300.eye,
+                  size: 19,
                   color: AppColors.textSecondary,
                 ),
                 onPressed: toggle,
               ),
         filled: true,
-        fillColor: AppColors.surfaceSubtle,
+        fillColor: AppColors.surfaceLight,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppDimensions.spacingMd,
           vertical: AppDimensions.spacingMd,
         ),
-        border: OutlineInputBorder(
+        enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
@@ -91,7 +95,24 @@ class AuthTextField extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
           borderSide: const BorderSide(color: AppColors.danger, width: 1),
         ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+        ),
       ),
+    );
+
+    if (label == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label!,
+          style: textTheme.labelLarge,
+        ),
+        const SizedBox(height: 6),
+        field,
+      ],
     );
   }
 }

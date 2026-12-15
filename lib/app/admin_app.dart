@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:toastification/toastification.dart';
 
 import '../core/constants/app_strings.dart';
 import '../core/router/admin_router.dart';
+import '../core/theme/app_theme.dart';
 import '../data/repositories/admin_area_repository.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/reservation_repository.dart';
@@ -120,28 +122,36 @@ class _AdminAppState extends State<AdminApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: AppStrings.adminAppTitle,
-      debugShowCheckedModeBanner: false,
-      navigatorKey: _navigatorKey,
-      initialRoute: AdminRouter.resolveInitialRoute(
-        isAdminAuthenticated: _isVerifiedAdmin,
+    return ToastificationWrapper(
+      config: const ToastificationConfig(
+        alignment: Alignment.topRight,
+        maxTitleLines: 10,
+        maxDescriptionLines: 10,
       ),
-      onGenerateRoute: (settings) {
-        final error = _initialLoginError;
-        _initialLoginError = null;
-        return AdminRouter.onGenerateRoute(
-          settings,
-          authRepository: _authRepository,
-          adminAreaRepository: _adminAreaRepository,
-          spaceRepository: _spaceRepository,
-          reservationRepository: _reservationRepository,
-          isVerifiedAdmin: () => _isVerifiedAdmin,
-          onAdminSignedIn: _markAdminSignedIn,
-          onSigningInChanged: (inProgress) => _isLoginInProgress = inProgress,
-          initialErrorMessage: error,
-        );
-      },
+      child: MaterialApp(
+        title: AppStrings.adminAppTitle,
+        theme: AppTheme.light(),
+        debugShowCheckedModeBanner: false,
+        navigatorKey: _navigatorKey,
+        initialRoute: AdminRouter.resolveInitialRoute(
+          isAdminAuthenticated: _isVerifiedAdmin,
+        ),
+        onGenerateRoute: (settings) {
+          final error = _initialLoginError;
+          _initialLoginError = null;
+          return AdminRouter.onGenerateRoute(
+            settings,
+            authRepository: _authRepository,
+            adminAreaRepository: _adminAreaRepository,
+            spaceRepository: _spaceRepository,
+            reservationRepository: _reservationRepository,
+            isVerifiedAdmin: () => _isVerifiedAdmin,
+            onAdminSignedIn: _markAdminSignedIn,
+            onSigningInChanged: (inProgress) => _isLoginInProgress = inProgress,
+            initialErrorMessage: error,
+          );
+        },
+      ),
     );
   }
 }

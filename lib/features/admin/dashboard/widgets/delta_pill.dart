@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -8,13 +9,17 @@ class DeltaPill extends StatelessWidget {
     super.key,
     required this.percentChange,
     this.isNew = false,
+    this.comparisonSuffix,
   });
 
   final int? percentChange;
   final bool isNew;
+  final String? comparisonSuffix;
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (isNew) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -22,13 +27,9 @@ class DeltaPill extends StatelessWidget {
           color: AppColors.successSoft,
           borderRadius: BorderRadius.circular(20),
         ),
-        child: const Text(
-          'New',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: AppColors.success,
-          ),
+        child: Text(
+          comparisonSuffix == null ? 'New' : 'New · $comparisonSuffix',
+          style: textTheme.labelSmall?.copyWith(color: colors.tertiary),
         ),
       );
     }
@@ -38,8 +39,11 @@ class DeltaPill extends StatelessWidget {
     final bgColor = isNegative ? AppColors.dangerSoft : AppColors.successSoft;
     final fgColor = isNegative ? AppColors.danger : AppColors.success;
     final icon = isNegative
-        ? Icons.keyboard_arrow_down_rounded
-        : Icons.keyboard_arrow_up_rounded;
+        ? LucideIcons300.trendingDown
+        : LucideIcons300.trendingUp;
+    final label = comparisonSuffix == null
+        ? '${value.abs()}%'
+        : '${value.abs()}% $comparisonSuffix';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -50,15 +54,11 @@ class DeltaPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: fgColor),
-          const SizedBox(width: 2),
+          Icon(icon, size: 13.5, color: fgColor),
+          const SizedBox(width: 4),
           Text(
-            '${value.abs()}%',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: fgColor,
-            ),
+            label,
+            style: textTheme.labelSmall?.copyWith(color: fgColor),
           ),
         ],
       ),

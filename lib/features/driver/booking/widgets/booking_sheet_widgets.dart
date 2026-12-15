@@ -19,14 +19,13 @@ class BookingSheetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (onBack != null) ...[
-          BookingCircleIconButton(
-            icon: Icons.chevron_left,
-            onTap: onBack,
-          ),
+          BookingCircleIconButton(icon: Icons.chevron_left, onTap: onBack),
           const SizedBox(width: 10),
         ],
         Expanded(
@@ -35,28 +34,18 @@ class BookingSheetHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
+                style: textTheme.titleLarge?.copyWith(fontSize: 19),
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  color: AppColors.textSecondary,
-                ),
+                style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: colors.onSurfaceVariant),
               ),
             ],
           ),
         ),
         const SizedBox(width: 8),
-        BookingCircleIconButton(
-          icon: Icons.close,
-          onTap: onClose,
-        ),
+        BookingCircleIconButton(icon: Icons.close, onTap: onClose),
       ],
     );
   }
@@ -106,24 +95,17 @@ class BookingSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           title,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
+          style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
         Text(
           trailing,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: trailingColor,
-          ),
+          style: textTheme.labelMedium?.copyWith(color: trailingColor),
         ),
       ],
     );
@@ -149,14 +131,12 @@ class BookingDetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final valueWidget = Text(
       value,
       textAlign: TextAlign.right,
-      style: TextStyle(
-        fontSize: 13.5,
-        fontWeight: FontWeight.w700,
-        color: valueColor,
-      ),
+      style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: valueColor),
     );
 
     return Column(
@@ -168,10 +148,7 @@ class BookingDetailRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  color: AppColors.textSecondary,
-                ),
+                style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: colors.onSurfaceVariant),
               ),
               const SizedBox(width: 12),
               Expanded(

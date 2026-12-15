@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 
 import '../../core/constants/app_strings.dart';
 import '../../core/constants/firestore_constants.dart';
@@ -9,13 +6,13 @@ import '../models/area_model.dart';
 import '../models/reservation_model.dart';
 import '../models/space_model.dart';
 import 'area_repository.dart' show AreaRepositoryException;
+import 'repository_helpers.dart';
 
 export 'area_repository.dart' show AreaRepositoryException;
 
 /// Repository for Admin management of parking area records in Cloud Firestore
 /// (`parking_areas/{areaId}`).
 class AdminAreaRepository {
-  static const Duration _operationTimeout = Duration(seconds: 10);
   static const int _maxBatchOperations = 499;
 
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
@@ -25,45 +22,23 @@ class AdminAreaRepository {
 
   /// Returns all [AreaModel] records (both active and inactive) for Admin
   /// management, sorted alphabetically by name.
-  Future<List<AreaModel>> getAllAreas() async {
-    try {
-      final snapshot = await _areasCollection.get().timeout(_operationTimeout);
-
-      final areas = <AreaModel>[];
-      for (final doc in snapshot.docs) {
-        try {
-          areas.add(AreaModel.fromMap(doc.data(), id: doc.id));
-        } catch (e) {
-          if (kDebugMode) {
-            debugPrint(
-              'Skipping malformed parking area '
-              '${FirestoreConstants.parkingAreasCollection}/${doc.id}: $e',
-            );
-          }
-        }
-      }
-
-      areas.sort(
-        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-      );
-      return areas;
-    } on TimeoutException {
-      throw const AreaRepositoryException(
-        'Loading parking areas timed out. Please try again.',
-      );
-    } on FirebaseException catch (e) {
-      if (kDebugMode) {
-        debugPrint(
-          'Firestore ${FirestoreConstants.parkingAreasCollection} '
-          'getAllAreas error [${e.code}]: ${e.message}',
+  Future<List<AreaModel>> getAllAreas() {
+    return _guard(
+      () async {
+        final snapshot = await _areasCollection.get();
+        final areas = parseDocuments(
+          snapshot.docs,
+          (doc) => AreaModel.fromMap(doc.data(), id: doc.id),
         );
-      }
-      throw AreaRepositoryException(
-        _mapFirestoreError(e.code, fallback: AppStrings.loadParkingAreasFailed),
-      );
-    } catch (_) {
-      throw const AreaRepositoryException(AppStrings.loadParkingAreasFailed);
-    }
+        areas.sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        );
+        return areas;
+      },
+      timeoutMessage: 'Loading parking areas timed out. Please try again.',
+      fallbackMessage: AppStrings.loadParkingAreasFailed,
+      debugScope: '${FirestoreConstants.parkingAreasCollection} getAllAreas',
+    );
   }
 
   /// Creates a new parking area document under `parking_areas/{areaId}` and,
@@ -107,10 +82,11 @@ class AdminAreaRepository {
       updatedAt: now,
     );
 
-    try {
+    return _guard(
+      () async {
       final docRef = _areasCollection.doc();
       if (normalizedSpaces.isEmpty) {
-        await docRef.set(draft.toMap()).timeout(_operationTimeout);
+        await docRef.set(draft.toMap());
       } else {
         final spacesCollection = docRef.collection(
           FirestoreConstants.spacesSubcollection,
@@ -125,32 +101,13 @@ class AdminAreaRepository {
           );
           batch.set(spacesCollection.doc(), space.toMap());
         }
-        await batch.commit().timeout(_operationTimeout);
+        await batch.commit();
       }
-    } on AreaRepositoryException {
-      rethrow;
-    } on TimeoutException {
-      throw const AreaRepositoryException(
-        'Saving parking area timed out. Please try again.',
-      );
-    } on FirebaseException catch (e) {
-      if (kDebugMode) {
-        debugPrint(
-          'Firestore ${FirestoreConstants.parkingAreasCollection} '
-          'createArea error [${e.code}]: ${e.message}',
-        );
-      }
-      throw AreaRepositoryException(
-        _mapFirestoreError(
-          e.code,
-          fallback: 'Could not create parking area right now.',
-        ),
-      );
-    } catch (_) {
-      throw const AreaRepositoryException(
-        'Could not create parking area right now.',
-      );
-    }
+      },
+      timeoutMessage: 'Saving parking area timed out. Please try again.',
+      fallbackMessage: 'Could not create parking area right now.',
+      debugScope: '${FirestoreConstants.parkingAreasCollection} createArea',
+    );
   }
 
   /// Updates editable fields of an existing parking area.
@@ -165,7 +122,8 @@ class AdminAreaRepository {
     final normalizedId = areaId.trim();
     final hourlyRateMinorUnits = (hourlyRateEgp * 100).round();
 
-    try {
+    return _guard(
+      () async {
       await _areasCollection
           .doc(normalizedId)
           .update(<String, dynamic>{
@@ -177,30 +135,12 @@ class AdminAreaRepository {
             FirestoreConstants.fieldUpdatedAt: Timestamp.fromDate(
               DateTime.now().toUtc(),
             ),
-          })
-          .timeout(_operationTimeout);
-    } on TimeoutException {
-      throw const AreaRepositoryException(
-        'Saving parking area timed out. Please try again.',
-      );
-    } on FirebaseException catch (e) {
-      if (kDebugMode) {
-        debugPrint(
-          'Firestore ${FirestoreConstants.parkingAreasCollection}/$normalizedId '
-          'updateArea error [${e.code}]: ${e.message}',
-        );
-      }
-      throw AreaRepositoryException(
-        _mapFirestoreError(
-          e.code,
-          fallback: 'Could not update parking area right now.',
-        ),
-      );
-    } catch (_) {
-      throw const AreaRepositoryException(
-        'Could not update parking area right now.',
-      );
-    }
+          });
+      },
+      timeoutMessage: 'Saving parking area timed out. Please try again.',
+      fallbackMessage: 'Could not update parking area right now.',
+      debugScope: '${FirestoreConstants.parkingAreasCollection}/$normalizedId updateArea',
+    );
   }
 
   /// Deletes `parking_areas/{areaId}` along with its `spaces` and `space_locks`
@@ -209,7 +149,8 @@ class AdminAreaRepository {
     final normalizedId = areaId.trim();
     final areaRef = _areasCollection.doc(normalizedId);
 
-    try {
+    return _guard(
+      () async {
       final now = DateTime.now().toUtc();
       final snapshots = await Future.wait([
         _firestore
@@ -221,7 +162,7 @@ class AdminAreaRepository {
             .get(),
         areaRef.collection(FirestoreConstants.spaceLocksSubcollection).get(),
         areaRef.collection(FirestoreConstants.spacesSubcollection).get(),
-      ]).timeout(_operationTimeout);
+      ]);
 
       final hasActiveReservation = snapshots[0].docs.any((doc) {
         final data = doc.data();
@@ -266,48 +207,38 @@ class AdminAreaRepository {
         for (var i = start; i < end; i++) {
           batch.delete(refs[i]);
         }
-        await batch.commit().timeout(_operationTimeout);
+        await batch.commit();
       }
-    } on AreaRepositoryException {
-      rethrow;
-    } on TimeoutException {
-      throw const AreaRepositoryException(
-        'Deleting parking area timed out. Please try again.',
-      );
-    } on FirebaseException catch (e) {
-      if (kDebugMode) {
-        debugPrint(
-          'Firestore ${FirestoreConstants.parkingAreasCollection}/$normalizedId '
-          'deleteArea error [${e.code}]: ${e.message}',
-        );
-      }
-      throw AreaRepositoryException(
-        _mapFirestoreError(
-          e.code,
-          fallback: 'Could not delete parking area right now.',
-        ),
-      );
-    } catch (_) {
-      throw const AreaRepositoryException(
-        'Could not delete parking area right now.',
-      );
-    }
+      },
+      timeoutMessage: 'Deleting parking area timed out. Please try again.',
+      fallbackMessage: 'Could not delete parking area right now.',
+      debugScope: '${FirestoreConstants.parkingAreasCollection}/$normalizedId deleteArea',
+    );
   }
 
-  String _mapFirestoreError(String code, {required String fallback}) {
-    switch (code) {
-      case 'unavailable':
-        return 'Cannot reach parking service right now. Check your connection and try again.';
-      case 'deadline-exceeded':
-        return 'Parking area request timed out. Please try again.';
-      case 'permission-denied':
-        return 'You do not have permission to manage parking areas.';
-      case 'unauthenticated':
-        return 'Please sign in again to manage parking areas.';
-      case 'not-found':
-        return 'Parking area was not found.';
-      default:
-        return fallback;
-    }
-  }
+  String _mapError(String code, {required String fallback}) =>
+      mapFirestoreError(
+        code,
+        unavailable:
+            'Cannot reach parking service right now. Check your connection and try again.',
+        timeout: 'Parking area request timed out. Please try again.',
+        permission: 'You do not have permission to manage parking areas.',
+        unauthenticated: 'Please sign in again to manage parking areas.',
+        fallback: fallback,
+        extra: const {'not-found': 'Parking area was not found.'},
+      );
+
+  Future<T> _guard<T>(
+    Future<T> Function() operation, {
+    required String timeoutMessage,
+    required String fallbackMessage,
+    required String debugScope,
+  }) => guardFirestore(
+    operation,
+    wrap: AreaRepositoryException.new,
+    timeoutMessage: timeoutMessage,
+    fallbackMessage: fallbackMessage,
+    mapError: (code) => _mapError(code, fallback: fallbackMessage),
+    debugScope: debugScope,
+  );
 }

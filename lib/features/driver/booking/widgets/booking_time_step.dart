@@ -61,6 +61,8 @@ class BookingTimeStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final startHHmm = BookingUtils.formatTime24h(startLocal);
     final endHHmm = BookingUtils.formatTime24h(endLocal);
     final crossesMidnight = BookingUtils.crossesMidnight(startLocal, endLocal);
@@ -81,7 +83,7 @@ class BookingTimeStep extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.primarySoft,
+              color: AppColors.surfaceSubtle,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
@@ -90,7 +92,7 @@ class BookingTimeStep extends StatelessWidget {
                 const Icon(
                   Icons.location_on,
                   size: 14,
-                  color: AppColors.primary,
+                  color: AppColors.textSecondary,
                 ),
                 const SizedBox(width: 4),
                 Flexible(
@@ -98,11 +100,7 @@ class BookingTimeStep extends StatelessWidget {
                     '${area.name} · ${area.address}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
-                    ),
+                    style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textBody),
                   ),
                 ),
               ],
@@ -127,6 +125,7 @@ class BookingTimeStep extends StatelessWidget {
                     itemCount: dateOptions.length,
                     separatorBuilder: (_, _) => const SizedBox(width: 8),
                     itemBuilder: (context, index) {
+    final textTheme = Theme.of(context).textTheme;
                       final day = dateOptions[index];
                       final isPast = _isPastDate(day);
                       final isToday = day == todayDateOnly;
@@ -162,28 +161,12 @@ class BookingTimeStep extends StatelessWidget {
                                 isToday
                                     ? 'Today'
                                     : BookingUtils.formatWeekday(day),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: isSelected
-                                      ? Colors.white.withValues(alpha: 0.9)
-                                      : (isPast
-                                            ? AppColors.borderStrong
-                                            : AppColors.textSecondary),
-                                ),
+                                style: textTheme.labelSmall?.copyWith(fontSize: 11, color: isSelected ? Colors.white.withValues(alpha: 0.9) : (isPast ? AppColors.borderStrong : AppColors.textSecondary)),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 '${day.day}',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: isSelected
-                                      ? Colors.white
-                                      : (isPast
-                                            ? AppColors.borderStrong
-                                            : AppColors.textPrimary),
-                                ),
+                                style: textTheme.titleMedium?.copyWith(color: isSelected ? Colors.white : (isPast ? AppColors.borderStrong : AppColors.textPrimary)),
                               ),
                             ],
                           ),
@@ -198,73 +181,93 @@ class BookingTimeStep extends StatelessWidget {
                   trailing: '24-hour',
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: Container(
-                        height: 98,
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceLight,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SizedBox(
-                              width: 58,
-                              child: _TimeWheelColumn(
-                                controller: hourController,
-                                itemCount: 24,
-                                selectedValue: selectedHour,
-                                onChanged: onHourChanged,
+                Container(
+                  height: 112,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceLight,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned(
+                        left: 12,
+                        right: 12,
+                        child: IgnorePointer(
+                          child: Container(
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: AppColors.primarySoft,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: AppColors.primaryTint,
                               ),
                             ),
-                            const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 6),
-                              child: Text(
-                                ':',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 72,
+                            child: Column(
+                              children: [
+                                Text(
+                                  'Hour',
+                                  style: textTheme.labelSmall?.copyWith(fontSize: 10.5, color: AppColors.textHint),
                                 ),
-                              ),
+                                Expanded(
+                                  child: _TimeWheelColumn(
+                                    controller: hourController,
+                                    itemCount: 24,
+                                    selectedValue: selectedHour,
+                                    onChanged: onHourChanged,
+                                  ),
+                                ),
+                              ],
                             ),
-                            SizedBox(
-                              width: 58,
-                              child: _TimeWheelColumn(
-                                controller: minuteController,
-                                itemCount: 60,
-                                selectedValue: selectedMinute,
-                                onChanged: onMinuteChanged,
-                              ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(8, 14, 8, 0),
+                            child: Text(
+                              ':',
+                              style: textTheme.headlineSmall,
                             ),
-                          ],
-                        ),
+                          ),
+                          SizedBox(
+                            width: 72,
+                            child: Column(
+                              children: [
+                                Text(
+                                  'Min',
+                                  style: textTheme.labelSmall?.copyWith(fontSize: 10.5, color: AppColors.textHint),
+                                ),
+                                Expanded(
+                                  child: _TimeWheelColumn(
+                                    controller: minuteController,
+                                    itemCount: 60,
+                                    selectedValue: selectedMinute,
+                                    onChanged: onMinuteChanged,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      flex: 2,
-                      child: Text(
-                        'Any minute,\nnot just 15 or 30',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                          height: 1.35,
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 14),
                 BookingSectionTitle(
                   title: 'Parking Duration',
                   trailing: BookingUtils.formatDuration(durationHours),
-                  trailingColor: AppColors.primary,
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
@@ -274,12 +277,13 @@ class BookingTimeStep extends StatelessWidget {
                     itemCount: BookingUtils.maxDurationHours,
                     separatorBuilder: (_, _) => const SizedBox(width: 8),
                     itemBuilder: (context, index) {
+    final textTheme = Theme.of(context).textTheme;
                       final hours = index + 1;
                       final selected = durationHours == hours;
                       return GestureDetector(
                         onTap: () => onDurationChanged(hours),
                         child: Container(
-                          width: 44,
+                          width: 48,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: selected ? AppColors.primary : Colors.white,
@@ -291,14 +295,8 @@ class BookingTimeStep extends StatelessWidget {
                             ),
                           ),
                           child: Text(
-                            '$hours',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: selected
-                                  ? Colors.white
-                                  : AppColors.textPrimary,
-                            ),
+                            '${hours}h',
+                            style: textTheme.bodyMedium?.copyWith(fontSize: 15, fontWeight: FontWeight.bold, color: selected ? Colors.white : AppColors.textPrimary),
                           ),
                         ),
                       );
@@ -321,21 +319,14 @@ class BookingTimeStep extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Estimated total',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
+                              style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               '${BookingUtils.formatDuration(durationHours)} × $hourlyRateText/hour · ends $endHHmm${crossesMidnight ? ' (+1 day)' : ''}',
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: AppColors.textSecondary,
-                              ),
+                              style: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.normal, color: colors.onSurfaceVariant),
                             ),
                           ],
                         ),
@@ -343,17 +334,14 @@ class BookingTimeStep extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         estimatedTotal,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
-                        ),
+                        style: textTheme.titleLarge?.copyWith(color: colors.primary),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 10),
                 _buildAvailabilityIndicator(
+                  context,
                   startHHmm,
                   endHHmm,
                   crossesMidnight,
@@ -373,10 +361,13 @@ class BookingTimeStep extends StatelessWidget {
   }
 
   Widget _buildAvailabilityIndicator(
+    BuildContext context,
     String startHHmm,
     String endHHmm,
     bool crossesMidnight,
   ) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final rangeText = crossesMidnight
         ? '$startHHmm – $endHHmm (+1d)'
         : '$startHHmm – $endHHmm';
@@ -388,7 +379,7 @@ class BookingTimeStep extends StatelessWidget {
           color: AppColors.surfaceSubtle,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Row(
+        child: Row(
           children: [
             SizedBox(
               width: 14,
@@ -402,10 +393,7 @@ class BookingTimeStep extends StatelessWidget {
             Expanded(
               child: Text(
                 'Checking availability...',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: AppColors.textSecondary,
-                ),
+                style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: colors.onSurfaceVariant),
               ),
             ),
           ],
@@ -428,11 +416,7 @@ class BookingTimeStep extends StatelessWidget {
             Expanded(
               child: Text(
                 availabilityError!,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.danger,
-                ),
+                style: textTheme.labelMedium?.copyWith(color: colors.error),
               ),
             ),
           ],
@@ -457,23 +441,15 @@ class BookingTimeStep extends StatelessWidget {
           children: [
             const Icon(Icons.event_busy, size: 16, color: AppColors.danger),
             const SizedBox(width: 8),
-            const Expanded(
+            Expanded(
               child: Text(
                 'No spaces available',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.danger,
-                ),
+                style: textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: colors.error),
               ),
             ),
             Text(
               rangeText,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.danger,
-              ),
+              style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: colors.error),
             ),
           ],
         ),
@@ -501,20 +477,12 @@ class BookingTimeStep extends StatelessWidget {
           Expanded(
             child: Text(
               '${snapshot.availableCount} of ${snapshot.totalCount} spaces available',
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: AppColors.success,
-              ),
+              style: textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: colors.tertiary),
             ),
           ),
           Text(
             rangeText,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.success,
-            ),
+            style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: colors.tertiary),
           ),
         ],
       ),
@@ -537,45 +505,32 @@ class _TimeWheelColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        IgnorePointer(
-          child: Container(
-            height: 34,
-            decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(10),
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    return ListWheelScrollView.useDelegate(
+      controller: controller,
+      itemExtent: 30,
+      physics: const FixedExtentScrollPhysics(),
+      perspective: 0.002,
+      diameterRatio: 1.5,
+      onSelectedItemChanged: onChanged,
+      childDelegate: ListWheelChildBuilderDelegate(
+        childCount: itemCount,
+        builder: (context, index) {
+          final isSelected = index == selectedValue;
+          return Center(
+            child: Text(
+              index.toString().padLeft(2, '0'),
+              style: textTheme.titleLarge?.copyWith(
+                fontSize: isSelected ? 18 : 13.5,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: isSelected ? colors.primary : AppColors.textHint,
+              ),
             ),
-          ),
-        ),
-        ListWheelScrollView.useDelegate(
-          controller: controller,
-          itemExtent: 32,
-          physics: const FixedExtentScrollPhysics(),
-          perspective: 0.002,
-          diameterRatio: 1.5,
-          onSelectedItemChanged: onChanged,
-          childDelegate: ListWheelChildBuilderDelegate(
-            childCount: itemCount,
-            builder: (context, index) {
-              final isSelected = index == selectedValue;
-              return Center(
-                child: Text(
-                  index.toString().padLeft(2, '0'),
-                  style: TextStyle(
-                    fontSize: isSelected ? 18 : 14,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                    color: isSelected
-                        ? AppColors.primary
-                        : AppColors.textSecondary,
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
+          );
+        },
+      ),
     );
   }
 }

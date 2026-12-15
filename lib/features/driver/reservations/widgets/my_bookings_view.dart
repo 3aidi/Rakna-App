@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../data/models/area_model.dart';
@@ -36,6 +38,7 @@ class MyBookingsView extends StatefulWidget {
 
 class _MyBookingsViewState extends State<MyBookingsView> {
   bool _isLoading = true;
+  bool _showUpcoming = true;
   String? _errorMessage;
   String? _cancellingId;
   List<ReservationModel> _reservations = const <ReservationModel>[];
@@ -156,12 +159,13 @@ class _MyBookingsViewState extends State<MyBookingsView> {
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(
+            child: Text(
               'Yes, cancel',
-              style: TextStyle(
-                color: AppColors.danger,
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                    color: Theme.of(dialogContext).colorScheme.error,
+                  ),
             ),
           ),
         ],
@@ -186,26 +190,18 @@ class _MyBookingsViewState extends State<MyBookingsView> {
         driverId: driverId,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Reservation cancelled.')));
+      showToast(context, 'Reservation cancelled.', ToastType.success);
       await _loadReservations();
     } on ReservationRepositoryException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.message)));
+      showToast(context, e.message, ToastType.error);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Could not cancel reservation right now. Please try again.',
-            ),
-          ),
-        );
+      showToast(
+        context,
+        'Could not cancel reservation right now. Please try again.',
+        ToastType.error,
+      );
     } finally {
       if (mounted) {
         setState(() => _cancellingId = null);
@@ -215,6 +211,8 @@ class _MyBookingsViewState extends State<MyBookingsView> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return SafeArea(
       bottom: false,
       child: Container(
@@ -227,46 +225,61 @@ class _MyBookingsViewState extends State<MyBookingsView> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'My Bookings',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
+                          style: textTheme.headlineMedium,
                         ),
                         SizedBox(height: 2),
                         Text(
                           'Track your upcoming and past reservations',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
+                          style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
                     onPressed: _isLoading ? null : _loadReservations,
-                    icon: const Icon(Icons.refresh, color: AppColors.primary),
+                    icon: const Icon(
+                      LucideIcons300.refreshCw,
+                      size: 19,
+                      color: AppColors.primary,
+                    ),
                     tooltip: 'Refresh bookings',
                   ),
                 ],
               ),
             ),
             const Divider(height: 1, color: AppColors.surfaceSubtle),
-            Expanded(child: _buildBody()),
+            if (!_isLoading &&
+                _errorMessage == null &&
+                _reservations.isNotEmpty)
+              Container(
+                color: Colors.white,
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment<bool>(value: true, label: Text('Upcoming')),
+                    ButtonSegment<bool>(value: false, label: Text('Past')),
+                  ],
+                  selected: {_showUpcoming},
+                  onSelectionChanged: (selection) =>
+                      setState(() => _showUpcoming = selection.first),
+                ),
+              ),
+            const Divider(height: 1, color: AppColors.surfaceSubtle),
+            Expanded(child: _buildBody(context)),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(BuildContext context) {
     if (_isLoading) {
       return const StatusLoadingView();
     }
@@ -281,7 +294,7 @@ class _MyBookingsViewState extends State<MyBookingsView> {
 
     if (_reservations.isEmpty) {
       return StatusEmptyView(
-        icon: Icons.confirmation_number_outlined,
+        icon: LucideIcons300.ticket,
         title: 'No bookings yet',
         subtitle:
             'Pick a parking area on the Explore map to reserve your spot.',
@@ -291,17 +304,39 @@ class _MyBookingsViewState extends State<MyBookingsView> {
       );
     }
 
+    final nowUtc = DateTime.now().toUtc();
+    final filtered = _reservations
+        .where(
+          (r) =>
+              _showUpcoming ==
+              BookingUtils.reservationBlocksAvailability(
+                r.effectiveStatus(now: nowUtc),
+              ),
+        )
+        .toList(growable: false);
+
+    if (filtered.isEmpty) {
+      return StatusEmptyView(
+        icon: LucideIcons300.calendar,
+        title: _showUpcoming ? 'No upcoming bookings' : 'No past bookings',
+        subtitle: _showUpcoming
+            ? 'Reserve a parking spot on Explore when you need one.'
+            : 'Completed and cancelled reservations will show up here.',
+        padding: const EdgeInsets.all(24),
+      );
+    }
+
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(
         AppDimensions.spacingMd,
         16,
         AppDimensions.spacingMd,
-        110,
+        AppDimensions.spacingLg,
       ),
-      itemCount: _reservations.length,
+      itemCount: filtered.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        final reservation = _reservations[index];
+        final reservation = filtered[index];
         final area = _areasById[reservation.parkingAreaId];
         final spaceNumber =
             _spaceNumbersByKey[_spaceLookupKey(
@@ -309,7 +344,6 @@ class _MyBookingsViewState extends State<MyBookingsView> {
               reservation.spaceId,
             )] ??
             reservation.spaceId;
-        final nowUtc = DateTime.now().toUtc();
         final canCancel =
             BookingUtils.reservationBlocksAvailability(reservation.status) &&
             reservation.startTime.isAfter(nowUtc);
@@ -318,6 +352,7 @@ class _MyBookingsViewState extends State<MyBookingsView> {
         return ReservationCard(
           reservation: reservation,
           areaName: area?.name ?? 'Parking area details unavailable',
+          areaAddress: area?.address,
           spaceNumber: spaceNumber,
           isCancelling: isCancelling,
           displayStatus: reservation.effectiveStatus(now: nowUtc),

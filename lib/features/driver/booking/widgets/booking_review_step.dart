@@ -41,6 +41,8 @@ class BookingReviewStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final crossesMidnight = BookingUtils.crossesMidnight(startLocal, endLocal);
     final totalText = BookingUtils.formatEgp(totalMinorUnits);
     final hourlyRateText = BookingUtils.formatEgp(area.hourlyRateMinorUnits);
@@ -77,13 +79,9 @@ class BookingReviewStep extends StatelessWidget {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         alignment: Alignment.center,
-                        child: const Text(
+                        child: Text(
                           'P',
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: textTheme.titleMedium?.copyWith(color: colors.primary),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -93,11 +91,7 @@ class BookingReviewStep extends StatelessWidget {
                           children: [
                             Text(
                               area.name,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
+                              style: textTheme.bodyMedium?.copyWith(fontSize: 15, fontWeight: FontWeight.bold),
                             ),
                             if (area.address.trim().isNotEmpty) ...[
                               const SizedBox(height: 2),
@@ -105,10 +99,7 @@ class BookingReviewStep extends StatelessWidget {
                                 area.address,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondary,
-                                ),
+                                style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
                               ),
                             ],
                           ],
@@ -126,11 +117,7 @@ class BookingReviewStep extends StatelessWidget {
                         ),
                         child: Text(
                           space.spaceNumber,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
                     ],
@@ -163,13 +150,9 @@ class BookingReviewStep extends StatelessWidget {
                   onValueTap: isConfirming ? null : onChangeSpace,
                 ),
                 const SizedBox(height: 14),
-                const Text(
+                Text(
                   'Payment Method',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 Container(
@@ -191,20 +174,13 @@ class BookingReviewStep extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Pay at Parking',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
+                              style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
                             ),
                             Text(
                               'Pay $totalText at the gate on arrival',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
+                              style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
                             ),
                           ],
                         ),
@@ -221,21 +197,13 @@ class BookingReviewStep extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Total',
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      style: textTheme.bodyMedium?.copyWith(fontSize: 15, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
                     ),
                     Text(
                       totalText,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: textTheme.headlineSmall,
                     ),
                   ],
                 ),
@@ -259,11 +227,7 @@ class BookingReviewStep extends StatelessWidget {
                         Expanded(
                           child: Text(
                             confirmError!,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: AppColors.danger,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: textTheme.labelMedium?.copyWith(color: colors.error),
                           ),
                         ),
                       ],

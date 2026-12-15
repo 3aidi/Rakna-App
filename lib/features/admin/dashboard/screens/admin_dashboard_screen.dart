@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/models/reservation_model.dart';
 import '../../../../data/models/user_model.dart';
@@ -48,7 +49,8 @@ class AdminDashboardScreen extends StatefulWidget {
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
-class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+class _AdminDashboardScreenState extends State<AdminDashboardScreen>
+    with AdminSearchQuery {
   static final DateFormat _headerDateFormat = DateFormat(
     'EEEE, d MMMM yyyy',
     'en_US',
@@ -62,8 +64,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     'Thu',
     'Fri',
   ];
-
-  final TextEditingController _searchController = TextEditingController();
 
   bool _isLoadingAreas = true;
   bool _isLoadingReservations = true;
@@ -79,27 +79,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Map<String, UserModel> _driversById = const <String, UserModel>{};
 
   DateTime _referenceNow = DateTime.now();
-  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(_handleSearchChanged);
     unawaited(_loadAll());
-  }
-
-  @override
-  void dispose() {
-    _searchController
-      ..removeListener(_handleSearchChanged)
-      ..dispose();
-    super.dispose();
-  }
-
-  void _handleSearchChanged() {
-    final next = _searchController.text.trim().toLowerCase();
-    if (next == _searchQuery) return;
-    setState(() => _searchQuery = next);
   }
 
   Future<void> _loadAll() async {
@@ -296,7 +280,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Future<void> _handleAddArea() async {
     final ownerUid = FirebaseAuth.instance.currentUser?.uid;
     if (ownerUid == null || ownerUid.trim().isEmpty) {
-      showAdminSnackBar(context, 'Please sign in again to add a parking area.');
+      showToast(
+        context,
+        'Please sign in again to add a parking area.',
+        ToastType.error,
+      );
       return;
     }
 
@@ -307,7 +295,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
 
     if (saved == true && mounted) {
-      showAdminSnackBar(context, 'Parking area created.');
+      showToast(context, 'Parking area created.', ToastType.success);
       await _loadAll();
     }
   }
@@ -436,18 +424,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       nowUtc: nowUtc,
       currentUser: FirebaseAuth.instance.currentUser,
     );
-    final recentRows = _searchQuery.isEmpty
-        ? allRecentRows
-        : allRecentRows
-              .where(
-                (row) =>
-                    row.driverName.toLowerCase().contains(_searchQuery) ||
-                    row.driverEmail.toLowerCase().contains(_searchQuery) ||
-                    row.areaName.toLowerCase().contains(_searchQuery) ||
-                    row.spaceNumber.toLowerCase().contains(_searchQuery) ||
-                    row.displayStatus.name.contains(_searchQuery),
-              )
-              .toList(growable: false);
+    final recentRows = allRecentRows
+        .where((row) => row.matchesSearch(searchQuery, includeStatus: true))
+        .toList(growable: false);
 
     final email = FirebaseAuth.instance.currentUser?.email?.trim() ?? '';
     final dateText = _headerDateFormat.format(nowLocal);
@@ -458,23 +437,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       authRepository: widget.authRepository,
       onSectionSelected: _handleNavSectionSelected,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             OverviewHeader(
               subtitleText: subtitleText,
-              searchController: _searchController,
-              hasSearchQuery: _searchQuery.isNotEmpty,
+              searchController: searchController,
+              hasSearchQuery: searchQuery.isNotEmpty,
               onNewAreaPressed: _handleAddArea,
             ),
-            const SizedBox(height: 24),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: TodayRevenueCard(
+            const SizedBox(height: 16),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: TodayRevenueCard(
                     isLoading: _isLoadingReservations,
                     errorMessage: _reservationsError,
                     onRetry: _loadReservations,
@@ -502,43 +482,46 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     peakHourRange: _computePeakHourRange(todayNonCancelled),
                   ),
                 ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 20),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 1,
-                  child: ParkingAreasCard(
-                    isLoading: _isLoadingAreas,
-                    errorMessage: _areasError,
-                    onRetry: _loadAreas,
-                    activeAreasCount: activeAreas.length,
-                    totalSpaces: totalSpaces,
-                    topAreas: _computeTopAreas(activeAreas, nowUtc),
+            const SizedBox(height: 16),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 1,
+                    child: ParkingAreasCard(
+                      isLoading: _isLoadingAreas,
+                      errorMessage: _areasError,
+                      onRetry: _loadAreas,
+                      activeAreasCount: activeAreas.length,
+                      totalSpaces: totalSpaces,
+                      topAreas: _computeTopAreas(activeAreas, nowUtc),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  flex: 2,
-                  child: QuickActionsCard(
-                    activeAreasCount: activeAreas.length,
-                    totalSpaces: totalSpaces,
-                    todayBookingsCount: todayNonCancelled.length,
-                    onOpenParkingAreas: widget.onOpenParkingAreas,
-                    onOpenReservations: widget.onOpenReservations,
+                  const SizedBox(width: 20),
+                  Expanded(
+                    flex: 2,
+                    child: QuickActionsCard(
+                      activeAreasCount: activeAreas.length,
+                      totalSpaces: totalSpaces,
+                      todayBookingsCount: todayNonCancelled.length,
+                      onOpenParkingAreas: widget.onOpenParkingAreas,
+                      onOpenReservations: widget.onOpenReservations,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             RecentBookingsCard(
               isLoading: _isLoadingReservations,
               errorMessage: _reservationsError,
               onRetry: _loadReservations,
               rows: recentRows,
-              isFiltered: _searchQuery.isNotEmpty,
+              isFiltered: searchQuery.isNotEmpty,
               onViewAll: widget.onOpenReservations,
             ),
           ],

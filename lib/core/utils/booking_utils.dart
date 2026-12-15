@@ -22,6 +22,7 @@ class BookingUtils {
   );
   static final DateFormat _monthYearFormat = DateFormat('MMM yyyy', 'en_US');
   static final DateFormat _weekdayFormat = DateFormat('EEE', 'en_US');
+  static final DateFormat _time12hFormat = DateFormat('h:mm a', 'en_US');
 
   /// Validates that [durationHours] is within `1..10`.
   static int validateDurationHours(int durationHours) {
@@ -224,6 +225,16 @@ class BookingUtils {
   static String formatTimeRange(DateTime startTime, DateTime endTime) {
     final startText = formatTime24h(startTime);
     final endText = formatTime24h(endTime);
+    if (crossesMidnight(startTime, endTime)) {
+      return '$startText – $endText (+1 day)';
+    }
+    return '$startText – $endText';
+  }
+
+  /// Formats a 12-hour interval with AM/PM (`2:30 AM – 4:30 AM`).
+  static String formatTimeRange12h(DateTime startTime, DateTime endTime) {
+    final startText = _time12hFormat.format(startTime.toLocal());
+    final endText = _time12hFormat.format(endTime.toLocal());
     if (crossesMidnight(startTime, endTime)) {
       return '$startText – $endText (+1 day)';
     }

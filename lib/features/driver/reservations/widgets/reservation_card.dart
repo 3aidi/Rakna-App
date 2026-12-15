@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -6,12 +7,13 @@ import '../../../../core/utils/booking_utils.dart';
 import '../../../../data/models/reservation_model.dart';
 
 /// Card displaying a single driver reservation with status badge, space label,
-/// time range, EGP total, and optional pre-start Cancel action.
+/// time range, EGP total, Pay-at-Parking cue, and optional Cancel action.
 class ReservationCard extends StatelessWidget {
   const ReservationCard({
     super.key,
     required this.reservation,
     required this.areaName,
+    this.areaAddress,
     required this.spaceNumber,
     required this.isCancelling,
     this.displayStatus,
@@ -20,6 +22,7 @@ class ReservationCard extends StatelessWidget {
 
   final ReservationModel reservation;
   final String areaName;
+  final String? areaAddress;
   final String spaceNumber;
   final bool isCancelling;
   final ReservationStatus? displayStatus;
@@ -27,6 +30,8 @@ class ReservationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final badge = _statusStyle(displayStatus ?? reservation.status);
 
     return Container(
@@ -42,13 +47,23 @@ class ReservationCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  areaName,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      areaName,
+                      style: textTheme.titleMedium?.copyWith(fontSize: 16.5),
+                    ),
+                    if ((areaAddress ?? '').trim().isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        areaAddress!.trim(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: colors.onSurfaceVariant),
+                      ),
+                    ],
+                  ],
                 ),
               ),
               const SizedBox(width: 8),
@@ -63,11 +78,7 @@ class ReservationCard extends StatelessWidget {
                 ),
                 child: Text(
                   badge.label,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.bold,
-                    color: badge.text,
-                  ),
+                  style: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold, color: badge.text),
                 ),
               ),
             ],
@@ -83,22 +94,26 @@ class ReservationCard extends StatelessWidget {
                 ),
                 child: Text(
                   'Space $spaceNumber',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
-                  ),
+                  style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.bold, color: colors.primary),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  BookingUtils.formatFullDate(reservation.startTime),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      LucideIcons300.calendar,
+                      size: 13.5,
+                      color: AppColors.textSecondary,
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        BookingUtils.formatFullDate(reservation.startTime),
+                        style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -107,51 +122,65 @@ class ReservationCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                BookingUtils.formatTimeRange(
-                  reservation.startTime,
-                  reservation.endTime,
-                ),
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+              Expanded(
+                child: Row(
+                  children: [
+                    const Icon(
+                      LucideIcons300.clock,
+                      size: 13.5,
+                      color: AppColors.textSecondary,
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        BookingUtils.formatTimeRange12h(
+                          reservation.startTime,
+                          reservation.endTime,
+                        ),
+                        style: textTheme.labelLarge?.copyWith(fontFeatures: [FontFeature.tabularFigures()]),
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(width: 10),
               Text(
                 BookingUtils.formatEgp(reservation.totalPriceMinorUnits),
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
-                ),
+                style: textTheme.bodyMedium?.copyWith(fontSize: 15, fontWeight: FontWeight.bold, fontFeatures: [FontFeature.tabularFigures()]),
               ),
             ],
           ),
-          if (onCancel != null) ...[
-            const SizedBox(height: 10),
-            const Divider(height: 1, color: AppColors.surfaceSubtle),
-            const SizedBox(height: 6),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: isCancelling ? null : onCancel,
-                child: isCancelling
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text(
-                        'Cancel Reservation',
-                        style: TextStyle(
-                          color: AppColors.danger,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+          const SizedBox(height: 10),
+          const Divider(height: 1, color: AppColors.surfaceSubtle),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text(
+                'Pay at parking',
+                style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
               ),
-            ),
-          ],
+              const Spacer(),
+              if (onCancel != null)
+                TextButton(
+                  onPressed: isCancelling ? null : onCancel,
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: isCancelling
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          'Cancel Reservation',
+                          style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: colors.error),
+                        ),
+                ),
+            ],
+          ),
         ],
       ),
     );

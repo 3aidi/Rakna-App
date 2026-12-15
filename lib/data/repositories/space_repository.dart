@@ -1,92 +1,56 @@
-import 'dart:async';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 
 import '../../core/constants/firestore_constants.dart';
 import '../models/space_model.dart';
+import 'repository_helpers.dart';
 
 /// Exception thrown by [SpaceRepository] with a user-readable error message.
-class SpaceRepositoryException implements Exception {
-  const SpaceRepositoryException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+class SpaceRepositoryException extends RepositoryException {
+  const SpaceRepositoryException(super.message);
 }
 
 /// Repository for reading parking space records in Cloud Firestore under
 /// `parking_areas/{areaId}/spaces/{spaceId}`.
 class SpaceRepository {
-  static const Duration _operationTimeout = Duration(seconds: 10);
-
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
 
   /// Returns all [SpaceModel] records belonging to [areaId].
-  Future<List<SpaceModel>> getSpacesForArea(String areaId) async {
+  Future<List<SpaceModel>> getSpacesForArea(String areaId) {
     final normalizedAreaId = areaId.trim();
-
-    try {
-      final snapshot = await _firestore
-          .collection(FirestoreConstants.parkingAreasCollection)
-          .doc(normalizedAreaId)
-          .collection(FirestoreConstants.spacesSubcollection)
-          .orderBy(FirestoreConstants.fieldSpaceNumber)
-          .get()
-          .timeout(_operationTimeout);
-
-      final spaces = <SpaceModel>[];
-      for (final doc in snapshot.docs) {
-        try {
-          spaces.add(SpaceModel.fromMap(doc.data(), id: doc.id));
-        } catch (e) {
-          if (kDebugMode) {
-            debugPrint(
-              'Skipping invalid space document '
-              '${FirestoreConstants.parkingAreasCollection}/$normalizedAreaId/'
-              '${FirestoreConstants.spacesSubcollection}/${doc.id}: $e',
-            );
-          }
-        }
-      }
-      return spaces;
-    } on TimeoutException {
-      throw const SpaceRepositoryException(
-        'Parking space request timed out. Please try again.',
-      );
-    } on FirebaseException catch (e) {
-      if (kDebugMode) {
-        debugPrint(
-          'Firestore ${FirestoreConstants.parkingAreasCollection}/$normalizedAreaId/'
-          '${FirestoreConstants.spacesSubcollection} '
-          'error [${e.code}]: ${e.message}',
+    return guardFirestore(
+      () async {
+        final snapshot = await _firestore
+            .collection(FirestoreConstants.parkingAreasCollection)
+            .doc(normalizedAreaId)
+            .collection(FirestoreConstants.spacesSubcollection)
+            .orderBy(FirestoreConstants.fieldSpaceNumber)
+            .get();
+        return parseDocuments(
+          snapshot.docs,
+          (doc) => SpaceModel.fromMap(doc.data(), id: doc.id),
         );
-      }
-      throw SpaceRepositoryException(_mapFirestoreError(e.code));
-    } catch (_) {
-      throw const SpaceRepositoryException(
-        'Could not complete the parking space operation right now.',
-      );
-    }
-  }
-
-  String _mapFirestoreError(String code) {
-    switch (code) {
-      case 'unavailable':
-        return 'Cannot reach parking service right now. Check your connection and try again.';
-      case 'deadline-exceeded':
-        return 'Parking space request timed out. Please try again.';
-      case 'permission-denied':
-        return 'You do not have permission to manage parking spaces.';
-      case 'unauthenticated':
-        return 'Please sign in again to manage parking spaces.';
-      case 'not-found':
-        return 'Parking space was not found.';
-      case 'failed-precondition':
-        return 'Parking space operation could not be completed due to a database precondition.';
-      default:
-        return 'Could not complete the parking space operation right now.';
-    }
+      },
+      wrap: SpaceRepositoryException.new,
+      timeoutMessage: 'Parking space request timed out. Please try again.',
+      fallbackMessage:
+          'Could not complete the parking space operation right now.',
+      mapError: (code) => mapFirestoreError(
+        code,
+        unavailable:
+            'Cannot reach parking service right now. Check your connection and try again.',
+        timeout: 'Parking space request timed out. Please try again.',
+        permission: 'You do not have permission to manage parking spaces.',
+        unauthenticated: 'Please sign in again to manage parking spaces.',
+        fallback: 'Could not complete the parking space operation right now.',
+        extra: const {
+          'not-found': 'Parking space was not found.',
+          'failed-precondition':
+              'Parking space operation could not be completed due to a database precondition.',
+        },
+      ),
+      debugScope:
+          '${FirestoreConstants.parkingAreasCollection}/$normalizedAreaId/'
+          '${FirestoreConstants.spacesSubcollection}',
+    );
   }
 }

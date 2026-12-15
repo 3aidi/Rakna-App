@@ -35,6 +35,7 @@ class BookingStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final ({String label, Color dot, Color fill, Color text}) style =
         switch (status) {
           DashboardBookingDisplayStatus.active => (
@@ -80,11 +81,7 @@ class BookingStatusPill extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             style.label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: style.text,
-            ),
+            style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: style.text),
           ),
         ],
       ),

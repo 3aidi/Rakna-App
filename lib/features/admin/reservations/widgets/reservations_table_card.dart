@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -8,7 +9,7 @@ import '../../admin_reservation_helpers.dart';
 import '../../widgets/booking_status_pill.dart';
 
 /// Filter chips for the Admin Reservations table.
-enum ReservationFilterTab { all, active, upcoming, completed }
+enum ReservationFilterTab { all, active, upcoming, completed, cancelled }
 
 /// Filterable dense reservations table card with 44px rows and shared
 /// loading/empty/error states.
@@ -27,6 +28,7 @@ class ReservationsTableCard extends StatelessWidget {
     required this.activeCount,
     required this.upcomingCount,
     required this.completedCount,
+    required this.cancelledCount,
     required this.items,
     required this.hasActiveFilters,
   });
@@ -43,11 +45,14 @@ class ReservationsTableCard extends StatelessWidget {
   final int activeCount;
   final int upcomingCount;
   final int completedCount;
+  final int cancelledCount;
   final List<AdminReservationItem> items;
   final bool hasActiveFilters;
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -67,68 +72,39 @@ class ReservationsTableCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Reservations',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                          height: 1.15,
-                        ),
+                        style: textTheme.headlineMedium?.copyWith(height: 1.15),
                       ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 16,
-                        runSpacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          _StatusCountBadge(
-                            dotColor: AppColors.statusActive,
-                            label: 'Active',
-                            count: activeCount,
-                          ),
-                          _StatusCountBadge(
-                            dotColor: AppColors.primary,
-                            label: 'Upcoming',
-                            count: upcomingCount,
-                          ),
-                          _StatusCountBadge(
-                            dotColor: AppColors.statusCompleted,
-                            label: 'Completed',
-                            count: completedCount,
-                          ),
-                        ],
+                      const SizedBox(height: 6),
+                      Text(
+                        '$allCount total ${allCount == 1 ? 'reservation' : 'reservations'} · Read-only',
+                        style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 16),
                 SizedBox(
-                  width: 260,
+                  width: 280,
                   height: 40,
                   child: TextField(
                     controller: searchController,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: textTheme.bodySmall?.copyWith(fontSize: 13.5),
                     decoration: InputDecoration(
-                      hintText: 'Search reservations',
-                      hintStyle: const TextStyle(
-                        fontSize: 13.5,
-                        color: AppColors.textHint,
-                      ),
+                      hintText: 'Search driver, email, area, or space...',
+                      hintStyle: textTheme.bodySmall?.copyWith(color: AppColors.textHint),
                       prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        size: 18,
+                        LucideIcons300.search,
+                        size: 16,
                         color: AppColors.textHint,
                       ),
                       suffixIcon: hasSearchQuery
                           ? IconButton(
                               onPressed: searchController.clear,
                               icon: const Icon(
-                                Icons.close_rounded,
-                                size: 16,
+                                LucideIcons300.x,
+                                size: 15,
                                 color: AppColors.textSecondary,
                               ),
                             )
@@ -173,8 +149,8 @@ class ReservationsTableCard extends StatelessWidget {
                         ),
                         alignment: Alignment.center,
                         child: Icon(
-                          Icons.refresh_rounded,
-                          size: 19,
+                          LucideIcons300.refreshCw,
+                          size: 17,
                           color: isLoading
                               ? AppColors.textHint
                               : AppColors.textBody,
@@ -193,41 +169,106 @@ class ReservationsTableCard extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                _FilterChip(
+                _filterChip(context, 
                   label: 'All',
                   count: allCount,
                   isSelected: selectedFilter == ReservationFilterTab.all,
                   onTap: () => onFilterChanged(ReservationFilterTab.all),
                 ),
-                _FilterChip(
+                _filterChip(context, 
                   label: 'Active',
                   count: activeCount,
+                  dotColor: AppColors.statusActive,
                   isSelected: selectedFilter == ReservationFilterTab.active,
                   onTap: () => onFilterChanged(ReservationFilterTab.active),
                 ),
-                _FilterChip(
+                _filterChip(context, 
                   label: 'Upcoming',
                   count: upcomingCount,
+                  dotColor: AppColors.primary,
                   isSelected: selectedFilter == ReservationFilterTab.upcoming,
                   onTap: () => onFilterChanged(ReservationFilterTab.upcoming),
                 ),
-                _FilterChip(
+                _filterChip(context, 
                   label: 'Completed',
                   count: completedCount,
+                  dotColor: AppColors.statusCompleted,
                   isSelected: selectedFilter == ReservationFilterTab.completed,
                   onTap: () => onFilterChanged(ReservationFilterTab.completed),
+                ),
+                _filterChip(context, 
+                  label: 'Cancelled',
+                  count: cancelledCount,
+                  dotColor: AppColors.danger,
+                  isSelected: selectedFilter == ReservationFilterTab.cancelled,
+                  onTap: () => onFilterChanged(ReservationFilterTab.cancelled),
                 ),
               ],
             ),
           ),
           const Divider(height: 1, color: AppColors.cardBorder),
-          _buildBody(),
+          _buildBody(context),
         ],
       ),
     );
   }
 
-  Widget _buildBody() {
+  Widget _filterChip(
+    BuildContext context, {
+    required String label,
+    required int count,
+    Color? dotColor,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    return FilterChip(
+      selected: isSelected,
+      onSelected: (_) => onTap(),
+      showCheckmark: false,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      backgroundColor: Colors.white,
+      selectedColor: AppColors.primaryTint,
+      side: BorderSide(
+        color: isSelected ? AppColors.primaryTint : AppColors.cardBorder,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (dotColor != null) ...[
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            style: textTheme.bodySmall?.copyWith(
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              color: isSelected ? colors.primary : AppColors.textBody,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '$count',
+            style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: isSelected ? AppColors.primary : AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (isLoading) {
       return const StatusLoadingView(
         message: 'Loading reservations...',
@@ -260,18 +301,25 @@ class ReservationsTableCard extends StatelessWidget {
 
     return Column(
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 11),
-          child: Row(
+        Container(
+          color: AppColors.surfaceLight,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+          child: const Row(
             children: [
               Expanded(flex: 3, child: _HeaderCell('DRIVER')),
               Expanded(flex: 2, child: _HeaderCell('AREA')),
               Expanded(flex: 1, child: _HeaderCell('SPACE')),
               Expanded(flex: 1, child: _HeaderCell('DATE')),
               Expanded(flex: 2, child: _HeaderCell('TIME')),
-              Expanded(flex: 1, child: _HeaderCell('TOTAL')),
               Expanded(
                 flex: 1,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _HeaderCell('TOTAL'),
+                ),
+              ),
+              Expanded(
+                flex: 2,
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: _HeaderCell('STATUS'),
@@ -285,106 +333,16 @@ class ReservationsTableCard extends StatelessWidget {
           if (i > 0) const Divider(height: 1, color: AppColors.cardBorder),
           _DenseReservationRow(item: items[i]),
         ],
-      ],
-    );
-  }
-}
-
-class _StatusCountBadge extends StatelessWidget {
-  const _StatusCountBadge({
-    required this.dotColor,
-    required this.label,
-    required this.count,
-  });
-
-  final Color dotColor;
-  final String label;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
+        const Divider(height: 1, color: AppColors.cardBorder),
         Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          '$count',
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+          color: AppColors.surfaceLight,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          child: Text(
+            'Showing ${items.length} of $allCount reservations',
+            style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.count,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final String label;
-  final int count;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: isSelected ? AppColors.primaryTint : Colors.white,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isSelected ? AppColors.primaryTint : AppColors.cardBorder,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: isSelected ? AppColors.primary : AppColors.textBody,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '$count',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isSelected
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -396,14 +354,11 @@ class _HeaderCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Text(
       text,
-      style: const TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.4,
-        color: AppColors.textSecondary,
-      ),
+      style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant, letterSpacing: 0.4),
     );
   }
 }
@@ -415,6 +370,8 @@ class _DenseReservationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final reservation = item.reservation;
 
     return Container(
@@ -437,11 +394,7 @@ class _DenseReservationRow extends StatelessWidget {
                       alignment: Alignment.center,
                       child: Text(
                         item.driverInitials,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                        ),
+                        style: textTheme.labelSmall?.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: colors.primary),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -454,20 +407,13 @@ class _DenseReservationRow extends StatelessWidget {
                             item.driverName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
-                            ),
+                            style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           Text(
                             item.driverEmail,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: AppColors.textSecondary,
-                            ),
+                            style: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.normal, color: colors.onSurfaceVariant),
                           ),
                         ],
                       ),
@@ -481,10 +427,7 @@ class _DenseReservationRow extends StatelessWidget {
                   item.areaName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textBody,
-                  ),
+                  style: textTheme.bodySmall?.copyWith(color: item.areaName == 'Unknown area' ? AppColors.textHint : AppColors.textBody, fontStyle: item.areaName == 'Unknown area' ? FontStyle.italic : FontStyle.normal),
                 ),
               ),
               Expanded(
@@ -502,11 +445,7 @@ class _DenseReservationRow extends StatelessWidget {
                     ),
                     child: Text(
                       item.spaceNumber,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -517,10 +456,7 @@ class _DenseReservationRow extends StatelessWidget {
                   BookingUtils.formatShortDate(reservation.startTime),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: colors.onSurfaceVariant),
                 ),
               ),
               Expanded(
@@ -532,25 +468,21 @@ class _DenseReservationRow extends StatelessWidget {
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: colors.onSurfaceVariant),
                 ),
               ),
               Expanded(
                 flex: 1,
-                child: Text(
-                  BookingUtils.formatEgp(reservation.totalPriceMinorUnits),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    BookingUtils.formatEgp(reservation.totalPriceMinorUnits),
+                    style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: item.displayStatus == DashboardBookingDisplayStatus.cancelled ? AppColors.textHint : AppColors.textPrimary, fontFeatures: const [FontFeature.tabularFigures()], decoration: item.displayStatus == DashboardBookingDisplayStatus.cancelled ? TextDecoration.lineThrough : null),
                   ),
                 ),
               ),
               Expanded(
-                flex: 1,
+                flex: 2,
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: BookingStatusPill(status: item.displayStatus),

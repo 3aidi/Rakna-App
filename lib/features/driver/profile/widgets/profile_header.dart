@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -40,6 +41,8 @@ class ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final topInset = MediaQuery.paddingOf(context).top;
     final bannerHeight = topInset + 108;
     final avatarTop = bannerHeight - (_avatarDiameter * 0.56);
@@ -119,12 +122,7 @@ class ProfileHeader extends StatelessWidget {
                       displayName,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                        height: 1.2,
-                      ),
+                      style: textTheme.headlineMedium?.copyWith(height: 1.2),
                     ),
                     if (email.trim().isNotEmpty) ...[
                       const SizedBox(height: 4),
@@ -132,34 +130,28 @@ class ProfileHeader extends StatelessWidget {
                         email,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ],
                   ],
                 ),
               ),
               const SizedBox(width: 12),
-              OutlinedButton.icon(
+              TextButton.icon(
                 onPressed: isEditEnabled ? onEditPressed : null,
-                icon: const Icon(Icons.edit_outlined, size: 16),
-                label: const Text(
+                icon: const Icon(LucideIcons300.pencil, size: 15),
+                label: Text(
                   'Edit',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  style: textTheme.labelLarge,
                 ),
-                style: OutlinedButton.styleFrom(
+                style: TextButton.styleFrom(
                   foregroundColor: AppColors.primary,
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: AppColors.primary, width: 1.4),
+                  backgroundColor: AppColors.primarySoft,
                   shape: const StadiumBorder(),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
-                    vertical: 9,
+                    vertical: 11,
                   ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
             ],
@@ -187,12 +179,7 @@ class ProfileHeader extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               initials,
-              style: const TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-                letterSpacing: 0.5,
-              ),
+              style: textTheme.displaySmall?.copyWith(color: Colors.white, letterSpacing: 0.5),
             ),
           ),
         ),

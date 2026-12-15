@@ -1,15 +1,8 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/widgets/rakna_logo.dart';
-
-/// Shows a single error SnackBar on [context], replacing any current one.
-void showAuthError(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
-}
 
 /// Shared scaffold, header, and footer layout for driver auth screens.
 class AuthPageScaffold extends StatelessWidget {
@@ -36,6 +29,8 @@ class AuthPageScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final canGoBack = !showBackIfCanPop || Navigator.canPop(context);
 
     return PopScope(
@@ -48,7 +43,7 @@ class AuthPageScaffold extends StatelessWidget {
           automaticallyImplyLeading: false,
           leading: canGoBack
               ? IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.black),
+                  icon: const Icon(LucideIcons300.arrowLeft, color: Colors.black),
                   onPressed: isLoading
                       ? null
                       : () => Navigator.of(context).maybePop(),
@@ -56,68 +51,72 @@ class AuthPageScaffold extends StatelessWidget {
               : null,
         ),
         body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.pageHorizontalPadding,
-            ),
-            child: title == null
-                ? body
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: AppDimensions.spacingMd),
-                      const Align(
-                        alignment: Alignment.centerLeft,
-                        child: RaknaLogo(size: 42),
-                      ),
-                      const SizedBox(height: AppDimensions.spacingMd),
-                      Text(
-                        title!,
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          subtitle!,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 32),
-                      body,
-                      if (bottomPrompt != null && bottomActionLabel != null) ...[
-                        const SizedBox(height: AppDimensions.spacingLg),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.pageHorizontalPadding,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: title == null
+                      ? body
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              bottomPrompt!,
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: isLoading ? null : onBottomAction,
-                              child: Text(
-                                bottomActionLabel!,
-                                style: const TextStyle(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.bold,
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                RaknaLogo(size: 36),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Rakna',
+                                  style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: colors.primary, letterSpacing: -0.3),
                                 ),
-                              ),
+                              ],
                             ),
+                            const SizedBox(height: 18),
+                            Text(
+                              title!,
+                              style: textTheme.displaySmall?.copyWith(color: Colors.black),
+                            ),
+                            if (subtitle != null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                subtitle!,
+                                style: textTheme.bodyMedium?.copyWith(fontSize: 15, color: colors.onSurfaceVariant),
+                              ),
+                            ],
+                            const SizedBox(height: 28),
+                            body,
+                            if (bottomPrompt != null &&
+                                bottomActionLabel != null) ...[
+                              const Spacer(),
+                              const SizedBox(height: AppDimensions.spacingLg),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    bottomPrompt!,
+                                    style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                                  ),
+                                  GestureDetector(
+                                    onTap: isLoading ? null : onBottomAction,
+                                    child: Text(
+                                      bottomActionLabel!,
+                                      style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold, letterSpacing: 0.1, color: colors.primary),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            const SizedBox(height: AppDimensions.spacingLg),
                           ],
                         ),
-                      ],
-                      const SizedBox(height: AppDimensions.spacingLg),
-                    ],
-                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

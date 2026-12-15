@@ -1,14 +1,15 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/rakna_logo.dart';
 import '../../../../data/repositories/auth_repository.dart';
 import '../../shell/widgets/greeting_header.dart';
-import '../../shell/widgets/home_bottom_navigation.dart';
 import '../widgets/edit_profile_dialog.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/profile_menu_item.dart';
@@ -20,13 +21,11 @@ class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     super.key,
     required this.authRepository,
-    required this.onMyBookingsPressed,
     this.initialDisplayName,
     this.onDisplayNameChanged,
   });
 
   final AuthRepository authRepository;
-  final VoidCallback onMyBookingsPressed;
   final String? initialDisplayName;
   final ValueChanged<String>? onDisplayNameChanged;
 
@@ -93,7 +92,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     setState(() => _displayName = updatedName);
     widget.onDisplayNameChanged?.call(updatedName);
-    _showMessage('Profile updated.');
+    showToast(context, 'Profile updated.', ToastType.success);
   }
 
   Future<void> _handleLogOut() async {
@@ -111,12 +110,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(
+            child: Text(
               'Log Out',
-              style: TextStyle(
-                color: AppColors.danger,
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                    color: Theme.of(dialogContext).colorScheme.error,
+                  ),
             ),
           ),
         ],
@@ -131,11 +131,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } on AuthException catch (e) {
       if (!mounted) return;
       setState(() => _isLoggingOut = false);
-      _showMessage(e.message);
+      showToast(context, e.message, ToastType.error);
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoggingOut = false);
-      _showMessage('Unable to log out right now. Please try again.');
+      showToast(
+        context,
+        'Unable to log out right now. Please try again.',
+        ToastType.error,
+      );
     }
   }
 
@@ -143,39 +147,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            RaknaLogo(size: 32),
-            SizedBox(width: 10),
+            const RaknaLogo(size: 32),
+            const SizedBox(width: 10),
             Text(
               'About Rakna',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
+              style: Theme.of(dialogContext)
+                  .dialogTheme
+                  .titleTextStyle
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
           ],
         ),
-        content: const Column(
+        content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Rakna helps drivers across Egypt discover nearby parking areas, check space availability, and reserve parking spots in advance with Pay at Parking in EGP.',
-              style: TextStyle(
-                fontSize: 14,
-                color: AppColors.textSecondary,
-                height: 1.45,
-              ),
+              style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                    height: 1.45,
+                  ),
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             Text(
               'Version ${AppStrings.appVersion}',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
+              style: Theme.of(dialogContext)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -189,25 +191,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final bottomClearance =
-        HomeBottomNavigation.barHeight +
-        HomeBottomNavigation.exploreOverhang +
-        bottomInset +
-        24;
-
+    final textTheme = Theme.of(context).textTheme;
     return ColoredBox(
       color: AppColors.surface,
       child: SingleChildScrollView(
-        padding: EdgeInsets.only(bottom: bottomClearance),
+        padding: const EdgeInsets.only(bottom: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -224,15 +214,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ProfileMenuSection(
+                    title: 'ABOUT',
+                    children: [
+                      ProfileMenuItem(
+                        icon: LucideIcons300.info,
+                        label: 'About Rakna',
+                        onTap: _showAboutDialog,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  ProfileMenuSection(
                     title: 'ACCOUNT',
                     children: [
                       ProfileMenuItem(
-                        icon: Icons.calendar_today_outlined,
-                        label: 'My Bookings',
-                        onTap: _isLoggingOut ? null : widget.onMyBookingsPressed,
-                      ),
-                      ProfileMenuItem(
-                        icon: Icons.logout,
+                        icon: LucideIcons300.logOut,
                         label: 'Log Out',
                         isDestructive: true,
                         showChevron: false,
@@ -242,21 +238,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  ProfileMenuSection(
-                    title: 'ABOUT',
-                    children: [
-                      ProfileMenuItem(
-                        icon: Icons.info_outline,
-                        label: 'About Rakna',
-                        onTap: _showAboutDialog,
-                      ),
-                      const ProfileMenuItem(
-                        icon: Icons.notes,
-                        label: 'App Version',
-                        trailingText: AppStrings.appVersion,
-                        showChevron: false,
-                      ),
-                    ],
+                  Center(
+                    child: Text(
+                      'Rakna · Version ${AppStrings.appVersion}',
+                      style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: AppColors.textHint),
+                    ),
                   ),
                 ],
               ),

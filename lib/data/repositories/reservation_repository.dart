@@ -8,16 +8,12 @@ import '../../core/utils/booking_utils.dart';
 import '../models/area_model.dart';
 import '../models/reservation_model.dart';
 import '../models/space_model.dart';
+import 'repository_helpers.dart';
 import 'space_repository.dart';
 
 /// Exception thrown by [ReservationRepository] with a user-readable message.
-class ReservationRepositoryException implements Exception {
-  const ReservationRepositoryException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+class ReservationRepositoryException extends RepositoryException {
+  const ReservationRepositoryException(super.message);
 }
 
 /// Exception thrown when another user reserves the same space for an
@@ -54,7 +50,6 @@ class SpaceAvailabilitySnapshot {
 /// Repository handling availability lookup, concurrency-safe booking creation,
 /// driver booking history, and cancellation in Cloud Firestore.
 class ReservationRepository {
-  static const Duration _operationTimeout = Duration(seconds: 10);
   static const Duration _submitPastTolerance = Duration(minutes: 2);
 
   final SpaceRepository _spaceRepository = SpaceRepository();
@@ -347,7 +342,9 @@ class ReservationRepository {
     });
   }
 
-  /// Returns all reservations belonging to [driverId], ordered newest first.
+  /// Returns all reservations belonging to [driverId], ordered newest
+  /// booked first (by `createdAt`, so a just-made booking tops the list
+  /// regardless of its scheduled start time).
   Future<List<ReservationModel>> getDriverReservations(String driverId) async {
     final normalizedDriverId = driverId.trim();
 
@@ -361,7 +358,10 @@ class ReservationRepository {
           .orderBy(FirestoreConstants.fieldStartTime, descending: true)
           .get();
 
-      return _parseReservationDocs(snapshot.docs);
+      // Client-side sort by booking time: ordering the query by createdAt
+      // would need a new composite index, and a driver's list is small.
+      return _parseReservationDocs(snapshot.docs)
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     });
   }
 
@@ -412,19 +412,10 @@ class ReservationRepository {
 
   List<ReservationModel> _parseReservationDocs(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
-  ) {
-    final reservations = <ReservationModel>[];
-    for (final doc in docs) {
-      try {
-        reservations.add(ReservationModel.fromMap(doc.data(), id: doc.id));
-      } catch (e) {
-        if (kDebugMode) {
-          debugPrint('Skipping malformed reservation ${doc.id}: $e');
-        }
-      }
-    }
-    return reservations;
-  }
+  ) => parseDocuments(
+    docs,
+    (doc) => ReservationModel.fromMap(doc.data(), id: doc.id),
+  );
 
   void _releaseLockSlot({
     required Transaction tx,
@@ -487,7 +478,7 @@ class ReservationRepository {
 
   Future<T> _runOperation<T>(String scope, Future<T> Function() action) async {
     try {
-      return await action().timeout(_operationTimeout);
+      return await action().timeout(firestoreTimeout);
     } on ReservationRepositoryException {
       rethrow;
     } on ArgumentError {
@@ -514,26 +505,21 @@ class ReservationRepository {
     }
   }
 
-  String _mapFirestoreError(String code) {
-    switch (code) {
-      case 'unavailable':
-        return 'Cannot reach booking service right now. Check your connection and try again.';
-      case 'deadline-exceeded':
-        return 'Reservation request timed out. Please try again.';
-      case 'permission-denied':
-        return 'You do not have permission to access this reservation.';
-      case 'unauthenticated':
-        return 'Please sign in again to make a reservation.';
-      case 'not-found':
-        return 'Requested reservation record was not found.';
-      case 'aborted':
-        return 'This space was updated concurrently. Please try again.';
-      case 'failed-precondition':
-        return 'Reservation query requires a Firestore index on reservations (driverId, startTime).';
-      default:
-        return 'Could not complete reservation request right now.';
-    }
-  }
+  String _mapFirestoreError(String code) => mapFirestoreError(
+    code,
+    unavailable:
+        'Cannot reach booking service right now. Check your connection and try again.',
+    timeout: 'Reservation request timed out. Please try again.',
+    permission: 'You do not have permission to access this reservation.',
+    unauthenticated: 'Please sign in again to make a reservation.',
+    fallback: 'Could not complete reservation request right now.',
+    extra: const {
+      'not-found': 'Requested reservation record was not found.',
+      'aborted': 'This space was updated concurrently. Please try again.',
+      'failed-precondition':
+          'Reservation query requires a Firestore index on reservations (driverId, startTime).',
+    },
+  );
 }
 
 class _LockSlot {

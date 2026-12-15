@@ -18,6 +18,8 @@ class StatusLoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (compact) {
       return Padding(
         padding:
@@ -37,10 +39,7 @@ class StatusLoadingView extends StatelessWidget {
               Expanded(
                 child: Text(
                   message!,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textBody,
-                  ),
+                  style: textTheme.bodyMedium?.copyWith(color: AppColors.textBody),
                 ),
               ),
             ],
@@ -58,10 +57,7 @@ class StatusLoadingView extends StatelessWidget {
           Text(
             message!,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 14,
-              color: AppColors.textSecondary,
-            ),
+            style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           ),
         ],
       ],
@@ -92,6 +88,8 @@ class StatusErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (compact) {
       return Padding(
         padding:
@@ -103,7 +101,7 @@ class StatusErrorView extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(fontSize: 13, color: AppColors.textBody),
+                style: textTheme.bodySmall?.copyWith(color: AppColors.textBody),
               ),
             ),
             if (onRetry != null)
@@ -125,7 +123,7 @@ class StatusErrorView extends StatelessWidget {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+          style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
         ),
         if (onRetry != null) ...[
           const SizedBox(height: 16),
@@ -185,6 +183,8 @@ class StatusEmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (compact) {
       return Padding(
         padding:
@@ -196,7 +196,7 @@ class StatusEmptyView extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(fontSize: 14, color: AppColors.textBody),
+                style: textTheme.bodyMedium?.copyWith(color: AppColors.textBody),
               ),
             ),
           ],
@@ -226,21 +226,14 @@ class StatusEmptyView extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
+          style: textTheme.titleLarge,
         ),
         if (subtitle != null) ...[
           const SizedBox(height: 6),
           Text(
             subtitle!,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 13.5,
-              color: AppColors.textSecondary,
-            ),
+            style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: colors.onSurfaceVariant),
           ),
         ],
         if (extra != null) ...[const SizedBox(height: 16), extra!],

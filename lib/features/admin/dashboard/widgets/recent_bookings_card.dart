@@ -28,8 +28,10 @@ class RecentBookingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
@@ -40,25 +42,18 @@ class RecentBookingsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Recent bookings',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: textTheme.titleLarge?.copyWith(fontSize: 17),
                     ),
                     SizedBox(height: 2),
                     Text(
                       'Latest reservations across all areas',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: colors.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -72,15 +67,12 @@ class RecentBookingsCard extends StatelessWidget {
                     vertical: 6,
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       'View all',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: textTheme.labelLarge,
                     ),
                     SizedBox(width: 2),
                     Icon(Icons.chevron_right_rounded, size: 18),
@@ -136,10 +128,16 @@ class RecentBookingsCard extends StatelessWidget {
               Expanded(flex: 3, child: _TableHeaderCell('DRIVER')),
               Expanded(flex: 2, child: _TableHeaderCell('AREA')),
               Expanded(flex: 1, child: _TableHeaderCell('SPACE')),
-              Expanded(flex: 2, child: _TableHeaderCell('TIME')),
-              Expanded(flex: 1, child: _TableHeaderCell('TOTAL')),
+              Expanded(flex: 2, child: _TableHeaderCell('SCHEDULE')),
               Expanded(
                 flex: 1,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _TableHeaderCell('TOTAL'),
+                ),
+              ),
+              Expanded(
+                flex: 2,
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: _TableHeaderCell('STATUS'),
@@ -165,14 +163,11 @@ class _TableHeaderCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Text(
       text,
-      style: const TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.4,
-        color: AppColors.textSecondary,
-      ),
+      style: textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant, letterSpacing: 0.4),
     );
   }
 }
@@ -184,7 +179,10 @@ class _RecentBookingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final reservation = data.reservation;
+    final dateText = BookingUtils.formatShortDate(reservation.startTime);
     final timeRange = BookingUtils.formatTimeRange(
       reservation.startTime,
       reservation.endTime,
@@ -192,7 +190,7 @@ class _RecentBookingRow extends StatelessWidget {
     final total = BookingUtils.formatEgp(reservation.totalPriceMinorUnits);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
         children: [
           Expanded(
@@ -209,11 +207,7 @@ class _RecentBookingRow extends StatelessWidget {
                   alignment: Alignment.center,
                   child: Text(
                     data.driverInitials,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
+                    style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w700, color: colors.primary),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -225,21 +219,14 @@ class _RecentBookingRow extends StatelessWidget {
                         data.driverName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
+                        style: textTheme.labelLarge,
                       ),
                       const SizedBox(height: 2),
                       Text(
                         data.driverEmail,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -253,7 +240,7 @@ class _RecentBookingRow extends StatelessWidget {
               data.areaName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13.5, color: AppColors.textBody),
+              style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: AppColors.textBody),
             ),
           ),
           Expanded(
@@ -271,11 +258,7 @@ class _RecentBookingRow extends StatelessWidget {
                 ),
                 child: Text(
                   data.spaceNumber,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -283,28 +266,24 @@ class _RecentBookingRow extends StatelessWidget {
           Expanded(
             flex: 2,
             child: Text(
-              timeRange,
+              '$dateText · $timeRange',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13.5,
-                color: AppColors.textSecondary,
-              ),
+              style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: colors.onSurfaceVariant, fontFeatures: [FontFeature.tabularFigures()]),
             ),
           ),
           Expanded(
             flex: 1,
-            child: Text(
-              total,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                total,
+                style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]),
               ),
             ),
           ),
           Expanded(
-            flex: 1,
+            flex: 2,
             child: Align(
               alignment: Alignment.centerRight,
               child: BookingStatusPill(status: data.displayStatus),

@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -40,21 +41,20 @@ class ParkingAreasCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 220),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: _buildContent(),
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+        border: Border.all(color: AppColors.cardBorder),
       ),
+      child: _buildContent(context),
     );
   }
 
-  Widget _buildContent() {
+  Widget _buildContent(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     if (isLoading) {
       return const StatusLoadingView(message: 'Loading areas...');
     }
@@ -68,13 +68,9 @@ class ParkingAreasCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text(
+            Text(
               'Parking areas',
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
-              ),
+              style: textTheme.bodySmall?.copyWith(fontSize: 13.5, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
             ),
             const Spacer(),
             Container(
@@ -86,7 +82,7 @@ class ParkingAreasCard extends StatelessWidget {
               ),
               alignment: Alignment.center,
               child: const Icon(
-                Icons.location_on_outlined,
+                LucideIcons300.mapPin,
                 size: 18,
                 color: AppColors.primary,
               ),
@@ -100,19 +96,12 @@ class ParkingAreasCard extends StatelessWidget {
           children: [
             Text(
               '$activeAreasCount',
-              style: const TextStyle(
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-              ),
+              style: textTheme.displayMedium,
             ),
             const SizedBox(width: 8),
             Text(
               '· $totalSpaces ${totalSpaces == 1 ? 'space' : 'spaces'}',
-              style: const TextStyle(
-                fontSize: 13.5,
-                color: AppColors.textSecondary,
-              ),
+              style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: colors.onSurfaceVariant),
             ),
           ],
         ),
@@ -130,28 +119,40 @@ class ParkingAreasCard extends StatelessWidget {
           Column(
             children: [
               for (var i = 0; i < topAreas.length; i++) ...[
-                if (i > 0) const SizedBox(height: 12),
-                Row(
+                if (i > 0) const SizedBox(height: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: Text(
-                        topAreas[i].area.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textPrimary,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            topAreas[i].area.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.labelLarge,
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 12),
+                        Text(
+                          '${topAreas[i].usedSpaces} / ${topAreas[i].totalSpaces} occupied',
+                          style: textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant, fontFeatures: [FontFeature.tabularFigures()]),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Text(
-                      '${topAreas[i].usedSpaces} / ${topAreas[i].totalSpaces}',
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textBody,
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: topAreas[i].totalSpaces > 0
+                            ? (topAreas[i].usedSpaces / topAreas[i].totalSpaces)
+                                  .clamp(0.0, 1.0)
+                            : 0,
+                        minHeight: 4,
+                        backgroundColor: AppColors.surfaceSubtle,
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          AppColors.primary,
+                        ),
                       ),
                     ),
                   ],

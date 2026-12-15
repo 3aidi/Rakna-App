@@ -57,6 +57,7 @@ class OnboardingScreen extends StatelessWidget {
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
+    final textTheme = Theme.of(context).textTheme;
                 return SingleChildScrollView(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
@@ -70,26 +71,17 @@ class OnboardingScreen extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.end,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text(
+                          Text(
                             'Find the best Rakna',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 32,
-                              fontWeight: FontWeight.bold,
-                              height: 1.25,
-                            ),
+                            style: textTheme.displayLarge?.copyWith(fontWeight: FontWeight.bold, color: Colors.white, height: 1.25),
                           ),
                           const SizedBox(height: 20),
-                          const Text(
+                          Text(
                             'Discover nearby parking areas, check live space '
                             'availability, and reserve your spot in advance.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: AppColors.borderStrong,
-                              fontSize: 15,
-                              height: 1.5,
-                            ),
+                            style: textTheme.bodyMedium?.copyWith(fontSize: 15, color: AppColors.borderStrong, height: 1.5),
                           ),
                           const SizedBox(height: 36),
                           PrimaryButton(
@@ -100,12 +92,9 @@ class OnboardingScreen extends StatelessWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Text(
+                              Text(
                                 'Already have an account? ',
-                                style: TextStyle(
-                                  color: AppColors.textHint,
-                                  fontSize: 14,
-                                ),
+                                style: textTheme.bodyMedium?.copyWith(color: AppColors.textHint),
                               ),
                               TextButton(
                                 onPressed: onSignIn,
@@ -115,13 +104,9 @@ class OnboardingScreen extends StatelessWidget {
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                 ),
-                                child: const Text(
+                                child: Text(
                                   AppStrings.signIn,
-                                  style: TextStyle(
-                                    color: Color.fromARGB(255, 13, 19, 190),
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                  style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: Color.fromARGB(255, 13, 19, 190)),
                                 ),
                               ),
                             ],

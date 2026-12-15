@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -20,6 +21,8 @@ class OverviewHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -27,22 +30,14 @@ class OverviewHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Overview',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                  height: 1.15,
-                ),
+                style: textTheme.displaySmall?.copyWith(height: 1.15),
               ),
               const SizedBox(height: 4),
               Text(
                 subtitleText,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  color: AppColors.textSecondary,
-                ),
+                style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: colors.onSurfaceVariant),
               ),
             ],
           ),
@@ -53,24 +48,21 @@ class OverviewHeader extends StatelessWidget {
           height: 44,
           child: TextField(
             controller: searchController,
-            style: const TextStyle(fontSize: 13.5, color: AppColors.textPrimary),
+            style: textTheme.bodySmall?.copyWith(fontSize: 13.5),
             decoration: InputDecoration(
-              hintText: 'Search',
-              hintStyle: const TextStyle(
-                fontSize: 13.5,
-                color: AppColors.textHint,
-              ),
+              hintText: 'Search bookings, drivers, or areas...',
+              hintStyle: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: AppColors.textHint),
               prefixIcon: const Icon(
-                Icons.search_rounded,
-                size: 19,
+                LucideIcons300.search,
+                size: 17,
                 color: AppColors.textHint,
               ),
               suffixIcon: hasSearchQuery
                   ? IconButton(
                       onPressed: searchController.clear,
                       icon: const Icon(
-                        Icons.close_rounded,
-                        size: 17,
+                        LucideIcons300.x,
+                        size: 16,
                         color: AppColors.textSecondary,
                       ),
                     )
@@ -101,9 +93,9 @@ class OverviewHeader extends StatelessWidget {
           child: ElevatedButton.icon(
             onPressed: onNewAreaPressed,
             icon: const Icon(Icons.add, size: 18),
-            label: const Text(
+            label: Text(
               'New area',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              style: textTheme.titleSmall,
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,

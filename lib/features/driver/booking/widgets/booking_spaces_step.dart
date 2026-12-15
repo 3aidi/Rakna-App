@@ -39,6 +39,8 @@ class BookingSpacesStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -61,22 +63,14 @@ class BookingSpacesStep extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${BookingUtils.formatShortDate(startLocal)} · ${BookingUtils.formatTimeRange(startLocal, endLocal)}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
               GestureDetector(
                 onTap: onEditTime,
-                child: const Text(
+                child: Text(
                   'Edit',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
-                  ),
+                  style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold, color: colors.primary),
                 ),
               ),
             ],
@@ -115,6 +109,7 @@ class BookingSpacesStep extends StatelessWidget {
               childAspectRatio: 1,
             ),
             itemBuilder: (context, index) {
+    final textTheme = Theme.of(context).textTheme;
               final space = snapshot.spaces[index];
               final isTaken =
                   space.id == null || snapshot.takenSpaceIds.contains(space.id);
@@ -156,11 +151,7 @@ class BookingSpacesStep extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         space.spaceNumber,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: textColor,
-                        ),
+                        style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold, color: textColor),
                       ),
                     ),
                   ),
@@ -171,12 +162,12 @@ class BookingSpacesStep extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         if (selectedSpace == null)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Text(
               'Tap a free space to review your booking',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
           )
         else
@@ -209,6 +200,8 @@ class BookingNoSpacesStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -237,11 +230,7 @@ class BookingNoSpacesStep extends StatelessWidget {
               ),
               child: Text(
                 '${BookingUtils.formatShortDate(startLocal)} · ${BookingUtils.formatTimeRange(startLocal, endLocal)}',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.danger,
-                ),
+                style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: colors.error),
               ),
             ),
           ),
@@ -268,6 +257,8 @@ class _LegendDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -283,7 +274,7 @@ class _LegendDot extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
         ),
       ],
     );
