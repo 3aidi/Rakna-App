@@ -3,10 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
-import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../admin_reservation_helpers.dart';
-import '../../widgets/booking_status_pill.dart';
+import 'reservation_row.dart';
 
 /// Filter chips for the Admin Reservations table.
 enum ReservationFilterTab { all, active, upcoming, completed, cancelled }
@@ -306,23 +305,23 @@ class ReservationsTableCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
           child: const Row(
             children: [
-              Expanded(flex: 3, child: _HeaderCell('DRIVER')),
-              Expanded(flex: 2, child: _HeaderCell('AREA')),
-              Expanded(flex: 1, child: _HeaderCell('SPACE')),
-              Expanded(flex: 1, child: _HeaderCell('DATE')),
-              Expanded(flex: 2, child: _HeaderCell('TIME')),
+              Expanded(flex: 3, child: ReservationHeaderCell('DRIVER')),
+              Expanded(flex: 2, child: ReservationHeaderCell('AREA')),
+              Expanded(flex: 1, child: ReservationHeaderCell('SPACE')),
+              Expanded(flex: 1, child: ReservationHeaderCell('DATE')),
+              Expanded(flex: 2, child: ReservationHeaderCell('TIME')),
               Expanded(
                 flex: 1,
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: _HeaderCell('TOTAL'),
+                  child: ReservationHeaderCell('TOTAL'),
                 ),
               ),
               Expanded(
                 flex: 2,
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: _HeaderCell('STATUS'),
+                  child: ReservationHeaderCell('STATUS'),
                 ),
               ),
             ],
@@ -331,7 +330,7 @@ class ReservationsTableCard extends StatelessWidget {
         const Divider(height: 1, color: AppColors.cardBorder),
         for (var i = 0; i < items.length; i++) ...[
           if (i > 0) const Divider(height: 1, color: AppColors.cardBorder),
-          _DenseReservationRow(item: items[i]),
+          DenseReservationRow(item: items[i]),
         ],
         const Divider(height: 1, color: AppColors.cardBorder),
         Container(
@@ -343,153 +342,6 @@ class ReservationsTableCard extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _HeaderCell extends StatelessWidget {
-  const _HeaderCell(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    return Text(
-      text,
-      style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant, letterSpacing: 0.4),
-    );
-  }
-}
-
-class _DenseReservationRow extends StatelessWidget {
-  const _DenseReservationRow({required this.item});
-
-  final AdminReservationItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    final reservation = item.reservation;
-
-    return Container(
-      constraints: const BoxConstraints(minHeight: 44),
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-      child: Row(
-        children: [
-              Expanded(
-                flex: 3,
-                child: Row(
-                  children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primaryTint,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        item.driverInitials,
-                        style: textTheme.labelSmall?.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: colors.primary),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            item.driverName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-                          ),
-                          Text(
-                            item.driverEmail,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.normal, color: colors.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  item.areaName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(color: item.areaName == 'Unknown area' ? AppColors.textHint : AppColors.textBody, fontStyle: item.areaName == 'Unknown area' ? FontStyle.italic : FontStyle.normal),
-                ),
-              ),
-              Expanded(
-                flex: 1,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceSubtle,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      item.spaceNumber,
-                      style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 1,
-                child: Text(
-                  BookingUtils.formatShortDate(reservation.startTime),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: colors.onSurfaceVariant),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  BookingUtils.formatTimeRange(
-                    reservation.startTime,
-                    reservation.endTime,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: colors.onSurfaceVariant),
-                ),
-              ),
-              Expanded(
-                flex: 1,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    BookingUtils.formatEgp(reservation.totalPriceMinorUnits),
-                    style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: item.displayStatus == BookingDisplayStatus.cancelled ? AppColors.textHint : AppColors.textPrimary, fontFeatures: const [FontFeature.tabularFigures()], decoration: item.displayStatus == BookingDisplayStatus.cancelled ? TextDecoration.lineThrough : null),
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: BookingStatusPill(status: item.displayStatus),
-                ),
-              ),
-            ],
-          ),
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/map_constants.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/admin_area_repository.dart';
+import 'area_location_picker.dart';
 
 /// Validated form values submitted from [AreaFormDialog].
 class AreaFormValues {
@@ -260,15 +261,6 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     return null;
   }
 
-  void _zoomPicker(double delta) {
-    final camera = _pickerMapController.camera;
-    final nextZoom = (camera.zoom + delta).clamp(
-      MapConstants.minZoom,
-      MapConstants.maxZoom,
-    );
-    _pickerMapController.move(camera.center, nextZoom);
-  }
-
   InputDecoration _fieldDecoration(String label, {String? hint}) {
     return InputDecoration(
       labelText: label,
@@ -352,110 +344,11 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(1),
-                      child: RepaintBoundary(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(11),
-                          child: SizedBox(
-                            height: 220,
-                            child: Stack(
-                              children: [
-                                FlutterMap(
-                                  mapController: _pickerMapController,
-                                  options: MapOptions(
-                                    initialCenter: _initialMapCenter,
-                                    initialZoom: MapConstants.defaultZoom,
-                                    minZoom: MapConstants.minZoom,
-                                    maxZoom: MapConstants.maxZoom,
-                                    interactionOptions:
-                                        const InteractionOptions(
-                                      flags: InteractiveFlag.all &
-                                          ~InteractiveFlag.rotate,
-                                    ),
-                                    onTap: _handleMapTap,
-                                  ),
-                                  children: [
-                                    TileLayer(
-                                      urlTemplate:
-                                          MapConstants.maptilerTileUrl,
-                                      userAgentPackageName: MapConstants
-                                          .tileUserAgentPackageName,
-                                      tileDisplay:
-                                          const TileDisplay.instantaneous(),
-                                    ),
-                                    if (_mapPoint != null)
-                                      MarkerLayer(
-                                        markers: [
-                                          Marker(
-                                            point: _mapPoint!,
-                                            width: 40,
-                                            height: 40,
-                                            child: const Icon(
-                                              Icons.location_pin,
-                                              size: 40,
-                                              color: AppColors.primary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                  ],
-                                ),
-                                if (_mapPoint == null)
-                                  Positioned(
-                                    left: 10,
-                                    top: 10,
-                                    child: IgnorePointer(
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withValues(
-                                            alpha: 0.92,
-                                          ),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                          border: Border.all(
-                                            color: AppColors.border,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          'No pin placed yet',
-                                          style: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                Positioned(
-                                  right: 10,
-                                  top: 10,
-                                  child: Column(
-                                    children: [
-                                      _MapZoomButton(
-                                        icon: LucideIcons300.plus,
-                                        onTap: () => _zoomPicker(1),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      _MapZoomButton(
-                                        icon: LucideIcons300.minus,
-                                        onTap: () => _zoomPicker(-1),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                  AreaLocationPicker(
+                    mapController: _pickerMapController,
+                    initialCenter: _initialMapCenter,
+                    point: _mapPoint,
+                    onTap: _handleMapTap,
                   ),
                   const SizedBox(height: 14),
                   Row(
@@ -610,35 +503,6 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                 : Text(_isEditing ? 'Save Changes' : 'Create Area'),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _MapZoomButton extends StatelessWidget {
-  const _MapZoomButton({required this.icon, required this.onTap});
-
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.94),
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          width: 28,
-          height: 28,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.border),
-          ),
-          alignment: Alignment.center,
-          child: Icon(icon, size: 15, color: AppColors.textPrimary),
-        ),
       ),
     );
   }
