@@ -9,7 +9,6 @@ import '../../features/admin/parking/screens/admin_areas_screen.dart';
 import '../../features/admin/reservations/screens/admin_reservations_screen.dart';
 import '../../features/authentication/screens/admin_forgot_password_screen.dart';
 import '../../features/authentication/screens/admin_login_screen.dart';
-import '../../features/authentication/screens/auth_action_screen.dart';
 
 /// Route configuration and access guard for the Admin web dashboard.
 class AdminRouter {
@@ -17,19 +16,17 @@ class AdminRouter {
 
   static const String loginRoute = '/login';
   static const String forgotPasswordRoute = '/forgot-password';
-  static const String authActionRoute = '/auth/action';
   static const String dashboardRoute = '/dashboard';
   static const String areasRoute = '/areas';
   static const String reservationsRoute = '/reservations';
 
   /// Returns the startup route based on verified admin authentication
-  /// state, preserving a forgot-password or email-action deep link
-  /// (including its query string) when the app was opened from one.
+  /// state, preserving a forgot-password deep link when the app was
+  /// opened from one.
   static String resolveInitialRoute({required bool isAdminAuthenticated}) {
     final fragment = Uri.base.fragment;
     final fragmentPath = Uri.tryParse(fragment)?.path ?? '';
-    if (fragmentPath == forgotPasswordRoute ||
-        fragmentPath == authActionRoute) {
+    if (fragmentPath == forgotPasswordRoute) {
       return fragment;
     }
     return isAdminAuthenticated ? dashboardRoute : loginRoute;
@@ -48,8 +45,8 @@ class AdminRouter {
   }) {
     final isAdmin = isVerifiedAdmin();
 
-    // Route names may carry a query string (email action links), so
-    // match on the path portion only.
+    // Route names may carry a query string, so match on the path
+    // portion only.
     final routeUri = Uri.tryParse(settings.name ?? '');
     final routePath = routeUri?.path ?? settings.name;
 
@@ -57,12 +54,6 @@ class AdminRouter {
       case forgotPasswordRoute:
         return _buildForgotPasswordRoute(
           settings,
-          authRepository: authRepository,
-        );
-      case authActionRoute:
-        return _buildAuthActionRoute(
-          settings,
-          routeUri: routeUri,
           authRepository: authRepository,
         );
       case dashboardRoute:
@@ -163,36 +154,6 @@ class AdminRouter {
       settings: settings,
       builder: (context) => AdminForgotPasswordScreen(
         authRepository: authRepository,
-        onBackToSignIn: () =>
-            Navigator.of(context).pushReplacementNamed(loginRoute),
-      ),
-    );
-  }
-
-  static Route<dynamic> _buildAuthActionRoute(
-    RouteSettings settings, {
-    required Uri? routeUri,
-    required AuthRepository authRepository,
-  }) {
-    // Parameters normally arrive in the route name query string
-    // (/#/auth/action?mode=...&oobCode=...). Fall back to parsing the
-    // browser URL fragment, then the top-level query, so a hand-built
-    // link still works however it was opened.
-    var params = routeUri?.queryParameters ?? const <String, String>{};
-    if (params.isEmpty) {
-      params =
-          Uri.tryParse(Uri.base.fragment)?.queryParameters ??
-          const <String, String>{};
-    }
-    if (params.isEmpty) {
-      params = Uri.base.queryParameters;
-    }
-    return MaterialPageRoute<void>(
-      settings: settings,
-      builder: (context) => AuthActionScreen(
-        authRepository: authRepository,
-        mode: params['mode'],
-        oobCode: params['oobCode'],
         onBackToSignIn: () =>
             Navigator.of(context).pushReplacementNamed(loginRoute),
       ),
