@@ -17,6 +17,7 @@ import '../../../../data/repositories/area_repository.dart';
 import '../../../../data/repositories/auth_repository.dart';
 import '../../../../data/repositories/reservation_repository.dart';
 import '../../../../data/repositories/space_repository.dart';
+import '../../../authentication/screens/verify_email_screen.dart';
 import '../../booking/widgets/booking_bottom_sheet.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../reservations/widgets/my_bookings_view.dart';
@@ -245,7 +246,36 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String? _currentDriverId() => FirebaseAuth.instance.currentUser?.uid;
 
+  /// Hard gate: booking requires a verified email. Reloads the user so
+  /// a stale cached flag is never trusted; unverified drivers (or a
+  /// failed check, e.g. offline) go to the verification screen instead
+  /// of booking, and only a confirmed verification lets them through.
+  Future<bool> _ensureEmailVerified() async {
+    bool verified;
+    try {
+      verified = await _authRepository.reloadAndCheckEmailVerified();
+    } catch (_) {
+      verified = false;
+    }
+    if (verified) return true;
+    if (!mounted) return false;
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (routeContext) => VerifyEmailScreen(
+          authRepository: _authRepository,
+          email: _authRepository.currentUserEmail ?? '',
+          showContinueWithoutVerifying: false,
+          onContinue: () => Navigator.of(routeContext).pop(false),
+          onVerified: () => Navigator.of(routeContext).pop(true),
+        ),
+      ),
+    );
+    return result ?? false;
+  }
+
   Future<void> _openBookingSheet(AreaModel area) async {
+    if (!await _ensureEmailVerified()) return;
+    if (!mounted) return;
     final viewBookings = await BookingBottomSheet.show(
       context,
       area: area,

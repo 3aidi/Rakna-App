@@ -9,23 +9,35 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_page_scaffold.dart';
 
-/// Post-registration email verification waiting step for drivers.
+/// Email verification waiting step for drivers.
 ///
 /// Sends the Firebase verification email on arrival and lets the driver
-/// resend it (60 second cooldown) or confirm verification. This step is
-/// optional: the driver can continue into the app unverified, and
-/// sign-in, browsing, and booking are never blocked by it.
+/// resend it (60 second cooldown) or confirm verification. Shown after
+/// registration (where the driver may continue unverified to browse) and
+/// as a hard gate before booking: booking requires a verified email,
+/// while sign-in and browsing are never blocked.
 class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({
     super.key,
     required this.authRepository,
     required this.email,
     required this.onContinue,
+    this.onVerified,
+    this.showContinueWithoutVerifying = true,
   });
 
   final AuthRepository authRepository;
   final String email;
   final VoidCallback onContinue;
+
+  /// Called when verification is confirmed. Defaults to [onContinue];
+  /// the booking gate passes this to resume into booking, while
+  /// [onContinue] there only goes back.
+  final VoidCallback? onVerified;
+
+  /// False when shown as the booking gate: no unverified way through,
+  /// only verify or go back.
+  final bool showContinueWithoutVerifying;
 
   @override
   State<VerifyEmailScreen> createState() => _VerifyEmailScreenState();
@@ -99,7 +111,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
           await widget.authRepository.reloadAndCheckEmailVerified();
       if (!mounted) return;
       if (verified) {
-        widget.onContinue();
+        (widget.onVerified ?? widget.onContinue)();
       } else {
         showToast(
           context,
@@ -149,7 +161,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
           const SizedBox(height: AppDimensions.spacingMd),
           Text(
             'Check your inbox (and spam folder), tap the verification '
-            'link, then come back here.',
+            'link, then come back here. Booking a spot requires a '
+            'verified email.',
             textAlign: TextAlign.center,
             style: textTheme.bodyMedium?.copyWith(
               color: colors.onSurfaceVariant,
@@ -174,11 +187,13 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                   : 'Resend email',
             ),
           ),
-          const SizedBox(height: 8),
-          TextButton(
-            onPressed: widget.onContinue,
-            child: const Text('Continue without verifying'),
-          ),
+          if (widget.showContinueWithoutVerifying) ...[
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: widget.onContinue,
+              child: const Text('Continue without verifying'),
+            ),
+          ],
         ],
       ),
     );
