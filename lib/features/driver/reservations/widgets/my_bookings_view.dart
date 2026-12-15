@@ -306,13 +306,13 @@ class _MyBookingsViewState extends State<MyBookingsView> {
 
     final nowUtc = DateTime.now().toUtc();
     final filtered = _reservations
-        .where((r) {
-          final status = r.effectiveStatus(now: nowUtc);
-          final isUpcoming =
-              status == ReservationStatus.confirmed ||
-              status == ReservationStatus.pending;
-          return _showUpcoming ? isUpcoming : !isUpcoming;
-        })
+        .where(
+          (r) =>
+              _showUpcoming ==
+              BookingUtils.reservationBlocksAvailability(
+                r.effectiveStatus(now: nowUtc),
+              ),
+        )
         .toList(growable: false);
 
     if (filtered.isEmpty) {
