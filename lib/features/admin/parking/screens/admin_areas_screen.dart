@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
@@ -15,7 +14,9 @@ import '../../../../data/repositories/admin_area_repository.dart';
 import '../../../../data/repositories/auth_repository.dart';
 import '../../widgets/admin_icon_rail.dart';
 import '../../widgets/admin_shell_scaffold.dart';
+import '../widgets/admin_area_row.dart';
 import '../widgets/area_form_dialog.dart';
+import '../widgets/areas_summary_strip.dart';
 
 /// Admin web screen for viewing, adding, and editing parking areas.
 class AdminAreasScreen extends StatefulWidget {
@@ -215,7 +216,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
             _buildToolbar(context),
             if (!_isLoading && _errorMessage == null && _areas.isNotEmpty) ...[
               const SizedBox(height: 16),
-              _buildSummaryStrip(context),
+              AreasSummaryStrip(areas: _areas),
             ],
             const SizedBox(height: 16),
             _buildBody(context),
@@ -371,7 +372,13 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
           const Divider(height: 1, color: AppColors.cardBorder),
           for (var i = 0; i < _areas.length; i++) ...[
             if (i > 0) const Divider(height: 1, color: AppColors.cardBorder),
-            _buildAreaRow(context, _areas[i]),
+            AdminAreaRow(
+              area: _areas[i],
+              isDeleting: _deletingAreaId != null &&
+                  _deletingAreaId == _areas[i].id,
+              onEdit: () => _handleEditArea(_areas[i]),
+              onDelete: () => _handleDeleteArea(_areas[i]),
+            ),
           ],
           const Divider(height: 1, color: AppColors.cardBorder),
           Container(
@@ -381,179 +388,6 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
               'Showing ${_areas.length} of ${_areas.length} '
               '${_areas.length == 1 ? 'area' : 'areas'}',
               style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSummaryStrip(BuildContext context) {
-    final totalSpaces = _areas.fold<int>(0, (s, a) => s + a.totalSpaces);
-    final avgMinor = _areas.isEmpty
-        ? 0
-        : (_areas.fold<int>(0, (s, a) => s + a.hourlyRateMinorUnits) /
-                  _areas.length)
-              .round();
-    return Row(
-      children: [
-        Expanded(
-          child: _SummaryStatCard(
-            label: 'Total Areas',
-            value: '${_areas.length}',
-            icon: LucideIcons300.mapPin,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _SummaryStatCard(
-            label: 'Total Capacity',
-            value: '$totalSpaces spaces',
-            icon: LucideIcons300.car,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _SummaryStatCard(
-            label: 'Avg Hourly Rate',
-            value: '${BookingUtils.formatEgp(avgMinor)} / hr',
-            icon: LucideIcons300.banknote,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAreaRow(BuildContext context, AreaModel area) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    final isDeleting = _deletingAreaId != null && _deletingAreaId == area.id;
-    final rateLabel =
-        '${BookingUtils.formatEgp(area.hourlyRateMinorUnits)} / hr';
-    final isActive = area.status == ParkingAreaStatus.active;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 4,
-            child: Text(
-              area.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.titleSmall,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 4,
-            child: Text(
-              area.address,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: colors.onSurfaceVariant),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 3,
-            child: Text(
-              rateLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.labelLarge?.copyWith(fontFeatures: [FontFeature.tabularFigures()]),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 2,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                '${area.totalSpaces}',
-                style: textTheme.labelLarge?.copyWith(fontFeatures: [FontFeature.tabularFigures()]),
-              ),
-            ),
-          ),
-          const SizedBox(width: 24),
-          Expanded(
-            flex: 3,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: isActive
-                      ? AppColors.successSoft
-                      : AppColors.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  isActive ? 'Active' : 'Inactive',
-                  style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: isActive ? AppColors.success : AppColors.textSecondary),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 5,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: isDeleting ? null : () => _handleEditArea(area),
-                  icon: const Icon(LucideIcons300.pencil, size: 14),
-                  label: const Text('Edit'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
-                    side: const BorderSide(color: AppColors.border),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                TextButton.icon(
-                  onPressed: isDeleting ? null : () => _handleDeleteArea(area),
-                  icon: isDeleting
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.danger,
-                          ),
-                        )
-                      : const Icon(
-                          LucideIcons300.trash2,
-                          size: 15,
-                          color: AppColors.danger,
-                        ),
-                  label: Text(
-                    'Delete',
-                    style: textTheme.bodyMedium?.copyWith(color: colors.error),
-                  ),
-                  style: TextButton.styleFrom(
-                    backgroundColor: AppColors.dangerSoft,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
-              ],
             ),
           ),
         ],
@@ -571,61 +405,6 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
       ),
       alignment: Alignment.center,
       child: child,
-    );
-  }
-}
-
-class _SummaryStatCard extends StatelessWidget {
-  const _SummaryStatCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            alignment: Alignment.center,
-            child: Icon(icon, size: 18, color: AppColors.primary),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: textTheme.bodySmall?.copyWith(fontSize: 12, color: colors.onSurfaceVariant),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: textTheme.titleLarge?.copyWith(fontSize: 17, fontFeatures: [FontFeature.tabularFigures()]),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

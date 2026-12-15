@@ -25,8 +25,8 @@ import '../../shell/widgets/greeting_header.dart';
 import '../../shell/widgets/home_bottom_navigation.dart';
 import '../home_map_helpers.dart';
 import '../widgets/home_map_overlays.dart';
+import '../widgets/home_map_view.dart';
 import '../widgets/parking_details_card.dart';
-import '../widgets/parking_marker.dart';
 import '../widgets/parking_search_bar.dart';
 import '../widgets/search_suggestions_panel.dart';
 
@@ -58,12 +58,6 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isSearchOpen = false;
   String _searchQuery = '';
   Timer? _searchDebounce;
-
-  // Cached marker list: rebuilt only when the areas list instance or the
-  // selection changes, not on every screen rebuild.
-  List<Marker>? _cachedMarkers;
-  List<AreaModel>? _cachedMarkersAreas;
-  String? _cachedMarkersSelectedKey;
 
   String? _selectedAreaKey;
   LatLng? _currentLocation;
@@ -337,46 +331,13 @@ class _HomeScreenState extends State<HomeScreen> {
         fit: StackFit.expand,
         children: [
           Positioned.fill(
-            child: FlutterMap(
+            child: HomeMapView(
               mapController: _mapController,
-              options: MapOptions(
-                initialCenter: MapConstants.defaultEgyptCenter,
-                initialZoom: MapConstants.defaultZoom,
-                minZoom: MapConstants.minZoom,
-                maxZoom: MapConstants.maxZoom,
-                onTap: (_, _) {
-                  if (_isSearchOpen || _searchFocusNode.hasFocus) {
-                    _closeSearch();
-                  }
-                  if (_selectedAreaKey != null) {
-                    setState(() => _selectedAreaKey = null);
-                  }
-                },
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: MapConstants.maptilerTileUrl,
-                  userAgentPackageName: MapConstants.tileUserAgentPackageName,
-                  evictErrorTileStrategy: EvictErrorTileStrategy.notVisible,
-                  // No fade-in animation per tile while panning, and load
-                  // a wider ring around the viewport so fast pans don't
-                  // outrun tile loading.
-                  tileDisplay: const TileDisplay.instantaneous(),
-                  panBuffer: 2,
-                ),
-                MarkerLayer(markers: _buildParkingMarkers()),
-                if (_currentLocation != null)
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: _currentLocation!,
-                        width: 28,
-                        height: 28,
-                        child: const CurrentLocationMarker(),
-                      ),
-                    ],
-                  ),
-              ],
+              areas: _areas,
+              selectedAreaKey: _selectedAreaKey,
+              currentLocation: _currentLocation,
+              onMapTap: _handleMapTap,
+              onMarkerTap: _handleMarkerTap,
             ),
           ),
           Positioned(
@@ -561,37 +522,16 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  List<Marker> _buildParkingMarkers() {
-    final cached = _cachedMarkers;
-    if (cached != null &&
-        identical(_cachedMarkersAreas, _areas) &&
-        _cachedMarkersSelectedKey == _selectedAreaKey) {
-      return cached;
+  void _handleMapTap() {
+    if (_isSearchOpen || _searchFocusNode.hasFocus) {
+      _closeSearch();
     }
+    if (_selectedAreaKey != null) {
+      setState(() => _selectedAreaKey = null);
+    }
+  }
 
-    final markers = _areas
-        .map((area) {
-          final key = HomeMapHelpers.areaKey(area);
-          final isSelected = _selectedAreaKey == key;
-          return Marker(
-            point: LatLng(area.latitude, area.longitude),
-            width: isSelected ? 48 : 40,
-            height: isSelected ? 54 : 46,
-            // Pin tip is at the bottom of the marker box, so anchor the
-            // box by its bottom center: the tip lands on the area point.
-            alignment: Alignment.bottomCenter,
-            child: GestureDetector(
-              onTap: () =>
-                  setState(() => _selectedAreaKey = isSelected ? null : key),
-              child: ParkingMarkerPin(isSelected: isSelected),
-            ),
-          );
-        })
-        .toList(growable: false);
-
-    _cachedMarkers = markers;
-    _cachedMarkersAreas = _areas;
-    _cachedMarkersSelectedKey = _selectedAreaKey;
-    return markers;
+  void _handleMarkerTap(String key, {required bool isSelected}) {
+    setState(() => _selectedAreaKey = isSelected ? null : key);
   }
 }

@@ -5,6 +5,8 @@ import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/reservation_repository.dart';
+import 'booking_availability_indicator.dart';
+import 'booking_date_strip.dart';
 import 'booking_sheet_widgets.dart';
 
 /// Step 1 of the booking sheet: date strip, 24h minute-precise start time
@@ -56,8 +58,6 @@ class BookingTimeStep extends StatelessWidget {
   final ValueChanged<int> onDurationChanged;
   final VoidCallback onSeeSpacesPressed;
   final VoidCallback onClose;
-
-  bool _isPastDate(DateTime day) => day.isBefore(todayDateOnly);
 
   @override
   Widget build(BuildContext context) {
@@ -118,62 +118,11 @@ class BookingTimeStep extends StatelessWidget {
                   trailing: BookingUtils.formatMonthYear(selectedDate),
                 ),
                 const SizedBox(height: 8),
-                SizedBox(
-                  height: 66,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: dateOptions.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-    final textTheme = Theme.of(context).textTheme;
-                      final day = dateOptions[index];
-                      final isPast = _isPastDate(day);
-                      final isToday = day == todayDateOnly;
-                      final isSelected =
-                          !isPast &&
-                          day.year == selectedDate.year &&
-                          day.month == selectedDate.month &&
-                          day.day == selectedDate.day;
-
-                      return GestureDetector(
-                        onTap: isPast ? null : () => onDateSelected(day),
-                        child: Container(
-                          width: 54,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.primary
-                                : (isPast
-                                      ? AppColors.surfaceLight
-                                      : Colors.white),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: isSelected
-                                  ? AppColors.primary
-                                  : (isPast
-                                        ? AppColors.surfaceSubtle
-                                        : AppColors.border),
-                            ),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                isToday
-                                    ? 'Today'
-                                    : BookingUtils.formatWeekday(day),
-                                style: textTheme.labelSmall?.copyWith(fontSize: 11, color: isSelected ? Colors.white.withValues(alpha: 0.9) : (isPast ? AppColors.borderStrong : AppColors.textSecondary)),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${day.day}',
-                                style: textTheme.titleMedium?.copyWith(color: isSelected ? Colors.white : (isPast ? AppColors.borderStrong : AppColors.textPrimary)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+                BookingDateStrip(
+                  dateOptions: dateOptions,
+                  todayDateOnly: todayDateOnly,
+                  selectedDate: selectedDate,
+                  onDateSelected: onDateSelected,
                 ),
                 const SizedBox(height: 14),
                 const BookingSectionTitle(
@@ -340,11 +289,13 @@ class BookingTimeStep extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                _buildAvailabilityIndicator(
-                  context,
-                  startHHmm,
-                  endHHmm,
-                  crossesMidnight,
+                BookingAvailabilityIndicator(
+                  isCheckingAvailability: isCheckingAvailability,
+                  availability: availability,
+                  availabilityError: availabilityError,
+                  startHHmm: startHHmm,
+                  endHHmm: endHHmm,
+                  crossesMidnight: crossesMidnight,
                 ),
               ],
             ),
@@ -357,135 +308,6 @@ class BookingTimeStep extends StatelessWidget {
           onPressed: isCheckingAvailability ? null : onSeeSpacesPressed,
         ),
       ],
-    );
-  }
-
-  Widget _buildAvailabilityIndicator(
-    BuildContext context,
-    String startHHmm,
-    String endHHmm,
-    bool crossesMidnight,
-  ) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    final rangeText = crossesMidnight
-        ? '$startHHmm – $endHHmm (+1d)'
-        : '$startHHmm – $endHHmm';
-
-    if (isCheckingAvailability) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceSubtle,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.primary,
-              ),
-            ),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Checking availability...',
-                style: textTheme.bodySmall?.copyWith(fontSize: 12.5, color: colors.onSurfaceVariant),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (availabilityError != null) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.dangerSoft,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.dangerBorder),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.error_outline, size: 16, color: AppColors.danger),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                availabilityError!,
-                style: textTheme.labelMedium?.copyWith(color: colors.error),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final snapshot = availability;
-    if (snapshot == null) {
-      return const SizedBox.shrink();
-    }
-
-    if (!snapshot.hasAvailableSpaces) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.dangerSoft,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.dangerBorder),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.event_busy, size: 16, color: AppColors.danger),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'No spaces available',
-                style: textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: colors.error),
-              ),
-            ),
-            Text(
-              rangeText,
-              style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: colors.error),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.successSoft,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.successBorder),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: const BoxDecoration(
-              color: AppColors.successAccent,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              '${snapshot.availableCount} of ${snapshot.totalCount} spaces available',
-              style: textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: colors.tertiary),
-            ),
-          ),
-          Text(
-            rangeText,
-            style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: colors.tertiary),
-          ),
-        ],
-      ),
     );
   }
 }
