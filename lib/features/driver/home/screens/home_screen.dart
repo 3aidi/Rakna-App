@@ -343,12 +343,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   userAgentPackageName: MapConstants.tileUserAgentPackageName,
                   evictErrorTileStrategy: EvictErrorTileStrategy.notVisible,
                 ),
-                const RichAttributionWidget(
-                  attributions: [
-                    TextSourceAttribution('© MapTiler'),
-                    TextSourceAttribution('© OpenStreetMap contributors'),
-                  ],
-                ),
                 MarkerLayer(markers: _buildParkingMarkers()),
                 if (_currentLocation != null)
                   MarkerLayer(
