@@ -27,7 +27,7 @@ class AdminReservationItem {
   final String driverName;
   final String driverEmail;
   final String driverInitials;
-  final DashboardBookingDisplayStatus displayStatus;
+  final BookingDisplayStatus displayStatus;
 
   /// Case-insensitive match of normalized [query] (trimmed, lower-cased)
   /// against the searchable fields. The Overview search also matches the
@@ -123,7 +123,7 @@ class AdminReservationHelpers {
             driverName: driverName,
             driverEmail: driverEmail,
             driverInitials: initials,
-            displayStatus: classifyAdminBookingStatus(reservation, nowUtc),
+            displayStatus: classifyBookingStatus(reservation, nowUtc),
           );
         })
         .toList(growable: false);

@@ -477,7 +477,7 @@ class _DenseReservationRow extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: Text(
                     BookingUtils.formatEgp(reservation.totalPriceMinorUnits),
-                    style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: item.displayStatus == DashboardBookingDisplayStatus.cancelled ? AppColors.textHint : AppColors.textPrimary, fontFeatures: const [FontFeature.tabularFigures()], decoration: item.displayStatus == DashboardBookingDisplayStatus.cancelled ? TextDecoration.lineThrough : null),
+                    style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: item.displayStatus == BookingDisplayStatus.cancelled ? AppColors.textHint : AppColors.textPrimary, fontFeatures: const [FontFeature.tabularFigures()], decoration: item.displayStatus == BookingDisplayStatus.cancelled ? TextDecoration.lineThrough : null),
                   ),
                 ),
               ),

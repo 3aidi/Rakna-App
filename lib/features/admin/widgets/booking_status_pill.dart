@@ -1,62 +1,41 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../data/models/reservation_model.dart';
+import '../../../core/utils/booking_utils.dart';
 
-/// Display classification used for Admin reservation status badges and filters.
-enum DashboardBookingDisplayStatus { active, upcoming, completed, cancelled }
-
-/// Classifies [reservation] relative to [nowUtc] into Active, Upcoming,
-/// Completed, or Cancelled.
-DashboardBookingDisplayStatus classifyAdminBookingStatus(
-  ReservationModel reservation,
-  DateTime nowUtc,
-) {
-  final effective = reservation.effectiveStatus(now: nowUtc);
-  switch (effective) {
-    case ReservationStatus.cancelled:
-      return DashboardBookingDisplayStatus.cancelled;
-    case ReservationStatus.completed:
-      return DashboardBookingDisplayStatus.completed;
-    case ReservationStatus.pending:
-    case ReservationStatus.confirmed:
-      if (reservation.startTime.isAfter(nowUtc)) {
-        return DashboardBookingDisplayStatus.upcoming;
-      }
-      return DashboardBookingDisplayStatus.active;
-  }
-}
+export '../../../core/utils/booking_utils.dart'
+    show BookingDisplayStatus, classifyBookingStatus;
 
 /// Shared status pill badge rendered in Admin Overview and Reservations views.
 class BookingStatusPill extends StatelessWidget {
   const BookingStatusPill({super.key, required this.status});
 
-  final DashboardBookingDisplayStatus status;
+  final BookingDisplayStatus status;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final ({String label, Color dot, Color fill, Color text}) style =
         switch (status) {
-          DashboardBookingDisplayStatus.active => (
+          BookingDisplayStatus.active => (
             label: 'Active',
             dot: AppColors.statusActive,
             fill: AppColors.successSoft,
             text: AppColors.success,
           ),
-          DashboardBookingDisplayStatus.upcoming => (
+          BookingDisplayStatus.upcoming => (
             label: 'Upcoming',
             dot: AppColors.primary,
             fill: AppColors.primarySoft,
             text: AppColors.primary,
           ),
-          DashboardBookingDisplayStatus.completed => (
+          BookingDisplayStatus.completed => (
             label: 'Completed',
             dot: AppColors.statusCompleted,
             fill: AppColors.surfaceSubtle,
             text: AppColors.textSecondary,
           ),
-          DashboardBookingDisplayStatus.cancelled => (
+          BookingDisplayStatus.cancelled => (
             label: 'Cancelled',
             dot: AppColors.danger,
             fill: AppColors.dangerSoft,
