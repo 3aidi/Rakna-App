@@ -6,7 +6,7 @@ import '../../admin_reservation_helpers.dart';
 import '../../widgets/booking_status_pill.dart';
 
 class ReservationHeaderCell extends StatelessWidget {
-  const ReservationHeaderCell(this.text);
+  const ReservationHeaderCell(this.text, {super.key});
 
   final String text;
 
@@ -22,7 +22,7 @@ class ReservationHeaderCell extends StatelessWidget {
 }
 
 class DenseReservationRow extends StatelessWidget {
-  const DenseReservationRow({required this.item});
+  const DenseReservationRow({super.key, required this.item});
 
   final AdminReservationItem item;
 
