@@ -20,10 +20,8 @@ King Salman International University (KSIU).
 
 [📱 Download the demo APK](https://github.com/3aidi/Rakna-App/releases/download/v1.0.0/app-release.apk) ·
 [✨ Features](#-features) ·
-[📸 Screenshots](#-screenshots) ·
 [🚀 Getting started](#-getting-started) ·
 [🏗️ Architecture](#️-architecture) ·
-[🗺️ Roadmap](#️-roadmap)
 
 </div>
 
@@ -73,22 +71,6 @@ interface is never embedded inside the driver app.
 | 📋 | **Reservations** | Searchable reservations table with status filters (Upcoming / Active / Completed / Cancelled) |
 | ✉️ | **Auth email pages** | Admin forgot-password page and email-link action page (reset password / verify email) |
 | 🚀 | **Auto-deploy** | Every push to `main` builds and deploys the dashboard to Firebase Hosting via GitHub Actions |
-
----
-
-## 📸 Screenshots
-
-<!-- TODO (Mahmoud): add real screenshots at these paths, then this table renders.
-     Suggested: driver home map, booking sheet, my bookings, admin dashboard.
-     Keep phone shots ~1080×2400 PNG; admin shot ~1600×1000 PNG. -->
-
-| Driver — Home map | Driver — Booking | Driver — My Bookings |
-| :---: | :---: | :---: |
-| ![Home map](docs/screenshots/driver-home.png) | ![Booking flow](docs/screenshots/driver-booking.png) | ![My Bookings](docs/screenshots/driver-my-bookings.png) |
-
-| Admin — Dashboard | Admin — Reservations |
-| :---: | :---: |
-| ![Admin dashboard](docs/screenshots/admin-dashboard.png) | ![Admin reservations](docs/screenshots/admin-reservations.png) |
 
 ---
 
@@ -218,31 +200,12 @@ flutter build web --release -t lib/main_admin.dart
 
 ---
 
-## 🗺️ Roadmap
 
-- [ ] Real screenshots + demo GIF in this README
-- [ ] Server-side email-verification enforcement in Firestore rules
-- [ ] Push notifications for booking reminders
-- [ ] Online payment (currently pay-at-parking)
-- [ ] iOS build
-- [ ] Arabic localization
-
----
-
-## 🤝 Contributing
-
-Issues and pull requests are welcome. For anything beyond a small fix, please
-open an issue first so we can agree on the approach. Keep the driver/admin
-separation intact: shared code goes in `core/` or `data/`, app-specific code
-stays under its feature folder.
-
----
 
 ## 👤 Author
 
 **Mahmoud** ([@3aidi](https://github.com/3aidi)) — student at King Salman
-International University (KSIU). Rakna is university project **P23 – Smart
-Parking Reservation**.
+International University (KSIU). Rakna is university project
 
 ---
 
