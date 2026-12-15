@@ -55,6 +55,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
         password: _passwordController.text,
       );
 
+      // The account exists at this point: a failed verification mail must not
+      // turn a successful registration into an error. The verify screen offers
+      // a resend.
+      try {
+        await widget.authRepository.sendVerificationEmail();
+      } on AuthException {
+        // Ignored on purpose.
+      }
+
       if (!mounted) return;
       widget.onSuccess();
     } on AuthException catch (e) {

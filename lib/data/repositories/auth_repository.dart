@@ -200,6 +200,26 @@ class AuthRepository {
     );
   }
 
+  /// The signed-in user's email address, or null when nobody is signed in.
+  String? get currentUserEmail => _auth.currentUser?.email?.trim();
+
+  /// Reloads the signed-in user and reports whether their email is verified.
+  ///
+  /// A failed reload falls back to the cached flag rather than throwing, so a
+  /// flaky connection never blocks a driver who has already verified.
+  Future<bool> refreshEmailVerified() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthException('Please sign in again to verify your email.');
+    }
+    try {
+      await user.reload().timeout(firestoreTimeout);
+    } catch (_) {
+      // Fall through to the cached flag below.
+    }
+    return _auth.currentUser?.emailVerified ?? user.emailVerified;
+  }
+
   /// Signs out the currently authenticated Firebase user.
   Future<void> signOut({Duration timeout = firestoreTimeout}) {
     return _executeAuthAction(

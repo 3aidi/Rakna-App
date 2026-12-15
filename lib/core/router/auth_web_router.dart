@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/repositories/auth_repository.dart';
 import '../../features/authentication/screens/auth_action_screen.dart';
-import '../../features/authentication/screens/sign_up_screen.dart';
 import '../../features/authentication/screens/web_forgot_password_screen.dart';
 
 /// Public web addresses of the Rakna auth pages. They are served by the same
@@ -18,7 +17,6 @@ class AuthWebLinks {
   /// Where Firebase sends the user after a reset or verification is finished.
   static const String home = '$baseUrl/';
   static const String signIn = '$baseUrl/#/login';
-  static const String signUp = '$baseUrl/#/signup';
   static const String forgotPassword = '$baseUrl/#/forgot-password';
 
   /// The page that consumes Firebase email action links.
@@ -67,14 +65,11 @@ class AuthWebRouter {
   /// Same path as `AdminRouter.loginRoute`; kept here so the public auth
   /// screens do not have to import the admin router.
   static const String signInRoute = '/login';
-  static const String signUpRoute = '/signup';
   static const String forgotPasswordRoute = '/forgot-password';
   static const String actionRoute = '/auth/action';
 
   static bool isPublicRoute(String? routeName) =>
-      routeName == signUpRoute ||
-      routeName == forgotPasswordRoute ||
-      routeName == actionRoute;
+      routeName == forgotPasswordRoute || routeName == actionRoute;
 
   /// Route name the browser URL points at when it is one of the public auth
   /// pages, or null so the caller falls back to the admin entry route.
@@ -93,11 +88,6 @@ class AuthWebRouter {
     required AuthRepository authRepository,
   }) {
     switch (settings.name) {
-      case signUpRoute:
-        return MaterialPageRoute<void>(
-          settings: settings,
-          builder: (_) => SignUpScreen(authRepository: authRepository),
-        );
       case forgotPasswordRoute:
         return MaterialPageRoute<void>(
           settings: settings,
