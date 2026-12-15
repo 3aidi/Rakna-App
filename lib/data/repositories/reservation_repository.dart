@@ -395,14 +395,15 @@ class ReservationRepository {
   }
 
   /// Returns up to [limit] reservations across all parking areas ordered by
-  /// `startTime` descending (single-field index, no composite index needed).
+  /// `createdAt` descending, newest booked first (single-field index, no
+  /// composite index needed).
   Future<List<ReservationModel>> getReservations({int limit = 200}) async {
     if (limit <= 0) return const <ReservationModel>[];
 
     return _runOperation(FirestoreConstants.reservationsCollection, () async {
       final snapshot = await _firestore
           .collection(FirestoreConstants.reservationsCollection)
-          .orderBy(FirestoreConstants.fieldStartTime, descending: true)
+          .orderBy(FirestoreConstants.fieldCreatedAt, descending: true)
           .limit(limit)
           .get();
 
