@@ -71,7 +71,10 @@ class ParkingDetailsCard extends StatelessWidget {
                             subtitle,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.3),
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                              height: 1.3,
+                            ),
                           ),
                         ],
                       ],
@@ -92,11 +95,19 @@ class ParkingDetailsCard extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: priceText,
-                            style: textTheme.bodyMedium?.copyWith(fontSize: 15, fontWeight: FontWeight.bold, color: colors.primary),
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: colors.primary,
+                            ),
                           ),
                           TextSpan(
                             text: ' / h',
-                            style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant),
+                            style: textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: colors.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
@@ -154,7 +165,11 @@ class ParkingDetailsCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           '${area.totalSpaces} ${area.totalSpaces == 1 ? 'spot' : 'spots'} available',
-                          style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: colors.tertiary),
+                          style: textTheme.bodySmall?.copyWith(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: colors.tertiary,
+                          ),
                         ),
                       ],
                     ),
@@ -176,7 +191,7 @@ class ParkingDetailsCard extends StatelessWidget {
                   ),
                   child: Text(
                     'Reserve a spot',
-                    style: textTheme.titleMedium,
+                    style: textTheme.titleMedium?.copyWith(color: Colors.white),
                   ),
                 ),
               ),

@@ -37,7 +37,10 @@ class OverviewHeader extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 subtitleText,
-                style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: colors.onSurfaceVariant),
+                style: textTheme.bodySmall?.copyWith(
+                  fontSize: 13.5,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -51,7 +54,10 @@ class OverviewHeader extends StatelessWidget {
             style: textTheme.bodySmall?.copyWith(fontSize: 13.5),
             decoration: InputDecoration(
               hintText: 'Search bookings, drivers, or areas...',
-              hintStyle: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: AppColors.textHint),
+              hintStyle: textTheme.bodySmall?.copyWith(
+                fontSize: 13.5,
+                color: AppColors.textHint,
+              ),
               prefixIcon: const Icon(
                 LucideIcons300.search,
                 size: 17,
@@ -95,7 +101,7 @@ class OverviewHeader extends StatelessWidget {
             icon: const Icon(Icons.add, size: 18),
             label: Text(
               'New area',
-              style: textTheme.titleSmall,
+              style: textTheme.titleSmall?.copyWith(color: Colors.white),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
