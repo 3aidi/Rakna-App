@@ -30,7 +30,7 @@ import '../widgets/parking_marker.dart';
 import '../widgets/parking_search_bar.dart';
 import '../widgets/search_suggestions_panel.dart';
 
-/// Map-first Driver Home screen backed by OpenStreetMap and Firestore.
+/// Map-first Driver Home screen backed by MapTiler tiles and Firestore.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -339,7 +339,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               children: [
                 TileLayer(
-                  urlTemplate: MapConstants.osmTileUrl,
+                  urlTemplate: MapConstants.maptilerTileUrl,
                   userAgentPackageName: MapConstants.tileUserAgentPackageName,
                   evictErrorTileStrategy: EvictErrorTileStrategy.notVisible,
                 ),
