@@ -108,13 +108,116 @@ class AuthRepository {
   }
 
   /// Sends a password reset email to [email].
-  Future<void> sendPasswordReset({required String email}) {
+  ///
+  /// [continueUrl] is where the browser lands after the reset is finished; it
+  /// must be a domain authorized in Firebase Authentication.
+  Future<void> sendPasswordReset({required String email, String? continueUrl}) {
     return _executeAuthAction(
-      () => _auth.sendPasswordResetEmail(email: email),
-      timeoutMessage: 'Password reset request timed out. Check your connection and try again.',
+      () => _auth.sendPasswordResetEmail(
+        email: email,
+        actionCodeSettings: continueUrl == null
+            ? null
+            : ActionCodeSettings(url: continueUrl),
+      ),
+      timeoutMessage:
+          'Password reset request timed out. Check your connection and try again.',
       fallbackMessage:
           'Unable to send password reset email right now. Please try again.',
     );
+  }
+
+  /// Sends the email-verification message for the signed-in user.
+  ///
+  /// [continueUrl] is where the browser lands once the address is confirmed.
+  Future<void> sendVerificationEmail({String? continueUrl}) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthException(
+        'Please sign in again to verify your email address.',
+      );
+    }
+    try {
+      await user
+          .sendEmailVerification(
+            continueUrl == null ? null : ActionCodeSettings(url: continueUrl),
+          )
+          .timeout(firestoreTimeout);
+    } on TimeoutException {
+      throw const AuthException(
+        'Sending the verification email timed out. Check your connection and try again.',
+      );
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_mapFirebaseAuthError(e));
+    } catch (_) {
+      throw const AuthException(
+        'Could not send the verification email right now. Please try again.',
+      );
+    }
+  }
+
+  /// Checks a password reset code from an email link and returns the email
+  /// address it belongs to.
+  Future<String> verifyPasswordResetCode(String code) async {
+    try {
+      return await _auth
+          .verifyPasswordResetCode(code)
+          .timeout(firestoreTimeout);
+    } on TimeoutException {
+      throw const AuthException(
+        'Checking your reset link timed out. Check your connection and try again.',
+      );
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_mapFirebaseAuthError(e));
+    } catch (_) {
+      throw const AuthException(
+        'This reset link is no longer valid. Request a new one.',
+      );
+    }
+  }
+
+  /// Saves the new password for the code taken from the reset email.
+  Future<void> confirmPasswordReset({
+    required String code,
+    required String newPassword,
+  }) {
+    return _executeAuthAction(
+      () => _auth.confirmPasswordReset(code: code, newPassword: newPassword),
+      timeoutMessage:
+          'Saving your new password timed out. Check your connection and try again.',
+      fallbackMessage:
+          'Could not update your password. Request a new reset link and try again.',
+    );
+  }
+
+  /// Applies an email verification or email recovery code from an email link.
+  Future<void> applyActionCode(String code) {
+    return _executeAuthAction(
+      () => _auth.applyActionCode(code),
+      timeoutMessage:
+          'Confirming your email timed out. Check your connection and try again.',
+      fallbackMessage:
+          'This link is no longer valid. Request a new email and try again.',
+    );
+  }
+
+  /// The signed-in user's email address, or null when nobody is signed in.
+  String? get currentUserEmail => _auth.currentUser?.email?.trim();
+
+  /// Reloads the signed-in user and reports whether their email is verified.
+  ///
+  /// A failed reload falls back to the cached flag rather than throwing, so a
+  /// flaky connection never blocks a driver who has already verified.
+  Future<bool> refreshEmailVerified() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthException('Please sign in again to verify your email.');
+    }
+    try {
+      await user.reload().timeout(firestoreTimeout);
+    } catch (_) {
+      // Fall through to the cached flag below.
+    }
+    return _auth.currentUser?.emailVerified ?? user.emailVerified;
   }
 
   /// Signs out the currently authenticated Firebase user.
@@ -360,6 +463,10 @@ class AuthRepository {
         return 'Invalid email or password. Please try again.';
       case 'user-disabled':
         return 'This account has been disabled.';
+      case 'expired-action-code':
+        return 'This link has expired. Request a new email and try again.';
+      case 'invalid-action-code':
+        return 'This link is not valid. Request a new email and try again.';
       case 'network-request-failed':
         return 'Network error. Check your connection and try again.';
       case 'too-many-requests':
