@@ -382,7 +382,8 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                                   ),
                                   children: [
                                     TileLayer(
-                                      urlTemplate: MapConstants.osmTileUrl,
+                                      urlTemplate:
+                                          MapConstants.maptilerTileUrl,
                                       userAgentPackageName: MapConstants
                                           .tileUserAgentPackageName,
                                       tileDisplay:
