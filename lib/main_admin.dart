@@ -39,14 +39,12 @@ Future<void> main() async {
             'Access denied. This account does not have admin privileges.';
       }
     } on AuthException catch (e) {
-      try {
-        await authRepository.signOut(timeout: startupSignOutTimeout);
-      } catch (_) {}
+      // Transient verification failure (timeout/network): keep the session.
+      // AdminApp's auth listener retries verification and only a definitive
+      // non-admin result signs out, so a network hiccup on refresh no
+      // longer logs the admin out.
       initialErrorMessage = e.message;
     } catch (_) {
-      try {
-        await authRepository.signOut(timeout: startupSignOutTimeout);
-      } catch (_) {}
       initialErrorMessage =
           'Could not verify admin permissions right now. Please try again.';
     }

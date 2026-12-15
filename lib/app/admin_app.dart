@@ -64,18 +64,37 @@ class _AdminAppState extends State<AdminApp> {
 
     if (_isVerifiedAdmin || _isLoginInProgress) return;
 
-    try {
-      final hasAdminAccess = await _authRepository.isAdmin(user.uid);
-      if (!mounted || checkSequence != _authCheckSequence) return;
+    // isAdmin returns false only for a definitive non-admin (no
+    // admins/{uid} document); timeouts/network errors throw. Retry the
+    // transient case a few times and never sign out for it — a refresh on
+    // a slow connection must not log the admin out. Protected routes stay
+    // blocked until verification succeeds.
+    const maxAttempts = 3;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        final hasAdminAccess = await _authRepository.isAdmin(user.uid);
+        if (!mounted || checkSequence != _authCheckSequence) return;
 
-      if (hasAdminAccess) {
-        _markAdminSignedIn();
-      } else {
-        await _signOutIfStillUser(user.uid);
+        if (hasAdminAccess) {
+          _markAdminSignedIn();
+        } else {
+          await _signOutIfStillUser(user.uid);
+        }
+        return;
+      } catch (_) {
+        if (!mounted || checkSequence != _authCheckSequence) return;
+        if (attempt == maxAttempts) {
+          if (_isVerifiedAdmin || _isLoginInProgress) return;
+          _initialLoginError =
+              'Could not verify admin permissions right now. '
+              'You are still signed in — check your connection and refresh.';
+          _navigateToRoute(AdminRouter.loginRoute);
+          return;
+        }
+        await Future<void>.delayed(Duration(seconds: attempt));
+        if (!mounted || checkSequence != _authCheckSequence) return;
+        if (FirebaseAuth.instance.currentUser?.uid != user.uid) return;
       }
-    } catch (_) {
-      if (!mounted || checkSequence != _authCheckSequence) return;
-      await _signOutIfStillUser(user.uid);
     }
   }
 

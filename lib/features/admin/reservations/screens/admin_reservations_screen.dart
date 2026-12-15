@@ -145,13 +145,13 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen>
     var cancelledCount = 0;
     for (final item in allItems) {
       switch (item.displayStatus) {
-        case DashboardBookingDisplayStatus.active:
+        case BookingDisplayStatus.active:
           activeCount++;
-        case DashboardBookingDisplayStatus.upcoming:
+        case BookingDisplayStatus.upcoming:
           upcomingCount++;
-        case DashboardBookingDisplayStatus.completed:
+        case BookingDisplayStatus.completed:
           completedCount++;
-        case DashboardBookingDisplayStatus.cancelled:
+        case BookingDisplayStatus.cancelled:
           cancelledCount++;
       }
     }
@@ -161,13 +161,13 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen>
           final matchesFilter = switch (_selectedFilter) {
             ReservationFilterTab.all => true,
             ReservationFilterTab.active =>
-              item.displayStatus == DashboardBookingDisplayStatus.active,
+              item.displayStatus == BookingDisplayStatus.active,
             ReservationFilterTab.upcoming =>
-              item.displayStatus == DashboardBookingDisplayStatus.upcoming,
+              item.displayStatus == BookingDisplayStatus.upcoming,
             ReservationFilterTab.completed =>
-              item.displayStatus == DashboardBookingDisplayStatus.completed,
+              item.displayStatus == BookingDisplayStatus.completed,
             ReservationFilterTab.cancelled =>
-              item.displayStatus == DashboardBookingDisplayStatus.cancelled,
+              item.displayStatus == BookingDisplayStatus.cancelled,
           };
           if (!matchesFilter) return false;
           return item.matchesSearch(searchQuery);

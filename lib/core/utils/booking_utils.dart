@@ -3,6 +3,32 @@ import 'package:intl/intl.dart';
 import '../../data/models/reservation_model.dart';
 import '../../data/models/space_model.dart';
 
+/// Display classification for reservation status badges and filters, shared
+/// by the Admin and Driver apps.
+enum BookingDisplayStatus { active, upcoming, completed, cancelled }
+
+/// Classifies [reservation] relative to [nowUtc] for display: Active while
+/// running (`startTime <= now < endTime`), Upcoming before it starts,
+/// Completed after it ends, Cancelled as stored.
+BookingDisplayStatus classifyBookingStatus(
+  ReservationModel reservation,
+  DateTime nowUtc,
+) {
+  final effective = reservation.effectiveStatus(now: nowUtc);
+  switch (effective) {
+    case ReservationStatus.cancelled:
+      return BookingDisplayStatus.cancelled;
+    case ReservationStatus.completed:
+      return BookingDisplayStatus.completed;
+    case ReservationStatus.pending:
+    case ReservationStatus.confirmed:
+      if (reservation.startTime.isAfter(nowUtc)) {
+        return BookingDisplayStatus.upcoming;
+      }
+      return BookingDisplayStatus.active;
+  }
+}
+
 /// Pure-Dart booking calculations, validation rules, and formatting helpers.
 class BookingUtils {
   BookingUtils._();
@@ -110,6 +136,7 @@ class BookingUtils {
     return status == ReservationStatus.pending ||
         status == ReservationStatus.confirmed;
   }
+
 
   /// Standard interval-overlap check:
   /// `existingStart < requestedEnd && existingEnd > requestedStart`.

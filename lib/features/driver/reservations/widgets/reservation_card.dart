@@ -32,7 +32,15 @@ class ReservationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
-    final badge = _statusStyle(displayStatus ?? reservation.status);
+    final badge =
+        classifyBookingStatus(reservation, DateTime.now().toUtc()) ==
+            BookingDisplayStatus.active
+        ? (
+            label: 'Active',
+            fill: AppColors.successSoft,
+            text: AppColors.success,
+          )
+        : _statusStyle(displayStatus ?? reservation.status);
 
     return Container(
       padding: const EdgeInsets.all(14),
