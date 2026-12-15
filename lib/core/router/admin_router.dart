@@ -9,6 +9,8 @@ import '../../features/admin/parking/screens/admin_areas_screen.dart';
 import '../../features/admin/reservations/screens/admin_reservations_screen.dart';
 import '../../features/authentication/screens/admin_login_screen.dart';
 
+import 'auth_web_router.dart';
+
 /// Route configuration and access guard for the Admin web dashboard.
 class AdminRouter {
   AdminRouter._();
@@ -33,6 +35,12 @@ class AdminRouter {
     ValueChanged<bool>? onSigningInChanged,
     String? initialErrorMessage,
   }) {
+    final publicAuthRoute = AuthWebRouter.maybeBuild(
+      settings,
+      authRepository: authRepository,
+    );
+    if (publicAuthRoute != null) return publicAuthRoute;
+
     final isAdmin = isVerifiedAdmin();
 
     switch (settings.name) {

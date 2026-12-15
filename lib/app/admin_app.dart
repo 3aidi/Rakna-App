@@ -6,6 +6,7 @@ import 'package:toastification/toastification.dart';
 
 import '../core/constants/app_strings.dart';
 import '../core/router/admin_router.dart';
+import '../core/router/auth_web_router.dart';
 import '../core/theme/app_theme.dart';
 import '../data/repositories/admin_area_repository.dart';
 import '../data/repositories/auth_repository.dart';
@@ -36,6 +37,7 @@ class _AdminAppState extends State<AdminApp> {
 
   StreamSubscription<User?>? _authSubscription;
   late bool _isVerifiedAdmin;
+  late String _currentRoute;
   bool _isLoginInProgress = false;
   String? _initialLoginError;
   int _authCheckSequence = 0;
@@ -46,12 +48,19 @@ class _AdminAppState extends State<AdminApp> {
     _isVerifiedAdmin = widget.initialIsAdmin;
     _initialLoginError = widget.initialErrorMessage;
 
+    _currentRoute = AuthWebRouter.initialRouteFromUrl() ??
+        AdminRouter.resolveInitialRoute(isAdminAuthenticated: _isVerifiedAdmin);
+
     _authSubscription = FirebaseAuth.instance.authStateChanges().listen(
       _handleAuthStateChanged,
     );
   }
 
   Future<void> _handleAuthStateChanged(User? user) async {
+    // Public auth pages manage their own session; never bounce them to the
+    // admin dashboard or sign them out mid-form.
+    if (AuthWebRouter.isPublicRoute(_currentRoute)) return;
+
     final checkSequence = ++_authCheckSequence;
 
     if (user == null) {
@@ -96,6 +105,7 @@ class _AdminAppState extends State<AdminApp> {
   }
 
   void _navigateToRoute(String routeName) {
+    _currentRoute = routeName;
     final navigator = _navigatorKey.currentState;
     if (navigator != null) {
       navigator.pushNamedAndRemoveUntil(routeName, (route) => false);
@@ -133,10 +143,9 @@ class _AdminAppState extends State<AdminApp> {
         theme: AppTheme.light(),
         debugShowCheckedModeBanner: false,
         navigatorKey: _navigatorKey,
-        initialRoute: AdminRouter.resolveInitialRoute(
-          isAdminAuthenticated: _isVerifiedAdmin,
-        ),
+        initialRoute: _currentRoute,
         onGenerateRoute: (settings) {
+          _currentRoute = settings.name ?? _currentRoute;
           final error = _initialLoginError;
           _initialLoginError = null;
           return AdminRouter.onGenerateRoute(
