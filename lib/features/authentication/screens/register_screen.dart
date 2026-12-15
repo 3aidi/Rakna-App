@@ -12,12 +12,15 @@ class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
     super.key,
     required this.authRepository,
-    required this.onSuccess,
+    required this.onRegistered,
     required this.onSignInTap,
   });
 
   final AuthRepository authRepository;
-  final VoidCallback onSuccess;
+
+  /// Called with the registered email after a successful registration,
+  /// so the router can show the email verification waiting step.
+  final ValueChanged<String> onRegistered;
   final VoidCallback onSignInTap;
 
   @override
@@ -56,7 +59,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
 
       if (!mounted) return;
-      widget.onSuccess();
+      widget.onRegistered(_emailController.text.trim());
     } on AuthException catch (e) {
       if (!mounted) return;
       showToast(context, e.message, ToastType.error);

@@ -16,12 +16,14 @@ class AdminLoginScreen extends StatefulWidget {
     required this.authRepository,
     required this.onAdminSignedIn,
     this.onSigningInChanged,
+    this.onForgotPasswordTap,
     this.initialErrorMessage,
   });
 
   final AuthRepository authRepository;
   final VoidCallback onAdminSignedIn;
   final ValueChanged<bool>? onSigningInChanged;
+  final VoidCallback? onForgotPasswordTap;
   final String? initialErrorMessage;
 
   @override
@@ -238,6 +240,15 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         isLoading: _isLoading,
                         onPressed: _submit,
                       ),
+                      if (widget.onForgotPasswordTap != null) ...[
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: _isLoading
+                              ? null
+                              : widget.onForgotPasswordTap,
+                          child: const Text('Forgot password?'),
+                        ),
+                      ],
                     ],
                   ),
                 ),
