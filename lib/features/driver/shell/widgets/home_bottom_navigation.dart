@@ -97,6 +97,10 @@ class HomeBottomNavigation extends StatelessWidget {
           // Padding gives the active capsule breathing room
           // inside the bar instead of touching its edges.
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          // Tap ink must follow the capsule: the package default
+          // ink radius is 8, which painted a grey rectangle over
+          // the tapped tab. 28 matches the active capsule below.
+          inkBorderRadius: BorderRadius.all(Radius.circular(28)),
           labelBehavior: BottomBarLabelBehavior.alwaysShow,
         ),
       ),
@@ -107,11 +111,16 @@ class HomeBottomNavigation extends StatelessWidget {
         // Soft brand-tint capsule inset inside the bar, wrapping
         // the active tab's icon and label and springing between
         // tabs. foregroundColor is the covered content's colour,
-        // so the active icon and label turn brand blue.
+        // so the active icon and label turn brand blue. Radius
+        // is explicit (not the null fully-rounded default) and
+        // stretch is off, so the capsule slides as one rounded
+        // shape with no rectangular swell while travelling.
         indicator: const BottomBarIndicator.pill(
           color: AppColors.primaryTint,
           foregroundColor: AppColors.primary,
           inset: EdgeInsets.all(4),
+          borderRadius: BorderRadius.all(Radius.circular(28)),
+          stretch: false,
         ),
         labelBehavior: BottomBarLabelBehavior.alwaysShow,
         children: const [
