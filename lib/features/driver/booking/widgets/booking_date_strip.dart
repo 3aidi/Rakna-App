@@ -46,7 +46,9 @@ class BookingDateStrip extends StatelessWidget {
 
           return GestureDetector(
             onTap: isPast ? null : () => onDateSelected(day),
-            child: Container(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
               width: 54,
               decoration: BoxDecoration(
                 color: isSelected

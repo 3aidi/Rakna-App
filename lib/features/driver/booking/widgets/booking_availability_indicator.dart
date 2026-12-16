@@ -21,6 +21,7 @@ class BookingAvailabilityIndicator extends StatelessWidget {
     required this.startHHmm,
     required this.endHHmm,
     required this.crossesMidnight,
+    this.embedded = false,
   });
 
   final bool isCheckingAvailability;
@@ -29,6 +30,11 @@ class BookingAvailabilityIndicator extends StatelessWidget {
   final String startHHmm;
   final String endHHmm;
   final bool crossesMidnight;
+
+  /// True when rendered inside the summary card: drops this
+  /// badge's own background/border/padding so the merged card
+  /// reads as one surface instead of a card inside a card.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -42,8 +48,12 @@ class BookingAvailabilityIndicator extends StatelessWidget {
 
     if (isCheckingAvailability) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
+        padding: embedded
+            ? const EdgeInsets.symmetric(vertical: 2)
+            : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: embedded
+            ? null
+            : BoxDecoration(
           color: AppColors.surfaceSubtle,
           borderRadius: BorderRadius.circular(12),
         ),
@@ -71,8 +81,12 @@ class BookingAvailabilityIndicator extends StatelessWidget {
 
     if (availabilityError != null) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
+        padding: embedded
+            ? const EdgeInsets.symmetric(vertical: 2)
+            : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: embedded
+            ? null
+            : BoxDecoration(
           color: AppColors.dangerSoft,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.dangerBorder),
@@ -100,8 +114,12 @@ class BookingAvailabilityIndicator extends StatelessWidget {
 
     if (!snapshot.hasAvailableSpaces) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
+        padding: embedded
+            ? const EdgeInsets.symmetric(vertical: 2)
+            : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: embedded
+            ? null
+            : BoxDecoration(
           color: AppColors.dangerSoft,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.dangerBorder),
@@ -126,8 +144,12 @@ class BookingAvailabilityIndicator extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
+      padding: embedded
+            ? const EdgeInsets.symmetric(vertical: 2)
+            : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: embedded
+            ? null
+            : BoxDecoration(
         color: AppColors.successSoft,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.successBorder),
