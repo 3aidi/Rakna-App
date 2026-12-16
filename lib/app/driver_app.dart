@@ -125,6 +125,13 @@ class _DriverAppState extends State<DriverApp> {
         initialRoute: DriverRouter.resolveInitialRoute(
           isAuthenticated: _isAuthenticated,
         ),
+        // Generate ONLY the initial route. The default splits
+        // '/home' into '/' + '/home', which left onboarding under
+        // Home on a signed-in cold start, so the back button popped
+        // Home and landed on onboarding like a logout.
+        onGenerateInitialRoutes: (initialRoute) => [
+          DriverRouter.onGenerateRoute(RouteSettings(name: initialRoute)),
+        ],
         onGenerateRoute: DriverRouter.onGenerateRoute,
       ),
     );

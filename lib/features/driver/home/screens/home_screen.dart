@@ -7,6 +7,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -383,11 +384,39 @@ class _HomeScreenState extends State<HomeScreen> {
     return null;
   }
 
+  /// System back on the Home shell never pops the route: Home is
+  /// the root screen, and popping it used to reveal onboarding
+  /// underneath, which looked like a logout. Back instead closes
+  /// search / the details card, returns to Explore from the other
+  /// tabs, and only then exits the app. Sheets and pushed screens
+  /// (booking, verify-email) are separate routes, so their back
+  /// behaviour is untouched.
+  void _handleBackPressed(bool didPop) {
+    if (didPop) return;
+    if (_isSearchOpen || _searchFocusNode.hasFocus) {
+      _closeSearch();
+      return;
+    }
+    if (_selectedAreaKey != null) {
+      setState(() => _selectedAreaKey = null);
+      return;
+    }
+    if (_activeTab != DriverHomeTab.explore) {
+      _onNavigationTabSelected(DriverHomeTab.explore);
+      return;
+    }
+    SystemNavigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final selectedArea = _selectedArea();
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) =>
+          _handleBackPressed(didPop),
+      child: Scaffold(
       // The white pill floats over this body; there is no docked
       // bottomNavigationBar anymore. Bookings/Profile sit on a
       // full-bleed opaque background with BottomBarBodyPadding
@@ -601,6 +630,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
+    );
     );
   }
 
