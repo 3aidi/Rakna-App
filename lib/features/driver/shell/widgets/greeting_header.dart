@@ -1,7 +1,7 @@
 // Floating greeting at the top of Explore: time-of-day line and
 // the driver's first name inside a white pill, plus an initial
-// avatar circle. Both float over the map with soft shadows; there
-// is no header background block behind them.
+// avatar circle pinned to the far right. Both float over the
+// soft white top fade HomeScreen paints behind the header.
 // Display-only; HomeScreen resolves the name from Firebase Auth /
 // Firestore and passes it in. The static helpers are shared with
 // Profile for the fallback name.
@@ -67,7 +67,7 @@ class GreetingHeader extends StatelessWidget {
         // pushing the avatar off-screen.
         Flexible(
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
@@ -88,24 +88,32 @@ class GreetingHeader extends StatelessWidget {
                   greeting,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: colors.onSurfaceVariant, height: 1.2),
+                  style: textTheme.bodyMedium?.copyWith(fontSize: 13, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant, height: 1.2),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   firstName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w700, height: 1.15),
+                  style: textTheme.titleLarge?.copyWith(fontSize: 22, fontWeight: FontWeight.w700, height: 1.15),
                 ),
               ],
             ),
           ),
         ),
         const SizedBox(width: 12),
-        const Spacer(),
-        Container(
-          width: 42,
-          height: 42,
+        // Expanded (not Spacer): a Spacer is flex 1 just like the
+        // Flexible pill, so the two split the free space evenly
+        // and the avatar landed mid-screen on wide displays.
+        // Expanded takes ALL remaining space and Align pins the
+        // avatar to the far right edge, aligned with the search
+        // bar's right margin at any width.
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Container(
+              width: 46,
+              height: 46,
           decoration: BoxDecoration(
             color: Colors.white,
             shape: BoxShape.circle,
@@ -119,9 +127,11 @@ class GreetingHeader extends StatelessWidget {
             ],
           ),
           alignment: Alignment.center,
-          child: Text(
-            initial,
-            style: textTheme.titleLarge?.copyWith(color: colors.primary),
+              child: Text(
+                initial,
+                style: textTheme.titleLarge?.copyWith(color: colors.primary),
+              ),
+            ),
           ),
         ),
       ],

@@ -439,10 +439,39 @@ class _HomeScreenState extends State<HomeScreen> {
               onMarkerTap: _handleMarkerTap,
             ),
           ),
-          // Floating header: no white block or gradient behind it.
-          // The greeting pill, avatar, and search bar each carry
-          // their own white surface and soft shadow, so the map
-          // stays visible between and around them.
+          // Soft white fade behind the header, like the approved
+          // mockup: near-opaque at the very top, dissolving into
+          // the map well below the search bar. The gradient is
+          // tall (status bar + 260) with many stops on a smooth
+          // curve, so there is no visible edge or hard line where
+          // it ends. IgnorePointer keeps map gestures working
+          // through it; the greeting pill, avatar, and search bar
+          // float on top with their own shadows.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.paddingOf(context).top + 260,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0.0, 0.25, 0.5, 0.72, 0.88, 1.0],
+                    colors: [
+                      Colors.white.withValues(alpha: 0.88),
+                      Colors.white.withValues(alpha: 0.72),
+                      Colors.white.withValues(alpha: 0.48),
+                      Colors.white.withValues(alpha: 0.24),
+                      Colors.white.withValues(alpha: 0.08),
+                      Colors.white.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           Positioned(
             top: 0,
             left: 0,
