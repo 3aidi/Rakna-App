@@ -3,7 +3,6 @@
 // change reported here triggers its debounced availability check,
 // whose result comes back in as the badge under the price.
 import 'package:material_ui/material_ui.dart';
-import 'package:wheel_picker/wheel_picker.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/booking_utils.dart';
@@ -14,10 +13,10 @@ import 'booking_availability_indicator.dart';
 import 'booking_date_strip.dart';
 import 'booking_sheet_widgets.dart';
 
-/// Step 1 of the booking sheet: date strip, 24h minute-precise start time
-/// wheels, 1–10 hour duration pills, EGP estimate, and live availability badge.
-/// The driver picks a date from the strip, a 24-hour start time on
-/// horizontal hour/minute wheel strips, and a 1-10 hour duration. The estimated
+/// Step 1 of the booking sheet: combined date-time wheel, 1-10 hour
+/// duration pills, EGP estimate, and live availability badge.
+/// The driver picks date and 24-hour start time on one iOS wheel
+/// and a 1-10 hour duration. The estimated
 /// total updates live (duration x hourly rate, end time named, +1
 /// day flagged overnight), and "See Available Spaces" stays disabled
 /// while an availability check is running so the grid is never
@@ -120,38 +119,22 @@ class BookingTimeStep extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                BookingSectionTitle(
-                  title: 'Select Date',
-                  trailing: BookingUtils.formatMonthYear(selectedDate),
-                ),
-                const SizedBox(height: 8),
-                BookingDateStrip(
-                  dateOptions: dateOptions,
-                  todayDateOnly: todayDateOnly,
-                  selectedDate: selectedDate,
-                  onDateSelected: onDateSelected,
-                ),
-                const SizedBox(height: 14),
                 const BookingSectionTitle(
-                  title: 'Start Time',
+                  title: 'Date & Time',
                   trailing: '24-hour',
                 ),
                 const SizedBox(height: 8),
-                // Dual horizontal wheel strips (mockup #1): hours
-                // and minutes scroll sideways like the date tiles,
-                // selected value centered in a blue pill.
-                _TimeWheelStrip(
-                  label: 'Hours',
-                  itemCount: 24,
-                  selectedValue: selectedHour,
-                  onChanged: onHourChanged,
-                ),
-                const SizedBox(height: 8),
-                _TimeWheelStrip(
-                  label: 'Minutes',
-                  itemCount: 60,
-                  selectedValue: selectedMinute,
-                  onChanged: onMinuteChanged,
+                // One combined SpotHero-style wheel: day, month,
+                // hour and minute columns in a single iOS picker.
+                BookingDateTimeWheel(
+                  dateOptions: dateOptions,
+                  todayDateOnly: todayDateOnly,
+                  selectedDate: selectedDate,
+                  selectedHour: selectedHour,
+                  selectedMinute: selectedMinute,
+                  onDateSelected: onDateSelected,
+                  onHourChanged: onHourChanged,
+                  onMinuteChanged: onMinuteChanged,
                 ),
                 const SizedBox(height: 14),
                 BookingSectionTitle(
@@ -246,124 +229,6 @@ class BookingTimeStep extends StatelessWidget {
           label: 'See Available Spaces →',
           disabledAlpha: 0.45,
           onPressed: isCheckingAvailability ? null : onSeeSpacesPressed,
-        ),
-      ],
-    );
-  }
-}
-
-/// One horizontal wheel strip (hours 0-23 or minutes 0-59),
-/// rendered by wheel_picker scrolling sideways to match the
-/// date timeline above it. The centered value sits in a solid
-/// brand-blue pill with white text (via the package's
-/// selected-index shader); neighbors fade out. The strip owns
-/// its controller seeded from the sheet's value, so returning
-/// to this step restores the chosen time.
-class _TimeWheelStrip extends StatefulWidget {
-  const _TimeWheelStrip({
-    required this.label,
-    required this.itemCount,
-    required this.selectedValue,
-    required this.onChanged,
-  });
-
-  final String label;
-  final int itemCount;
-  final int selectedValue;
-  final ValueChanged<int> onChanged;
-
-  @override
-  State<_TimeWheelStrip> createState() => _TimeWheelStripState();
-}
-
-class _TimeWheelStripState extends State<_TimeWheelStrip> {
-  late final WheelPickerController _controller = WheelPickerController(
-    itemCount: widget.itemCount,
-    initialIndex: widget.selectedValue,
-  );
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Row(
-      children: [
-        SizedBox(
-          width: 64,
-          child: Text(
-            widget.label,
-            style: textTheme.labelSmall?.copyWith(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.6,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ),
-        Expanded(
-          child: Container(
-            height: 52,
-            decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: AppColors.primaryTint),
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Center pill behind the selected value.
-                IgnorePointer(
-                  child: Container(
-                    width: 56,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.35),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                WheelPicker(
-                  controller: _controller,
-                  looping: true,
-                  scrollDirection: Axis.horizontal,
-                  // White so the selected value reads on the
-                  // blue center pill.
-                  selectedIndexColor: Colors.white,
-                  onIndexChanged: (index, _) => widget.onChanged(index),
-                  style: const WheelPickerStyle(
-                    itemExtent: 56,
-                    squeeze: 1.0,
-                    diameterRatio: 10,
-                    surroundingOpacity: 0.65,
-                    magnification: 1.15,
-                  ),
-                  builder: (context, index) => Center(
-                    child: Text(
-                      index.toString().padLeft(2, '0'),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
       ],
     );
