@@ -2,9 +2,7 @@
 // Display-only summary of the chosen area, space, window, and total;
 // Confirm, Back, Close, and Change-space all call back into
 // BookingBottomSheet, which owns the actual reservation write.
-import 'dart:async';
-
-import 'package:flutter_micro_interactions/flutter_micro_interactions.dart';
+import 'package:action_slider/action_slider.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -254,8 +252,8 @@ class BookingReviewStep extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         // Slide-to-confirm instead of a tap button: the deliberate
-        // drag prevents accidental reservations, styled in Rakna
-        // colors (tint track, solid brand-blue knob).
+        // drag prevents accidental reservations. Stretch style:
+        // brand-blue fill stretches behind the white rolling knob.
         _SlideToConfirmBooking(
           isConfirming: isConfirming,
           confirmError: confirmError,
@@ -266,10 +264,11 @@ class BookingReviewStep extends StatelessWidget {
   }
 }
 
-/// Slide-to-confirm via flutter_micro_interactions: blue fill
-/// advances behind the knob, label fades while dragging. The async
-/// future ends when the parent stops confirming, so the knob spins
-/// during the write and springs back on failure for a retry.
+/// Slide-to-confirm via action_slider (stretch + rolling icon):
+/// the blue fill stretches behind the white knob like a snake.
+/// Controller mirrors the parent state: loading during the write,
+/// success on confirm, failure + reset so a failed booking can be
+/// retried by sliding again.
 class _SlideToConfirmBooking extends StatefulWidget {
   const _SlideToConfirmBooking({
     required this.isConfirming,
@@ -284,62 +283,68 @@ class _SlideToConfirmBooking extends StatefulWidget {
 }
 
 class _SlideState extends State<_SlideToConfirmBooking> {
-  final _controller = SlideToConfirmController();
-  Completer<void>? _pending;
+  final _controller = ActionSliderController();
 
   @override
   void didUpdateWidget(_SlideToConfirmBooking old) {
     super.didUpdateWidget(old);
     if (old.isConfirming && !widget.isConfirming) {
-      _finish(widget.confirmError != null);
+      if (widget.confirmError != null) {
+        _controller.failure();
+        Future.delayed(const Duration(milliseconds: 900), _controller.reset);
+      } else {
+        _controller.success();
+      }
     }
   }
 
-  void _finish(bool failed) {
-    final pending = _pending;
-    _pending = null;
-    if (pending == null || pending.isCompleted) return;
-    failed
-        ? pending.completeError(StateError('not confirmed'))
-        : pending.complete();
-  }
-
-  Future<void> _confirm() {
+  Future<void> _action(ActionSliderController controller) async {
+    controller.loading();
     widget.onConfirm();
-    _pending = Completer<void>();
-    // Validation failures never flip isConfirming; fail next frame
-    // so the knob springs back instead of spinning forever.
+    // Validation failures never flip isConfirming; reset next frame
+    // so the knob does not spin forever.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !widget.isConfirming && widget.confirmError != null) {
-        _finish(true);
+        controller.failure();
+        Future.delayed(const Duration(milliseconds: 900), controller.reset);
       }
     });
-    return _pending!.future;
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => SlideToConfirm(
-    controller: _controller,
-    label: 'Slide to confirm booking',
-    labelStyle: const TextStyle(
-      color: AppColors.textPrimary,
-      fontSize: 15,
-      fontWeight: FontWeight.w600,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => ActionSlider.standard(
+      controller: _controller,
+      sliderBehavior: SliderBehavior.stretch,
+      iconAnimation: SliderIconAnimation.roll,
+      width: constraints.maxWidth,
+      height: 58,
+      style: SliderStyle(
+        backgroundColor: AppColors.primaryTint,
+        toggleColor: AppColors.primary,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      icon: Container(
+        width: 46,
+        height: 46,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(
+          Icons.keyboard_double_arrow_right,
+          color: AppColors.primary,
+        ),
+      ),
+      action: widget.isConfirming ? null : _action,
+      child: const Text(
+        'Slide to confirm booking',
+        style: TextStyle(
+          color: AppColors.textPrimary,
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     ),
-    trackColor: AppColors.primaryTint,
-    fillColor: AppColors.primary,
-    thumbColor: AppColors.primary,
-    thumb: const Icon(Icons.keyboard_double_arrow_right, color: Colors.white),
-    height: 58,
-    borderRadius: BorderRadius.circular(999),
-    enabled: !widget.isConfirming,
-    onConfirmAsync: _confirm,
-    onError: (_, _) {}, // error banner above already explains it
   );
 }
