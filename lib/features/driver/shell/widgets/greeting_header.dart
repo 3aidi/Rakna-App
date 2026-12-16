@@ -63,10 +63,13 @@ class GreetingHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // The pill hugs the greeting text; Flexible caps its width
-        // on narrow screens so long names ellipsize instead of
-        // pushing the avatar off-screen.
-        Flexible(
+        // The pill hugs the greeting text; the max-width cap keeps
+        // long names ellipsizing instead of pushing the avatar
+        // off-screen. NOT Flexible: a flex child shares free space
+        // with the Expanded below, which left the avatar stranded
+        // mid-screen on tablets.
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
@@ -103,12 +106,10 @@ class GreetingHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        // Expanded (not Spacer): a Spacer is flex 1 just like the
-        // Flexible pill, so the two split the free space evenly
-        // and the avatar landed mid-screen on wide displays.
-        // Expanded takes ALL remaining space and Align pins the
-        // avatar to the far right edge, aligned with the search
-        // bar's right margin at any width.
+        // Expanded takes ALL space left after the pill (which is
+        // not a flex child), so Align pins the avatar to the far
+        // right edge at any width — phone or tablet — aligned
+        // with the search bar's right margin.
         Expanded(
           child: Align(
             alignment: Alignment.centerRight,
