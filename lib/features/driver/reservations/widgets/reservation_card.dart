@@ -1,11 +1,12 @@
 // One reservation card in My Bookings, ticket style.
 // Display-only: MyBookingsView resolves the area name and space
 // number and decides whether Cancel is offered; this card just
-// presents them and reports the cancel tap. The dashed
-// perforation line with side notches gives it the feel of a
-// parking ticket stub.
+// presents them and reports the cancel tap. The ticketcher
+// package cuts the side notches and draws the dashed
+// perforation, giving it the feel of a parking ticket stub.
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ticketcher/ticketcher.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/booking_utils.dart';
@@ -56,13 +57,17 @@ class ReservationCard extends StatelessWidget {
           )
         : _statusStyle(displayStatus ?? reservation.status);
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+    // Two ticket sections: details on top, payment/cancel
+    // stub below. Ticketcher cuts the notches and draws the
+    // dashed perforation at the boundary between them.
+    return Ticketcher(
+      notchRadius: 8,
+      decoration: TicketcherDecoration(
+        backgroundColor: Colors.white,
+        borderRadius: const TicketRadius(radius: 20),
         border: Border.all(color: AppColors.border),
-        boxShadow: const [
+        divider: TicketDivider.dashed(color: AppColors.border),
+        shadows: const [
           BoxShadow(
             color: Color(0x0A000000),
             blurRadius: 12,
@@ -70,9 +75,12 @@ class ReservationCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      sections: [
+        Section(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
           // Header: name + location on the left; status pill and
           // the big space code stacked on the right.
           Row(
@@ -214,13 +222,14 @@ class ReservationCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          // Perforation: dashed line with a notch punched into
-          // each card edge, like a tear-off ticket stub.
-          const _Perforation(),
-          const SizedBox(height: 6),
-          // Footer: payment cue left, Cancel right when offered.
-          Row(
+            ],
+          ),
+        ),
+        // Stub section: payment cue left, Cancel right when
+        // offered.
+        Section(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+          child: Row(
             children: [
               const Icon(
                 LucideIcons300.banknote,
@@ -262,8 +271,8 @@ class ReservationCard extends StatelessWidget {
                 ),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -363,78 +372,4 @@ class _DetailColumn extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Dashed perforation line with a semicircular notch on each
-/// side. Notches are filled with the My Bookings background
-/// (AppColors.surfaceLight) so they read as holes punched in
-/// the card; they overflow the card padding into the list's
-/// side margin, centred exactly on the card edge.
-class _Perforation extends StatelessWidget {
-  const _Perforation();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 16,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          const Positioned.fill(
-            child: CustomPaint(painter: _DashedLinePainter()),
-          ),
-          // Card padding is 16 and the notch radius is 8, so
-          // offsetting by -24 centres the circle on the edge.
-          const Positioned(left: -24, top: 0, child: _Notch()),
-          const Positioned(right: -24, top: 0, child: _Notch()),
-        ],
-      ),
-    );
-  }
-}
-
-/// One punched notch: background-coloured circle with the card
-/// border colour as its outline.
-class _Notch extends StatelessWidget {
-  const _Notch();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 16,
-      height: 16,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColors.border),
-      ),
-    );
-  }
-}
-
-/// Paints a horizontal dashed line across the middle of its box.
-class _DashedLinePainter extends CustomPainter {
-  const _DashedLinePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.border
-      ..strokeWidth = 1.2;
-    const dashWidth = 5.0;
-    const dashGap = 4.0;
-    final y = size.height / 2;
-    var x = 0.0;
-    while (x < size.width) {
-      canvas.drawLine(
-        Offset(x, y),
-        Offset((x + dashWidth).clamp(0, size.width), y),
-        paint,
-      );
-      x += dashWidth + dashGap;
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedLinePainter oldDelegate) => false;
 }
