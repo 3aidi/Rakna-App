@@ -1,3 +1,7 @@
+// First screen a signed-out driver sees: full-bleed photo,
+// headline, and the two entry actions.
+// Display-only; the router decides where Get Started (register)
+// and Sign In lead, this screen just reports the taps.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -5,6 +9,11 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/widgets/primary_button.dart';
 
+/// "Find the best Rakna" over the onboarding photo fading into
+/// black, a one-line pitch (nearby areas, live availability,
+/// reserve in advance), the Get Started button, and a Sign In
+/// link for returning drivers. Content is bottom-anchored and
+/// scrollable so short screens never clip the actions.
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({
     super.key,

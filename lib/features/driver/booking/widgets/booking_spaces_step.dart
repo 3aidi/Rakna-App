@@ -1,3 +1,7 @@
+// Step 2 of the booking sheet: picking a numbered space.
+// Renders the availability snapshot the sheet fetched from
+// Firestore; taps only report the choice back. Also holds the
+// no-spaces fallback shown when the chosen window is full.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -11,6 +15,11 @@ import 'booking_sheet_widgets.dart';
 
 /// Step 2 of the booking sheet: numbered 5-column parking space grid showing
 /// Available, Taken, and Selected states.
+/// The driver sees the chosen window (with Edit to jump back to
+/// step 1), an Available/Taken/Selected legend, and a 5-column grid
+/// of space numbers. Taken spaces are grey and untappable; the
+/// Continue button appears only once a free space is selected, so
+/// Review can never be reached without a space.
 class BookingSpacesStep extends StatelessWidget {
   const BookingSpacesStep({
     super.key,
@@ -111,6 +120,8 @@ class BookingSpacesStep extends StatelessWidget {
             itemBuilder: (context, index) {
     final textTheme = Theme.of(context).textTheme;
               final space = snapshot.spaces[index];
+              // A space with no Firestore id cannot be booked, so it
+              // counts as taken rather than offering a broken tap.
               final isTaken =
                   space.id == null || snapshot.takenSpaceIds.contains(space.id);
               final isSelected = !isTaken && selectedSpace?.id == space.id;
@@ -182,6 +193,8 @@ class BookingSpacesStep extends StatelessWidget {
 
 /// Fallback view displayed when zero parking spaces are free for the chosen
 /// time window.
+/// Shown instead of the grid when every space is booked for the
+/// window; the only action is changing date or time.
 class BookingNoSpacesStep extends StatelessWidget {
   const BookingNoSpacesStep({
     super.key,
@@ -244,6 +257,8 @@ class BookingNoSpacesStep extends StatelessWidget {
   }
 }
 
+/// One legend entry: color swatch plus label, matching the grid
+/// cell colors exactly so the legend needs no explanation.
 class _LegendDot extends StatelessWidget {
   const _LegendDot({
     required this.label,

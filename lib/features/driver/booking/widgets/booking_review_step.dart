@@ -1,3 +1,7 @@
+// Step 3 of the booking sheet: review before confirming.
+// Display-only summary of the chosen area, space, window, and total;
+// Confirm, Back, Close, and Change-space all call back into
+// BookingBottomSheet, which owns the actual reservation write.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -9,6 +13,12 @@ import 'booking_sheet_widgets.dart';
 
 /// Step 3 of the booking sheet: reservation summary, Pay at Parking method,
 /// total EGP display, error banner, and Confirm action.
+/// The driver checks date, start/end, duration, hourly rate, and
+/// space (tappable to change it), sees Pay at Parking as the payment
+/// method, and confirms. While confirming, Back/Close/Change lock so
+/// the sheet cannot change underneath the in-flight write, and a
+/// failure (e.g. the space was just taken) shows as an error banner
+/// above the Confirm button instead of leaving this step.
 class BookingReviewStep extends StatelessWidget {
   const BookingReviewStep({
     super.key,
@@ -132,6 +142,8 @@ class BookingReviewStep extends StatelessWidget {
                   label: 'Start time',
                   value: BookingUtils.formatTime24h(startLocal),
                 ),
+                // Overnight bookings name the end date too, so an end
+                // time smaller than the start does not look like a typo.
                 BookingDetailRow(
                   label: 'End time',
                   value: crossesMidnight

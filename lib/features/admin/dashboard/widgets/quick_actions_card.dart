@@ -1,9 +1,15 @@
+// Overview shortcut card: two large tiles jumping to the Parking Areas
+// and Reservations screens, each subtitled with live counts.
+// Navigation itself is delegated upward through callbacks.
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 
+/// Counts are passed in from the dashboard's already-loaded data, so the
+/// subtitles ("Manage 3 areas and their 60 spaces") cost no extra query.
+///
 /// Row 2 right card (2fr): Quick action navigation tiles.
 class QuickActionsCard extends StatelessWidget {
   const QuickActionsCard({
@@ -77,6 +83,7 @@ class QuickActionsCard extends StatelessWidget {
   }
 }
 
+/// One tappable tile: icon, title, count subtitle, and chevron affordance.
 class _QuickActionTile extends StatelessWidget {
   const _QuickActionTile({
     required this.icon,

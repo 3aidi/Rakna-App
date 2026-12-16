@@ -1,3 +1,7 @@
+// Admin auth shell widgets: AdminAuthCard, the centered card with
+// logo header matching the admin login screen, and
+// AdminAuthErrorBanner, the inline red error box. Used by the
+// admin forgot-password page; login builds the same card itself.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -7,6 +11,9 @@ import '../../../core/widgets/rakna_logo.dart';
 
 /// Centered white card shell matching the Admin sign-in screen, used by
 /// the Admin forgot-password and email action pages.
+/// Full-page shell: centers a fixed-width (420px) white card with
+/// the Rakna logo, app title, and [subtitle], then the page content
+/// as [child]. Scrolls on small screens instead of overflowing.
 class AdminAuthCard extends StatelessWidget {
   const AdminAuthCard({
     super.key,
@@ -17,6 +24,7 @@ class AdminAuthCard extends StatelessWidget {
   final String subtitle;
   final Widget child;
 
+  /// Centers the card on the admin surface background.
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -93,11 +101,14 @@ class AdminAuthCard extends StatelessWidget {
 }
 
 /// Inline error banner matching the Admin sign-in screen.
+/// Shows [message] in a soft-red box with an error icon. Inline,
+/// not a toast, so the message stays visible while it is fixed.
 class AdminAuthErrorBanner extends StatelessWidget {
   const AdminAuthErrorBanner({super.key, required this.message});
 
   final String message;
 
+  /// Renders the banner row: icon plus wrapping message text.
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;

@@ -1,3 +1,6 @@
+// "Manage Parking Areas" screen: summary stats plus a table of every
+// area with edit and delete actions, and the add-area entry point.
+// Talks to AdminAreaRepository; the form itself lives in AreaFormDialog.
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -18,6 +21,10 @@ import '../widgets/admin_area_row.dart';
 import '../widgets/area_form_dialog.dart';
 import '../widgets/areas_summary_strip.dart';
 
+/// Unlike the dashboard totals, this list shows inactive areas too,
+/// because this is where the admin manages them. Navigation callbacks
+/// and repositories are injected by the admin router.
+///
 /// Admin web screen for viewing, adding, and editing parking areas.
 class AdminAreasScreen extends StatefulWidget {
   const AdminAreasScreen({
@@ -37,10 +44,14 @@ class AdminAreasScreen extends StatefulWidget {
   State<AdminAreasScreen> createState() => _AdminAreasScreenState();
 }
 
+/// Owns the loaded area list and the load/delete progress flags; every
+/// mutation reloads the list so the table always mirrors Firestore.
 class _AdminAreasScreenState extends State<AdminAreasScreen> {
   List<AreaModel> _areas = const <AreaModel>[];
   bool _isLoading = true;
   String? _errorMessage;
+  /// Area currently being deleted, if any: drives that row's spinner and
+  /// blocks a second delete until the first finishes.
   String? _deletingAreaId;
 
   @override
@@ -49,8 +60,11 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     unawaited(_loadAreas());
   }
 
+  /// Signed-in admin's UID, stamped as owner on newly created areas.
   String? get _adminUid => FirebaseAuth.instance.currentUser?.uid;
 
+  /// (Re)loads all areas; used on open, on Refresh, and after every
+  /// create/edit/delete so counts and rows never go stale on screen.
   Future<void> _loadAreas() async {
     setState(() {
       _isLoading = true;
@@ -79,6 +93,8 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     }
   }
 
+  /// Opens the create dialog (area plus its initial numbered spaces);
+  /// on save, confirms with a toast and reloads the table.
   Future<void> _handleAddArea() async {
     final ownerUid = _adminUid;
     if (ownerUid == null || ownerUid.trim().isEmpty) {
@@ -102,6 +118,9 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     }
   }
 
+  /// Opens the same dialog pre-filled for editing. Only name, address,
+  /// location, and hourly rate are editable; the space count is fixed
+  /// at creation, so existing spaces and bookings stay untouched.
   Future<void> _handleEditArea(AreaModel area) async {
     final areaId = area.id;
     if (areaId == null || areaId.trim().isEmpty) {
@@ -134,6 +153,13 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     }
   }
 
+  /// Deletes an area after an explicit confirmation, since it also
+  /// removes all of its spaces and cannot be undone.
+  ///
+  /// The repository guards the delete: an area with active or upcoming
+  /// bookings (or live space locks) is refused with an error toast, so
+  /// a driver can never lose a booking they are holding. Only when the
+  /// area is clear are its spaces, locks, and document batch-deleted.
   Future<void> _handleDeleteArea(AreaModel area) async {
     final areaId = area.id;
     if (areaId == null || areaId.trim().isEmpty || _deletingAreaId != null) {
@@ -191,6 +217,7 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     }
   }
 
+  /// Rail taps: Areas is already here, the rest delegate to the router.
   void _handleNavSectionSelected(AdminNavSection section) {
     switch (section) {
       case AdminNavSection.dashboard:
@@ -226,6 +253,8 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     );
   }
 
+  /// Screen title with area count, plus Refresh and Add Parking Area.
+  /// Both buttons disable while loading to avoid overlapping requests.
   Widget _buildToolbar(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
@@ -297,6 +326,8 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     );
   }
 
+  /// Loading, error-with-retry, empty-with-add-action, or the areas
+  /// table (name, address, hourly rate, spaces, status, actions).
   Widget _buildBody(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
@@ -395,6 +426,8 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
     );
   }
 
+  /// Shared white card framing the loading/error/empty states so they
+  /// occupy the same footprint as the table they replace.
   Widget _buildMessageCard(BuildContext context, {required Widget child}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
@@ -409,6 +442,8 @@ class _AdminAreasScreenState extends State<AdminAreasScreen> {
   }
 }
 
+/// Uppercase column label; header flex ratios mirror AdminAreaRow so
+/// columns align without a real Table widget.
 class _AreaHeaderCell extends StatelessWidget {
   const _AreaHeaderCell(this.text);
 

@@ -1,3 +1,7 @@
+// Header cell and dense data row for the Reservations table.
+// Split out of the table card so the card file stays about layout and
+// states, while row rendering lives here. Both widgets are stateless
+// and render pre-enriched AdminReservationItem values.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -5,6 +9,8 @@ import '../../../../core/utils/booking_utils.dart';
 import '../../admin_reservation_helpers.dart';
 import '../../widgets/booking_status_pill.dart';
 
+/// Uppercase column label; header flex ratios mirror DenseReservationRow
+/// so columns align without a real Table widget.
 class ReservationHeaderCell extends StatelessWidget {
   const ReservationHeaderCell(this.text, {super.key});
 
@@ -21,6 +27,9 @@ class ReservationHeaderCell extends StatelessWidget {
   }
 }
 
+/// One booking in a compact 44px row: driver, area, space, date, time
+/// range, EGP total, and status pill. Read-only: no row actions, since
+/// the admin cannot modify a driver's booking from this screen.
 class DenseReservationRow extends StatelessWidget {
   const DenseReservationRow({super.key, required this.item});
 
@@ -81,6 +90,8 @@ class DenseReservationRow extends StatelessWidget {
               ),
               Expanded(
                 flex: 2,
+                // An area deleted after booking renders as a muted italic
+                // "Unknown area" instead of breaking the row.
                 child: Text(
                   item.areaName,
                   maxLines: 1,
@@ -133,6 +144,8 @@ class DenseReservationRow extends StatelessWidget {
                 flex: 1,
                 child: Align(
                   alignment: Alignment.centerRight,
+                // Cancelled totals are greyed and struck through: that
+                // money was never earned, unlike the other rows.
                   child: Text(
                     BookingUtils.formatEgp(reservation.totalPriceMinorUnits),
                     style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: item.displayStatus == BookingDisplayStatus.cancelled ? AppColors.textHint : AppColors.textPrimary, fontFeatures: const [FontFeature.tabularFigures()], decoration: item.displayStatus == BookingDisplayStatus.cancelled ? TextDecoration.lineThrough : null),

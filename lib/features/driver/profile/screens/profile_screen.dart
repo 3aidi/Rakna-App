@@ -1,3 +1,7 @@
+// Driver Profile tab: identity header, About, and Log Out.
+// Reads the signed-in user from Firebase Auth, refreshes the name
+// from Firestore through AuthRepository, and reports name changes
+// back to HomeScreen so the Explore greeting stays in sync.
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -17,6 +21,10 @@ import '../widgets/profile_menu_section.dart';
 
 /// Driver Profile view displayed when the Profile bottom-navigation tab is
 /// active.
+/// Shown over the map when the Profile tab is active. The driver
+/// sees their initials avatar, name, and email, can edit the name,
+/// read About Rakna, or log out (signing out lets the router send
+/// them back to onboarding/login).
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     super.key,
@@ -33,17 +41,24 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
+/// Holds the resolved display name and email plus the logging-out
+/// flag that locks Edit/Log Out while sign-out is in flight.
 class _ProfileScreenState extends State<ProfileScreen> {
   String? _displayName;
   String _email = '';
   bool _isLoggingOut = false;
 
+  /// Seeds name/email from the current user immediately, then
+  /// refreshes the name from Firestore in the background.
   @override
   void initState() {
     super.initState();
     _loadCurrentUser();
   }
 
+  /// Synchronous first paint from what HomeScreen already resolved
+  /// or Firebase Auth holds, so the header never starts blank while
+  /// the Firestore name loads.
   void _loadCurrentUser() {
     final user = FirebaseAuth.instance.currentUser;
     _email = user?.email?.trim() ?? '';
@@ -59,6 +74,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// Firestore users/{uid} is the saved source of truth for the
+  /// name; if it differs from what is shown, update here and tell
+  /// HomeScreen so the greeting matches.
   Future<void> _refreshFirestoreDisplayName(String uid) async {
     final savedName = await widget.authRepository.getUserDisplayName(uid);
     if (!mounted) return;
@@ -69,6 +87,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// First non-empty, non-email candidate wins: an email address
+  /// must never be displayed as the driver's name.
   String? _firstUsableName(String? primary, String? fallback) {
     final first = primary?.trim() ?? '';
     if (first.isNotEmpty && !first.contains('@')) return first;
@@ -77,11 +97,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return null;
   }
 
+  /// Name actually shown: the resolved one, or the shared
+  /// "Driver" fallback when nothing usable exists.
   String get _resolvedDisplayName =>
       (_displayName != null && _displayName!.trim().isNotEmpty)
       ? _displayName!.trim()
       : GreetingHeader.fallbackName;
 
+  /// Opens the edit-name dialog; on save, updates this screen,
+  /// syncs the Home greeting, and confirms with a toast. Cancelling
+  /// the dialog returns null and changes nothing.
   Future<void> _handleEditProfile() async {
     final updatedName = await EditProfileDialog.show(
       context,
@@ -95,6 +120,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showToast(context, 'Profile updated.', ToastType.success);
   }
 
+  /// Asks for confirmation first, then signs out through the
+  /// repository. Success needs no navigation here: the auth state
+  /// change reroutes the app. Failure re-enables the row and shows
+  /// the error as a toast. The flag blocks double-taps.
   Future<void> _handleLogOut() async {
     if (_isLoggingOut) return;
 
@@ -143,6 +172,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// About Rakna dialog: logo, what the app does, and the version.
   Future<void> _showAboutDialog() {
     return showDialog<void>(
       context: context,

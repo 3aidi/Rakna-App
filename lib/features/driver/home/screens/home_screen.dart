@@ -1,3 +1,9 @@
+// Driver Home: the map-first shell of the driver app.
+// Owns the Explore state (loaded areas, search, selected pin, GPS
+// position) and hosts the Bookings and Profile tabs over the map.
+// Talks to the area/auth/reservation repositories and Firebase
+// Auth; the map, search bar, cards, and panels are separate
+// widgets that only receive values and callbacks from here.
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -31,6 +37,10 @@ import '../widgets/parking_search_bar.dart';
 import '../widgets/search_suggestions_panel.dart';
 
 /// Map-first Driver Home screen backed by MapTiler tiles and Firestore.
+/// What the driver sees after sign-in: greeting, search bar, and
+/// parking pins on a MapTiler map, with Bookings / Explore / Profile
+/// tabs below. Tapping a pin opens its details card; Reserve runs
+/// the email-verification gate, then opens the booking sheet.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -38,6 +48,10 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+/// All Home state in one place: areas and their load/error flags,
+/// search open/query/debounce, selected area key, current location,
+/// active tab, and the greeting name. Repositories are created here
+/// and handed down, so child widgets never fetch on their own.
 class _HomeScreenState extends State<HomeScreen> {
   static const int _maxNearbySuggestions = 3;
 
@@ -65,6 +79,8 @@ class _HomeScreenState extends State<HomeScreen> {
   DriverHomeTab _activeTab = DriverHomeTab.explore;
   String? _greetingDisplayName;
 
+  /// Wires the search focus listener, resolves the greeting name,
+  /// and starts loading active parking areas for the pins.
   @override
   void initState() {
     super.initState();
@@ -73,6 +89,9 @@ class _HomeScreenState extends State<HomeScreen> {
     unawaited(_loadActiveAreas());
   }
 
+  /// Prefers the Firebase Auth display name; falls back to the name
+  /// stored in Firestore users/{uid}. An email-looking value is never
+  /// greeted with, so a missing name shows "Driver" instead.
   Future<void> _resolveGreetingDisplayName() async {
     final user = FirebaseAuth.instance.currentUser;
     final authName = user?.displayName;
@@ -90,11 +109,15 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// A name is usable when non-empty and not an email address:
+  /// sign-up can leave the email where a name is expected.
   bool _hasUsableName(String? value) {
     final trimmed = value?.trim() ?? '';
     return trimmed.isNotEmpty && !trimmed.contains('@');
   }
 
+  /// Cancels the search debounce and releases the focus, text, and
+  /// map controllers so no timer or listener outlives the screen.
   @override
   void dispose() {
     _searchDebounce?.cancel();
@@ -106,6 +129,10 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  /// Loads active areas from Firestore for the pins and search.
+  /// Guarded against overlapping loads; a selection whose area
+  /// vanished (deleted or deactivated) is cleared, and failures
+  /// surface as the status banner / search panel error with Retry.
   Future<void> _loadActiveAreas() async {
     if (_isLoadingAreas) return;
     setState(() {
@@ -142,6 +169,9 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Centers the map on the driver's GPS position and drops the
+  /// blue dot. Location is optional: denial or failure only shows a
+  /// toast, and exploring/searching keep working without it.
   Future<void> _onMyLocationPressed() async {
     if (_isLocating) return;
     setState(() => _isLocating = true);
@@ -163,12 +193,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Focusing the search field opens the suggestions panel, so
+  /// nearby areas appear before the driver types anything.
   void _handleSearchFocusChange() {
     if (_searchFocusNode.hasFocus && !_isSearchOpen && mounted) {
       setState(() => _isSearchOpen = true);
     }
   }
 
+  /// Opens the panel and focuses the field (tap on the bar).
   void _openSearch() {
     if (!_isSearchOpen) {
       setState(() => _isSearchOpen = true);
@@ -178,6 +211,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Closes the panel and drops the keyboard; the typed query is
+  /// kept, so reopening search resumes where the driver left off.
   void _closeSearch() {
     _searchFocusNode.unfocus();
     if (_isSearchOpen && mounted) {
@@ -185,6 +220,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Applies the typed query after a 150 ms pause (see inline note)
+  /// and keeps the suggestions panel open while typing.
   void _onSearchChanged(String value) {
     // Debounce: typing shouldn't rebuild the whole screen (map included)
     // and re-filter on every keystroke.
@@ -198,6 +235,9 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  /// The bar's X button: wipes the query, cancels any pending
+  /// debounce so stale text cannot reappear, and refocuses so the
+  /// panel falls back to nearby suggestions.
   void _clearSearch() {
     _searchDebounce?.cancel();
     _searchController.clear();
@@ -208,6 +248,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _searchFocusNode.requestFocus();
   }
 
+  /// Picking a suggestion selects that area's pin (opening its
+  /// details card), closes search, and flies the map to it, zooming
+  /// in only if the driver is currently zoomed further out.
   void _selectSearchResult(AreaModel area) {
     _searchDebounce?.cancel();
     _searchFocusNode.unfocus();
@@ -228,6 +271,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _mapController.move(LatLng(area.latitude, area.longitude), targetZoom);
   }
 
+  /// Distances in suggestions measure from the driver's GPS point
+  /// when known, else from the visible map center, else a default
+  /// Egypt center before the map has laid out.
   LatLng _searchReferencePoint() {
     if (_currentLocation != null) return _currentLocation!;
     try {
@@ -237,6 +283,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Current zoom, or the default before the map controller is
+  /// attached; reading the camera too early throws.
   double _safeMapZoom() {
     try {
       return _mapController.camera.zoom;
@@ -245,6 +293,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Suggestions for the panel: active areas matching the query,
+  /// nearest first, capped at 3 while the query is blank.
   List<({AreaModel area, String distanceLabel})> _buildSearchResults() {
     return HomeMapHelpers.filterAndSortAreas(
       areas: _areas,
@@ -254,6 +304,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Signed-in driver's uid, handed to booking and My Bookings;
+  /// null would mean signed out, which routing normally prevents.
   String? _currentDriverId() => FirebaseAuth.instance.currentUser?.uid;
 
   /// Hard gate: booking requires a verified email. Reloads the user so
@@ -283,6 +335,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return result ?? false;
   }
 
+  /// Reserve button flow: verification gate first, then the booking
+  /// sheet. If the driver finishes and taps View My Bookings, the
+  /// sheet reports true and this switches to the Bookings tab.
   Future<void> _openBookingSheet(AreaModel area) async {
     if (!await _ensureEmailVerified()) return;
     if (!mounted) return;
@@ -298,6 +353,9 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Tab switches. Bookings/Profile render over the map (search is
+  /// closed first); returning to Explore reloads areas so pins
+  /// reflect anything the admin changed meanwhile.
   void _onNavigationTabSelected(DriverHomeTab tab) {
     switch (tab) {
       case DriverHomeTab.bookings:
@@ -313,6 +371,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Resolves the selected pin key back to its area, or null when
+  /// nothing is selected or the area is no longer loaded.
   AreaModel? _selectedArea() {
     final key = _selectedAreaKey;
     if (key == null) return null;
@@ -522,6 +582,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Tapping empty map dismisses search and the details card:
+  /// the map itself is the "close" gesture.
   void _handleMapTap() {
     if (_isSearchOpen || _searchFocusNode.hasFocus) {
       _closeSearch();
@@ -531,6 +593,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Tapping a pin selects it and opens its card; tapping the
+  /// already-selected pin deselects it and closes the card.
   void _handleMarkerTap(String key, {required bool isSelected}) {
     setState(() => _selectedAreaKey = isSelected ? null : key);
   }

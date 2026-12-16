@@ -1,3 +1,8 @@
+// AppTheme: Rakna's visual system in one ThemeData.
+// Both entry points (driver Android, admin web) install AppTheme.light()
+// as their MaterialApp theme, so colors, Inter typography, and the
+// look of dialogs/inputs/buttons are defined once, here — screens ask
+// the theme for roles instead of restating styles per widget.
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,9 +17,18 @@ import '../constants/app_colors.dart';
 /// Material 3 defaults where framework widgets (dialogs, buttons, inputs)
 /// relied on them, so migrating screens to theme roles does not change
 /// their appearance.
+///
+/// Light theme only: the design has no dark variant, and forcing light
+/// keeps map tiles, cards, and status colors exactly as designed.
 class AppTheme {
   AppTheme._();
 
+  /// Builds the shared light [ThemeData] for driver and admin apps.
+  ///
+  /// Called once per app at startup. Brand values come from
+  /// [AppColors]; this method's job is mapping them onto Material
+  /// roles (primary, surface, error, ...) and pinning component
+  /// defaults, not inventing new colors.
   static ThemeData light() {
     const textPrimary = AppColors.textPrimary;
 
@@ -23,6 +37,11 @@ class AppTheme {
       brightness: Brightness.light,
       fontFamily: GoogleFonts.inter().fontFamily,
       scaffoldBackgroundColor: AppColors.surface,
+      // Seeded from the brand indigo so any role not listed below is
+      // still generated in-family; the explicit overrides then lock
+      // the roles screens actually use to the exact AppColors tokens.
+      // Surfaces are white cards on the pale `surface` scaffold, and
+      // error/tertiary reuse the danger/success triplets from toasts.
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
         brightness: Brightness.light,
@@ -131,6 +150,8 @@ class AppTheme {
           color: textPrimary,
         ),
       ),
+      // Flat white dialogs/cards: no Material surface tint, one shared
+      // 16px radius, hairline card border — the Parkway design look.
       dialogTheme: DialogThemeData(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -159,6 +180,8 @@ class AppTheme {
           side: const BorderSide(color: AppColors.cardBorder),
         ),
       ),
+      // Dark tooltip chip (admin web hover hints) with a short delay so
+      // it does not flash while the pointer crosses the icon rail.
       tooltipTheme: TooltipThemeData(
         waitDuration: const Duration(milliseconds: 450),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -179,6 +202,9 @@ class AppTheme {
           color: Colors.white,
         ),
       ),
+      // Button themes pin only text size/shape; fill colors stay with
+      // each button (PrimaryButton, retry, segmented filters) so the
+      // same theme serves brand, danger, and neutral actions.
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.textSecondary,
@@ -218,6 +244,9 @@ class AppTheme {
           ),
         ),
       ),
+      // Inputs: white filled fields, grey border at rest, brand border
+      // on focus, danger border on validation error — identical on
+      // auth forms and admin area forms in both apps.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,

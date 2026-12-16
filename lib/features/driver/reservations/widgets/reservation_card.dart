@@ -1,3 +1,7 @@
+// One reservation card in My Bookings.
+// Display-only: MyBookingsView resolves the area name and space
+// number and decides whether Cancel is offered; this card just
+// presents them and reports the cancel tap.
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +12,10 @@ import '../../../../data/models/reservation_model.dart';
 
 /// Card displaying a single driver reservation with status badge, space label,
 /// time range, EGP total, Pay-at-Parking cue, and optional Cancel action.
+/// Area name/address, status pill, space chip, date, time range,
+/// EGP total, and "Pay at parking", with a Cancel action when
+/// [onCancel] is given (upcoming bookings only). While cancelling,
+/// the action becomes a spinner so it cannot be tapped twice.
 class ReservationCard extends StatelessWidget {
   const ReservationCard({
     super.key,
@@ -32,6 +40,11 @@ class ReservationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+    // A booking running right now (start <= now < end) shows a
+    // green "Active" pill instead of its stored status, so the
+    // driver can tell at a glance which reservation they are in.
+    // Otherwise the effective status (a confirmed booking past its
+    // end reads Completed) decides the pill.
     final badge =
         classifyBookingStatus(reservation, DateTime.now().toUtc()) ==
             BookingDisplayStatus.active
@@ -194,6 +207,8 @@ class ReservationCard extends StatelessWidget {
     );
   }
 
+  /// Pill label and colors per stored/effective status: Confirmed
+  /// green, Pending amber, Cancelled red, Completed grey.
   ({String label, Color fill, Color text}) _statusStyle(
     ReservationStatus status,
   ) {

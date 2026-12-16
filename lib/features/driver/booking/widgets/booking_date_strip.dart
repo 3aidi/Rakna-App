@@ -1,9 +1,16 @@
+// Horizontal date picker for step 1 of the booking sheet.
+// Display-only: the sheet owns the selected date and passes the
+// 14 day options in; taps report back through onDateSelected.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/booking_utils.dart';
 
 /// Horizontal date picker strip for the booking time step.
+/// One pill per day: weekday (or "Today") over the day number.
+/// The selected day is filled blue; past days are greyed out and
+/// untappable, though the sheet only generates today onwards, so
+/// that is a safety net rather than a state drivers normally see.
 class BookingDateStrip extends StatelessWidget {
   const BookingDateStrip({
     super.key,

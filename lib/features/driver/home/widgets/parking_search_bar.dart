@@ -1,9 +1,16 @@
+// Floating search bar at the top of Explore.
+// Display-only shell around the Material SearchBar: HomeScreen
+// owns the controller, focus, query, and debounce, and filters
+// the already-loaded areas locally, so typing costs no queries.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 
 /// Top floating search bar for filtering loaded parking areas locally.
+/// Magnifier, "Search parking in Egypt..." hint, and a clear (X)
+/// button that appears only while text is present. Tapping the bar
+/// opens the suggestions panel under it (nearby areas first).
 class ParkingSearchBar extends StatelessWidget {
   const ParkingSearchBar({
     super.key,

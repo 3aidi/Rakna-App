@@ -1,3 +1,8 @@
+// The driver booking flow: one expandable bottom sheet over the map.
+// This file owns all flow state (date, start time, duration, chosen
+// space) and talks to ReservationRepository for availability checks
+// and for creating the reservation in Firestore. The step widgets in
+// this folder are display-only; every decision is made here.
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +18,9 @@ import 'booking_review_step.dart';
 import 'booking_spaces_step.dart';
 import 'booking_time_step.dart';
 
+/// The five screens the sheet can show. The driver walks
+/// timeSelection -> availableSpaces -> review -> confirmed;
+/// noSpacesAvailable is the dead end when the chosen window is full.
 enum _BookingStep {
   timeSelection,
   availableSpaces,
@@ -23,6 +31,10 @@ enum _BookingStep {
 
 /// Five-state expandable bottom sheet guiding the driver from time selection
 /// and numbered space selection through review and Firestore confirmation.
+/// Opened from the parking details card on Explore, after the
+/// email-verification gate in HomeScreen. Takes the chosen [area],
+/// the repository, and the signed-in driver's id; a null driver id
+/// still lets the driver browse times but blocks confirming.
 class BookingBottomSheet extends StatefulWidget {
   const BookingBottomSheet({
     super.key,
@@ -69,6 +81,9 @@ class BookingBottomSheet extends StatefulWidget {
   State<BookingBottomSheet> createState() => _BookingBottomSheetState();
 }
 
+/// Holds the booking choices plus the availability bookkeeping
+/// (debounce timer, request counter, last/in-flight query) that keeps
+/// the live availability badge correct while times are scrolled.
 class _BookingBottomSheetState extends State<BookingBottomSheet> {
   static const Duration _availabilityDebounceDuration = Duration(
     milliseconds: 300,
@@ -100,6 +115,9 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
   String? _confirmError;
   ReservationModel? _confirmedReservation;
 
+  /// Defaults to starting 15 minutes from now for 1 hour, offers today
+  /// plus the next 13 days, and fires the first availability check so
+  /// the badge is already answering when the sheet opens.
   @override
   void initState() {
     super.initState();
@@ -116,6 +134,8 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
       growable: false,
     );
 
+    // 15 minutes ahead: feels immediate, but the start is not already
+    // in the past by the time the driver reaches Confirm.
     final defaultStart = nowLocal.add(const Duration(minutes: 15));
     _selectedDate = DateTime(
       defaultStart.year,
@@ -133,6 +153,8 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     unawaited(_refreshAvailabilityPreview());
   }
 
+  /// Cancels any pending availability check and releases the
+  /// time-wheel controllers so nothing fires after the sheet closes.
   @override
   void dispose() {
     _availabilityDebounce?.cancel();
@@ -141,6 +163,9 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     super.dispose();
   }
 
+  /// The chosen window in local wall-clock time: date-strip day plus
+  /// wheel hour/minute, ending [_durationHours] hours later. All
+  /// booking math here is local; the repository converts for storage.
   DateTime _nowLocal() => DateTime.now().toLocal();
 
   DateTime _selectedStartLocal() => DateTime(
@@ -154,17 +179,25 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
   DateTime _selectedEndLocal() =>
       BookingUtils.calculateEndTime(_selectedStartLocal(), _durationHours);
 
+  /// True when the chosen start has passed. The 1-minute tolerance
+  /// stops a start picked as "now" failing while the driver confirms.
   bool _isStartInPast() => BookingUtils.isStartTimeInPast(
     _selectedStartLocal(),
     now: _nowLocal(),
     pastTolerance: const Duration(minutes: 1),
   );
 
+  /// Price preview in minor units (piasters): hourly rate x duration.
+  /// Display-only; the repository recomputes the stored total itself
+  /// when creating, so this number cannot set the real price.
   int _estimatedTotalMinorUnits() => BookingUtils.calculateTotalPriceMinorUnits(
     hourlyRateMinorUnits: widget.area.hourlyRateMinorUnits,
     durationHours: _durationHours,
   );
 
+  /// Debounces availability checks by 300 ms: scrolling the time
+  /// wheels fires many changes, and only the settled value is worth
+  /// a Firestore query.
   void _scheduleAvailabilityPreview() {
     _availabilityDebounce?.cancel();
     _availabilityDebounce = Timer(_availabilityDebounceDuration, () {
@@ -173,6 +206,11 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     });
   }
 
+  /// Asks the repository which spaces are free for the chosen window
+  /// and updates the badge state. Returns the snapshot, or null when
+  /// the check is invalid, deduplicated, superseded, or failed (the
+  /// error text is left in [_availabilityError] for the badge).
+  /// [force] skips the dedupe guards, e.g. before showing spaces.
   Future<SpaceAvailabilitySnapshot?> _refreshAvailabilityPreview({
     bool force = false,
   }) async {
@@ -211,6 +249,8 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
       durationHours: _durationHours,
     );
 
+    // Dedupe: same window already answered, or already being asked,
+    // needs no second Firestore round trip.
     if (!force) {
       if (_availability != null &&
           _availabilityError == null &&
@@ -222,6 +262,9 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
       }
     }
 
+    // Stamp this request; if a newer check starts before this one
+    // returns, the stale answer is dropped instead of overwriting
+    // the badge with availability for an old time window.
     final reqId = ++_availabilityRequestId;
     _inFlightAvailabilityQuery = query;
     if (mounted) {
@@ -245,6 +288,8 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
         _availability = snapshot;
         _isCheckingAvailability = false;
         _availabilityError = null;
+        // The space picked earlier may have just been taken by
+        // someone else; clear it so Review cannot confirm a clash.
         if (_selectedSpace != null &&
             snapshot.takenSpaceIds.contains(_selectedSpace!.id)) {
           _selectedSpace = null;
@@ -272,6 +317,9 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     }
   }
 
+  /// Step 1 -> 2: re-checks availability fresh (never trusts the
+  /// possibly stale badge), then shows the space grid, or the
+  /// no-spaces screen when the window has filled up meanwhile.
   Future<void> _onSeeAvailableSpacesPressed() async {
     _availabilityDebounce?.cancel();
     if (_isStartInPast()) {
@@ -296,7 +344,13 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     });
   }
 
+  /// Step 3 -> 4: validates sign-in, space, and start time, then
+  /// creates the reservation through the repository, which re-checks
+  /// overlap inside Firestore so two drivers cannot take one space.
+  /// A conflict clears the chosen space and refreshes availability;
+  /// other failures stay on Review with an error banner.
   Future<void> _onConfirmReservationPressed() async {
+    // Double-tap guard: one Confirm tap, one reservation.
     if (_isConfirming) return;
     final areaId = widget.area.id;
     final space = _selectedSpace;
@@ -370,6 +424,8 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     }
   }
 
+  /// Closes the sheet, reporting back whether the driver asked to
+  /// jump to My Bookings (true only from the confirmed step).
   void _closeSheet([bool viewBookings = false]) {
     Navigator.of(context).pop(viewBookings);
   }
@@ -412,6 +468,9 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     );
   }
 
+  /// Picks the step widget for the current [_step]. Review and
+  /// Confirmed fall back to an earlier step if their data is missing,
+  /// so the sheet can never render a half-empty receipt.
   Widget _buildCurrentStep() {
     switch (_step) {
       case _BookingStep.timeSelection:
@@ -452,6 +511,8 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     }
   }
 
+  /// Step 1 wiring: every date/time/duration change updates state
+  /// and schedules a debounced availability re-check.
   Widget _buildTimeStep() {
     return BookingTimeStep(
       area: widget.area,
@@ -494,6 +555,8 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     );
   }
 
+  /// Step 2 wiring: space taps only record the choice; Continue
+  /// moves to Review. No snapshot yet means the no-spaces screen.
   Widget _buildSpacesStep() {
     final snapshot = _availability;
     if (snapshot == null) return _buildNoSpacesStep();
@@ -514,6 +577,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     );
   }
 
+  /// Dead-end wiring: the only way forward is back to time picking.
   Widget _buildNoSpacesStep() {
     return BookingNoSpacesStep(
       area: widget.area,

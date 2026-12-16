@@ -1,3 +1,7 @@
+// Overview KPI card for revenue: today's EGP total, average per booking,
+// change versus last week, and a Saturday-to-Friday line chart comparing
+// this week against last week (fl_chart).
+// Money arrives in minor units (piastres) and is formatted only here.
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
@@ -9,6 +13,9 @@ import '../../../../core/utils/booking_utils.dart';
 import '../../../../core/widgets/status_views.dart';
 import 'delta_pill.dart';
 
+/// [isToday] marks where the "this week" line stops: future days are
+/// absent from the chart rather than plotted as misleading zeros.
+///
 /// One day's value in the Saturday-to-Friday weekly revenue series.
 class DailyRevenueBar {
   const DailyRevenueBar({
@@ -22,6 +29,10 @@ class DailyRevenueBar {
   final bool isToday;
 }
 
+/// Revenue is attributed to the day a booking starts (local time) and
+/// excludes cancelled bookings; the dashboard does that bucketing and
+/// this card only renders the series it is handed.
+///
 /// Row 1 left card (2fr): Today's revenue total, average, weekly delta pill,
 /// and two-week comparison line chart powered by fl_chart.
 class TodayRevenueCard extends StatelessWidget {
@@ -61,6 +72,7 @@ class TodayRevenueCard extends StatelessWidget {
     );
   }
 
+  /// Loading, error-with-retry, or the headline figures plus chart.
   Widget _buildContent(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
@@ -73,19 +85,26 @@ class TodayRevenueCard extends StatelessWidget {
     }
 
     final totalFormatted = BookingUtils.formatEgp(todayRevenueMinorUnits);
+    // Split "EGP 1,250" so the currency renders smaller than the amount.
     final amountOnly = totalFormatted.startsWith('EGP ')
         ? totalFormatted.substring(4)
         : totalFormatted;
+    // Average booking value today; guarded so a zero-booking day shows
+    // the empty message instead of dividing by zero.
     final avgMinorUnits = todayBookingsCount > 0
         ? (todayRevenueMinorUnits / todayBookingsCount).round()
         : 0;
     final avgFormatted = BookingUtils.formatEgp(avgMinorUnits);
 
+    // This week's line ends at today; last week's runs the full week,
+    // which is what makes the dashed comparison readable mid-week.
     final todayIndex = weeklyBars.indexWhere((day) => day.isToday);
     final realizedEndIndex = todayIndex >= 0
         ? todayIndex
         : weeklyBars.length - 1;
 
+    // Chart points convert piastres back to EGP (divide by 100) because
+    // axis labels and tooltips speak whole pounds, not minor units.
     final thisWeekSpots = <FlSpot>[
       for (var i = 0; i <= realizedEndIndex && i < weeklyBars.length; i++)
         FlSpot(i.toDouble(), weeklyBars[i].revenueMinorUnits / 100.0),
@@ -95,6 +114,8 @@ class TodayRevenueCard extends StatelessWidget {
         FlSpot(i.toDouble(), lastWeekValues[i] / 100.0),
     ];
 
+    // Scale the axis to the larger of the two weeks so neither line
+    // clips, with a floor so an all-zero week still draws a sane grid.
     var maxEgp = 10.0;
     for (final spot in thisWeekSpots) {
       maxEgp = math.max(maxEgp, spot.y);
@@ -238,6 +259,8 @@ class TodayRevenueCard extends StatelessWidget {
                       .toList(growable: false),
                 ),
               ),
+              // Dashed grey = last week (reference), solid blue with a
+              // soft fill = this week so far.
               lineBarsData: [
                 if (lastWeekSpots.isNotEmpty)
                   LineChartBarData(
@@ -286,12 +309,16 @@ class TodayRevenueCard extends StatelessWidget {
     );
   }
 
+  /// Rounds the chart ceiling up to a clean gridline value (minimum 60,
+  /// then multiples of 50) so axis labels stay round numbers.
   static double _niceMaxY(double rawMax) {
     if (rawMax <= 60) return 60;
     return ((rawMax / 50).ceil() * 50).toDouble();
   }
 }
 
+/// Chart legend entry: a dot for this week, a dash for last week,
+/// mirroring how the two lines themselves are drawn.
 class _LegendItem extends StatelessWidget {
   const _LegendItem({
     required this.color,

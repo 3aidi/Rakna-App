@@ -1,8 +1,15 @@
+// Shared building blocks for the booking sheet steps: header,
+// round icon button, section title, and label/value detail row.
+// Kept together so every step shares one look and the step files
+// only describe their own content. All display-only.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 
 /// Top header row with optional back button, title/subtitle, and close button.
+/// Back chevron appears only when [onBack] is given (step 1 has
+/// nowhere to go back to); Close is always shown but can be
+/// disabled with a null [onClose], e.g. while confirming.
 class BookingSheetHeader extends StatelessWidget {
   const BookingSheetHeader({
     super.key,
@@ -52,6 +59,8 @@ class BookingSheetHeader extends StatelessWidget {
 }
 
 /// Circular subtle-surface icon button used for Back and Close sheet actions.
+/// A null [onTap] renders the button inert, which is how Review
+/// locks navigation while a confirmation is in flight.
 class BookingCircleIconButton extends StatelessWidget {
   const BookingCircleIconButton({
     super.key,
@@ -81,6 +90,8 @@ class BookingCircleIconButton extends StatelessWidget {
 }
 
 /// Section header row with bold title on the left and hint/value on the right.
+/// Used above the date strip, time wheels, and duration pills,
+/// with the current value echoed on the right.
 class BookingSectionTitle extends StatelessWidget {
   const BookingSectionTitle({
     super.key,
@@ -113,6 +124,9 @@ class BookingSectionTitle extends StatelessWidget {
 }
 
 /// Key-value summary row used in the Review and Confirmed booking steps.
+/// Label left, bold value right, hairline divider underneath
+/// (suppressed on the last row). A tappable value, like the space
+/// row's "Change", is the only interactive part.
 class BookingDetailRow extends StatelessWidget {
   const BookingDetailRow({
     super.key,

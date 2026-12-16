@@ -1,3 +1,7 @@
+// The Reservations screen's single card: title, search, refresh, status
+// filter chips with counts, and the bookings table itself.
+// Presentational: the screen owns loading, filtering, and counts, and
+// passes everything in; this card reports taps back through callbacks.
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,9 +11,17 @@ import '../../../../core/widgets/status_views.dart';
 import '../../admin_reservation_helpers.dart';
 import 'reservation_row.dart';
 
+/// Mirrors the derived display statuses plus "all". Selecting a chip
+/// filters rows by the status computed at load: Active is running now,
+/// Upcoming starts later, Completed ended, Cancelled was cancelled.
+///
 /// Filter chips for the Admin Reservations table.
 enum ReservationFilterTab { all, active, upcoming, completed, cancelled }
 
+/// Chip counts describe all loaded reservations, while [items] is the
+/// already-filtered subset actually shown; the footer contrasts the two
+/// ("Showing X of Y reservations").
+///
 /// Filterable dense reservations table card with 44px rows and shared
 /// loading/empty/error states.
 class ReservationsTableCard extends StatelessWidget {
@@ -91,6 +103,8 @@ class ReservationsTableCard extends StatelessWidget {
                     controller: searchController,
                     style: textTheme.bodySmall?.copyWith(fontSize: 13.5),
                     decoration: InputDecoration(
+                      // Search covers identity fields only; status is
+                      // filtered with the chips below, not typed.
                       hintText: 'Search driver, email, area, or space...',
                       hintStyle: textTheme.bodySmall?.copyWith(color: AppColors.textHint),
                       prefixIcon: const Icon(
@@ -212,6 +226,8 @@ class ReservationsTableCard extends StatelessWidget {
     );
   }
 
+  /// One status chip: optional status dot, label, and total count.
+  /// Selection is visual only here; the screen applies the filter.
   Widget _filterChip(
     BuildContext context, {
     required String label,
@@ -265,6 +281,8 @@ class ReservationsTableCard extends StatelessWidget {
     );
   }
 
+  /// Loading, error-with-retry, empty, or the table. The empty message
+  /// distinguishes active filters matching nothing from no bookings.
   Widget _buildBody(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;

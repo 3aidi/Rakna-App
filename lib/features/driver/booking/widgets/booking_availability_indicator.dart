@@ -1,9 +1,17 @@
+// Availability badge for step 1 of the driver booking sheet.
+// Pure display: BookingBottomSheet runs the Firestore availability
+// check and passes the result in; this file only turns that state
+// into the colored banner the driver reads before picking a space.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../data/repositories/reservation_repository.dart';
 
 /// Live availability badge for the booking time step.
+/// Shows one state at a time, in priority order: checking (spinner),
+/// check failed (error text), no free spaces, or "X of Y spaces
+/// available". Before the first check returns it renders nothing, so
+/// the sheet never flashes an empty or guessed banner.
 class BookingAvailabilityIndicator extends StatelessWidget {
   const BookingAvailabilityIndicator({
     super.key,
@@ -26,6 +34,8 @@ class BookingAvailabilityIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+    // Overnight windows label the end (+1d) so 23:00 - 01:00 does not
+    // read as ending before it starts.
     final rangeText = crossesMidnight
         ? '$startHHmm – $endHHmm (+1d)'
         : '$startHHmm – $endHHmm';
@@ -82,6 +92,7 @@ class BookingAvailabilityIndicator extends StatelessWidget {
       );
     }
 
+    // No result and no error yet: stay invisible instead of guessing.
     final snapshot = availability;
     if (snapshot == null) {
       return const SizedBox.shrink();

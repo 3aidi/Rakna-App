@@ -1,9 +1,20 @@
+// Status views: the three async states every data screen can be in.
+// Loading, error (with retry), and empty share one implementation for
+// driver and admin, so a Firestore stream looks the same while it is
+// waiting, failed, or simply has nothing to show yet.
+// Each view has a full-screen centered form and a `compact` row form
+// for embedding inside cards and panels.
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_strings.dart';
 
 /// Shared loading state indicator used across screens and inline panels.
+///
+/// [message] is optional context under/beside the spinner (e.g.
+/// 'Loading parking areas...'). [compact] renders a slim row for cards;
+/// otherwise the spinner centers in the available space. [padding]
+/// overrides the default spacing in either form.
 class StatusLoadingView extends StatelessWidget {
   const StatusLoadingView({
     super.key,
@@ -20,6 +31,7 @@ class StatusLoadingView extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+    // Compact: small spinner + inline message, sized for dashboard cards.
     if (compact) {
       return Padding(
         padding:
@@ -72,6 +84,11 @@ class StatusLoadingView extends StatelessWidget {
 }
 
 /// Shared error state view with consistent danger icon and retry button.
+///
+/// [message] must already be user-readable. The Retry button appears
+/// only when [onRetry] is provided, so non-recoverable errors do not
+/// offer an action that cannot help. [compact]/[padding] behave as in
+/// [StatusLoadingView].
 class StatusErrorView extends StatelessWidget {
   const StatusErrorView({
     super.key,
@@ -149,6 +166,12 @@ class StatusErrorView extends StatelessWidget {
 
 /// Shared empty state view with circular icon badge, title, subtitle, and
 /// optional action button.
+///
+/// For 'loaded fine, but nothing here' states (no bookings yet, no
+/// areas in range). [extra] slots custom content under the subtitle;
+/// the action button renders only when both [actionLabel] and
+/// [onAction] are set, so a label can never appear without a handler.
+/// Icon colors/size are overridable for contexts like search results.
 class StatusEmptyView extends StatelessWidget {
   const StatusEmptyView({
     super.key,
@@ -236,6 +259,7 @@ class StatusEmptyView extends StatelessWidget {
             style: textTheme.bodySmall?.copyWith(fontSize: 13.5, color: colors.onSurfaceVariant),
           ),
         ],
+        // Caller-supplied extra content (e.g. a hint or secondary link).
         if (extra != null) ...[const SizedBox(height: 16), extra!],
         if (actionLabel != null && onAction != null) ...[
           const SizedBox(height: 18),

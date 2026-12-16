@@ -1,3 +1,7 @@
+// Driver app entry point (Android): initializes Firebase, preloads the
+// Inter font, and starts [DriverApp] with a synchronous first guess at
+// whether a session already exists. The admin web app has its own entry
+// point in main_admin.dart; both share the same Firebase backend.
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,9 +13,13 @@ import 'app/driver_app.dart';
 import 'firebase_options.dart';
 
 /// Entry point for the Driver mobile application (Android).
+/// Boots the driver app without waiting for the auth stream, so the
+/// first frame renders as fast as possible (see the note at runApp).
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Must finish before any Auth/Firestore use; currentPlatform picks
+  // the Android or web config from the generated firebase_options.dart.
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Start fetching Inter right away so the first frames are less likely
