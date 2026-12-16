@@ -345,8 +345,8 @@ class _TimeWheelStripState extends State<_TimeWheelStrip> {
                   style: const WheelPickerStyle(
                     itemExtent: 56,
                     squeeze: 1.0,
-                    diameterRatio: 2.5,
-                    surroundingOpacity: 0.4,
+                    diameterRatio: 10,
+                    surroundingOpacity: 0.65,
                     magnification: 1.15,
                   ),
                   builder: (context, index) => Center(
