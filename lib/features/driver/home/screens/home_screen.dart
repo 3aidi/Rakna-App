@@ -7,6 +7,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
@@ -387,7 +388,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final selectedArea = _selectedArea();
 
     return Scaffold(
-      body: Stack(
+      // The white pill floats over this body; there is no docked
+      // bottomNavigationBar anymore. Bookings/Profile sit on a
+      // full-bleed opaque background with BottomBarBodyPadding
+      // inside it, so their content scrolls clear of the pill
+      // without the map showing through underneath; the map
+      // overlays below sit high enough to clear the pill.
+      body: HomeBottomNavigation(
+        activeTab: _activeTab,
+        onTabSelected: _onNavigationTabSelected,
+        body: Stack(
         fit: StackFit.expand,
         children: [
           Positioned.fill(
@@ -490,7 +500,9 @@ class _HomeScreenState extends State<HomeScreen> {
           Positioned(
             left: AppDimensions.spacingMd,
             right: AppDimensions.spacingMd,
-            bottom: AppDimensions.spacingMd,
+            // Clear the floating capsule: ~64 bar height (icon +
+            // label + padding) + 16 offset + 16 breathing room.
+            bottom: 96,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -550,34 +562,44 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
+          // Opaque backgrounds run to the bottom edge; the pill
+          // clearance padding lives inside them so the map layer
+          // underneath never shows through on these tabs.
           if (_activeTab == DriverHomeTab.bookings)
             Positioned.fill(
-              child: MyBookingsView(
-                reservationRepository: _reservationRepository,
-                areaRepository: _areaRepository,
-                spaceRepository: _spaceRepository,
-                driverId: _currentDriverId(),
-                onExplorePressed: () =>
-                    _onNavigationTabSelected(DriverHomeTab.explore),
+              child: ColoredBox(
+                color: AppColors.surfaceLight,
+                child: BottomBarBodyPadding(
+                  child: MyBookingsView(
+                    reservationRepository: _reservationRepository,
+                    areaRepository: _areaRepository,
+                    spaceRepository: _spaceRepository,
+                    driverId: _currentDriverId(),
+                    onExplorePressed: () =>
+                        _onNavigationTabSelected(DriverHomeTab.explore),
+                  ),
+                ),
               ),
             ),
           if (_activeTab == DriverHomeTab.profile)
             Positioned.fill(
-              child: ProfileScreen(
-                authRepository: _authRepository,
-                initialDisplayName: _greetingDisplayName,
-                onDisplayNameChanged: (name) {
-                  if (mounted) {
-                    setState(() => _greetingDisplayName = name);
-                  }
-                },
+              child: ColoredBox(
+                color: AppColors.surface,
+                child: BottomBarBodyPadding(
+                  child: ProfileScreen(
+                    authRepository: _authRepository,
+                    initialDisplayName: _greetingDisplayName,
+                    onDisplayNameChanged: (name) {
+                      if (mounted) {
+                        setState(() => _greetingDisplayName = name);
+                      }
+                    },
+                  ),
+                ),
               ),
             ),
-        ],
-      ),
-      bottomNavigationBar: HomeBottomNavigation(
-        activeTab: _activeTab,
-        onTabSelected: _onNavigationTabSelected,
+          ],
+        ),
       ),
     );
   }
