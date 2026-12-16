@@ -631,7 +631,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
-    );
   }
 
   /// Tapping empty map dismisses search and the details card:
