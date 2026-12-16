@@ -44,11 +44,16 @@ class HomeBottomNavigation extends StatelessWidget {
   /// [BottomBarBodyPadding] so nothing hides under the pill.
   final Widget body;
 
+  // No custom shadow: the surface has no radius of its own (the
+  // outline comes from the layout), and a strong BoxShadow cast
+  // a grey rectangle behind the pill instead of following its
+  // rounded shape. A hairline border defines the white pill
+  // against light map tiles instead.
   static const _pillSurface = BottomBarSurface.solid(
     color: Colors.white,
-    shadows: [
-      BoxShadow(color: Color(0x26000000), blurRadius: 24, offset: Offset(0, 8)),
-    ],
+    border: Border.fromBorderSide(
+      BorderSide(color: Color(0x14000000), width: 1),
+    ),
   );
 
   @override
@@ -60,16 +65,19 @@ class HomeBottomNavigation extends StatelessWidget {
       // Fully rounded capsule with side margins instead of
       // spanning the screen, floating clear of the edges and
       // the gesture bar. Wider than the icon-only version so
-      // each tab's label and active capsule have room.
+      // each tab's label and active capsule have room. Radius
+      // is half the pill height (~64), not an oversized 999:
+      // the surface outline and its shadow follow this radius,
+      // and an extreme value painted a rectangular shadow.
       layout: const BottomBarLayout.adaptive(
         maxWidth: 340,
         offset: 16,
-        borderRadius: BorderRadius.all(Radius.circular(999)),
+        borderRadius: BorderRadius.all(Radius.circular(32)),
       ),
       theme: const BottomBarThemeData(
-        // Solid white surface with a soft shadow so the pill lifts
-        // off the map. scrollEdgeSurface matches so the pill never
-        // changes colour when a list reaches its end.
+        // Solid white surface with a hairline border so the pill
+        // reads against the map. scrollEdgeSurface matches so the
+        // pill never changes colour when a list reaches its end.
         surface: _pillSurface,
         scrollEdgeSurface: _pillSurface,
         items: BottomBarItemThemeData(
