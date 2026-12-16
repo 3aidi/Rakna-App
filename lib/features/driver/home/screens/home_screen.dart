@@ -389,9 +389,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       // The white pill floats over this body; there is no docked
-      // bottomNavigationBar anymore. Scrollable tab views reserve
-      // clearance via BottomBarBodyPadding, and the map overlays
-      // below sit high enough to clear the pill.
+      // bottomNavigationBar anymore. Bookings/Profile sit on a
+      // full-bleed opaque background with BottomBarBodyPadding
+      // inside it, so their content scrolls clear of the pill
+      // without the map showing through underneath; the map
+      // overlays below sit high enough to clear the pill.
       body: HomeBottomNavigation(
         activeTab: _activeTab,
         onTabSelected: _onNavigationTabSelected,
@@ -560,30 +562,39 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
+          // Opaque backgrounds run to the bottom edge; the pill
+          // clearance padding lives inside them so the map layer
+          // underneath never shows through on these tabs.
           if (_activeTab == DriverHomeTab.bookings)
             Positioned.fill(
-              child: BottomBarBodyPadding(
-                child: MyBookingsView(
-                reservationRepository: _reservationRepository,
-                areaRepository: _areaRepository,
-                spaceRepository: _spaceRepository,
-                driverId: _currentDriverId(),
-                  onExplorePressed: () =>
-                      _onNavigationTabSelected(DriverHomeTab.explore),
+              child: ColoredBox(
+                color: AppColors.surfaceLight,
+                child: BottomBarBodyPadding(
+                  child: MyBookingsView(
+                    reservationRepository: _reservationRepository,
+                    areaRepository: _areaRepository,
+                    spaceRepository: _spaceRepository,
+                    driverId: _currentDriverId(),
+                    onExplorePressed: () =>
+                        _onNavigationTabSelected(DriverHomeTab.explore),
+                  ),
                 ),
               ),
             ),
           if (_activeTab == DriverHomeTab.profile)
             Positioned.fill(
-              child: BottomBarBodyPadding(
-                child: ProfileScreen(
-                authRepository: _authRepository,
-                initialDisplayName: _greetingDisplayName,
-                  onDisplayNameChanged: (name) {
-                    if (mounted) {
-                      setState(() => _greetingDisplayName = name);
-                    }
-                  },
+              child: ColoredBox(
+                color: AppColors.surface,
+                child: BottomBarBodyPadding(
+                  child: ProfileScreen(
+                    authRepository: _authRepository,
+                    initialDisplayName: _greetingDisplayName,
+                    onDisplayNameChanged: (name) {
+                      if (mounted) {
+                        setState(() => _greetingDisplayName = name);
+                      }
+                    },
+                  ),
                 ),
               ),
             ),
