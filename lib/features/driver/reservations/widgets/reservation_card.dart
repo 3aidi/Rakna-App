@@ -13,10 +13,12 @@ import '../../../../core/utils/booking_utils.dart';
 import '../../../../data/models/reservation_model.dart';
 
 /// Ticket-style card for a single driver reservation: parking
-/// name and location, status pill, big space code, date / time /
-/// total columns, a perforated divider, then "Pay at parking"
-/// with a Cancel action when [onCancel] is given (upcoming
-/// bookings only). While cancelling, the action becomes a
+/// name and location, big space code, date / time / total
+/// columns, a perforated divider, then "Pay at parking" with a
+/// Cancel action when [onCancel] is given (upcoming bookings
+/// only). The status pill sits top-right above the space code,
+/// except Completed/Cancelled bookings, where it moves to the
+/// stub's bottom-right in place of Cancel. While cancelling, the action becomes a
 /// spinner so it cannot be tapped twice.
 class ReservationCard extends StatelessWidget {
   const ReservationCard({
@@ -57,6 +59,44 @@ class ReservationCard extends StatelessWidget {
           )
         : _statusStyle(displayStatus ?? reservation.status);
 
+    // Terminal past states (Completed / Cancelled) have no
+    // Cancel action, so their pill sits bottom-right in the
+    // stub where Cancel would be, and the header keeps only
+    // the space code. Confirmed/Pending (cancellable) and
+    // Active (running) keep the pill top-right as before.
+    final effectiveStatus = displayStatus ?? reservation.status;
+    final pillInStub =
+        effectiveStatus == ReservationStatus.completed ||
+        effectiveStatus == ReservationStatus.cancelled;
+    final statusPill = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: badge.fill,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: badge.text,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            badge.label,
+            style: textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: badge.text,
+            ),
+          ),
+        ],
+      ),
+    );
+
     // Two ticket sections: details on top, payment/cancel
     // stub below. Ticketcher cuts the notches and draws the
     // dashed perforation at the boundary between them.
@@ -81,8 +121,9 @@ class ReservationCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-          // Header: name + location on the left; status pill and
-          // the big space code stacked on the right.
+          // Header: name + location on the left; status pill
+          // (unless it moved to the stub) and the big space
+          // code stacked on the right.
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -130,38 +171,10 @@ class ReservationCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: badge.fill,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: badge.text,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          badge.label,
-                          style: textTheme.labelSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: badge.text,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 4),
+                  if (!pillInStub) ...[
+                    statusPill,
+                    const SizedBox(height: 4),
+                  ],
                   Text(
                     'SPACE',
                     style: textTheme.labelSmall?.copyWith(
@@ -225,8 +238,9 @@ class ReservationCard extends StatelessWidget {
             ],
           ),
         ),
-        // Stub section: payment cue left, Cancel right when
-        // offered.
+        // Stub section: payment cue left; right side is Cancel
+        // when offered, or the status pill for Completed /
+        // Cancelled bookings.
         Section(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
           child: Row(
@@ -246,6 +260,7 @@ class ReservationCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
+              if (pillInStub) statusPill,
               if (onCancel != null)
                 TextButton(
                   onPressed: isCancelling ? null : onCancel,
