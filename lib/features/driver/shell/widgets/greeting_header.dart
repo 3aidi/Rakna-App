@@ -1,8 +1,11 @@
-// Greeting at the top of Explore: time-of-day line, the driver's
-// first name, and an initial avatar.
+// Floating greeting at the top of Explore: a one-line white pill
+// with a moon icon and "Good evening, <name>", plus an initial
+// avatar circle pinned to the far right. Both float over the
+// soft white top fade HomeScreen paints behind the header.
 // Display-only; HomeScreen resolves the name from Firebase Auth /
 // Firestore and passes it in. The static helpers are shared with
 // Profile for the fallback name.
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -60,47 +63,77 @@ class GreetingHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                greeting,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: colors.onSurfaceVariant, height: 1.2),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                firstName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.headlineMedium?.copyWith(height: 1.2),
-              ),
-            ],
+        // The pill hugs the greeting text; the max-width cap keeps
+        // long names ellipsizing instead of pushing the avatar
+        // off-screen. NOT Flexible: a flex child shares free space
+        // with the Expanded below, which left the avatar stranded
+        // mid-screen on tablets.
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: AppColors.border),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.10),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(LucideIcons300.moon, size: 18, color: colors.primary),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    '$greeting $firstName',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleMedium?.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(width: 12),
-        Container(
-          width: 42,
-          height: 42,
+        // Expanded takes ALL space left after the pill (which is
+        // not a flex child), so Align pins the avatar to the far
+        // right edge at any width — phone or tablet — aligned
+        // with the search bar's right margin.
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Container(
+              width: 46,
+              height: 46,
           decoration: BoxDecoration(
             color: Colors.white,
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.border),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
+                color: Colors.black.withValues(alpha: 0.10),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
           alignment: Alignment.center,
-          child: Text(
-            initial,
-            style: textTheme.titleLarge?.copyWith(color: colors.primary),
+              child: Text(
+                initial,
+                style: textTheme.titleLarge?.copyWith(color: colors.primary),
+              ),
+            ),
           ),
         ),
       ],

@@ -7,11 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../data/repositories/reservation_repository.dart';
 
-/// Live availability badge for the booking time step.
+/// Live availability line for the booking time step.
 /// Shows one state at a time, in priority order: checking (spinner),
-/// check failed (error text), no free spaces, or "X of Y spaces
-/// available". Before the first check returns it renders nothing, so
-/// the sheet never flashes an empty or guessed banner.
+/// check failed (error text), no free spaces, or a green-dot
+/// "X spaces available" line. Before the first check returns it
+/// renders nothing, so the sheet never flashes a guessed answer.
 class BookingAvailabilityIndicator extends StatelessWidget {
   const BookingAvailabilityIndicator({
     super.key,
@@ -125,36 +125,27 @@ class BookingAvailabilityIndicator extends StatelessWidget {
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.successSoft,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.successBorder),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: const BoxDecoration(
-              color: AppColors.successAccent,
-              shape: BoxShape.circle,
-            ),
+    // Success is one quiet line under the summary card, per the
+    // approved mockup: green dot + count, no banner box.
+    return Row(
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: const BoxDecoration(
+            color: AppColors.successAccent,
+            shape: BoxShape.circle,
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              '${snapshot.availableCount} of ${snapshot.totalCount} spaces available',
-              style: textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: colors.tertiary),
-            ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          '${snapshot.availableCount} spaces available',
+          style: textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
           ),
-          Text(
-            rangeText,
-            style: textTheme.bodySmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: colors.tertiary),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
   }

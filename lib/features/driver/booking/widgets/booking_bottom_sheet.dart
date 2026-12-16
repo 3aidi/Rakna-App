@@ -89,9 +89,6 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     milliseconds: 300,
   );
 
-  late final FixedExtentScrollController _hourController;
-  late final FixedExtentScrollController _minuteController;
-
   late DateTime _todayDateOnly;
   late List<DateTime> _dateOptions;
   late DateTime _selectedDate;
@@ -145,21 +142,14 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
     _selectedHour = defaultStart.hour;
     _selectedMinute = defaultStart.minute;
 
-    _hourController = FixedExtentScrollController(initialItem: _selectedHour);
-    _minuteController = FixedExtentScrollController(
-      initialItem: _selectedMinute,
-    );
-
     unawaited(_refreshAvailabilityPreview());
   }
 
-  /// Cancels any pending availability check and releases the
-  /// time-wheel controllers so nothing fires after the sheet closes.
+  /// Cancels any pending availability check so nothing fires
+  /// after the sheet closes.
   @override
   void dispose() {
     _availabilityDebounce?.cancel();
-    _hourController.dispose();
-    _minuteController.dispose();
     super.dispose();
   }
 
@@ -525,8 +515,6 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
       startLocal: _selectedStartLocal(),
       endLocal: _selectedEndLocal(),
       estimatedTotalMinorUnits: _estimatedTotalMinorUnits(),
-      hourController: _hourController,
-      minuteController: _minuteController,
       isCheckingAvailability: _isCheckingAvailability,
       availability: _availability,
       availabilityError: _availabilityError,

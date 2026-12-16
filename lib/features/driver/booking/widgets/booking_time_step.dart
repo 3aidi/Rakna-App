@@ -13,12 +13,12 @@ import 'booking_availability_indicator.dart';
 import 'booking_date_strip.dart';
 import 'booking_sheet_widgets.dart';
 
-/// Step 1 of the booking sheet: date strip, 24h minute-precise start time
-/// wheels, 1–10 hour duration pills, EGP estimate, and live availability badge.
-/// The driver picks a date from the strip, a 24-hour start time on
-/// hour/minute wheels, and a 1-10 hour duration. The estimated
-/// total updates live (duration x hourly rate, end time named, +1
-/// day flagged overnight), and "See Available Spaces" stays disabled
+/// Step 1 of the booking sheet: combined date-time wheel, 1-10 hour
+/// duration stepper, EGP estimate, and live availability line.
+/// The driver picks date and 24-hour start time on one iOS wheel
+/// and a 1-10 hour duration. The estimated
+/// total updates live (duration x hourly rate, end date/time named),
+/// and Continue stays disabled
 /// while an availability check is running so the grid is never
 /// built from a half-updated answer.
 class BookingTimeStep extends StatelessWidget {
@@ -34,8 +34,6 @@ class BookingTimeStep extends StatelessWidget {
     required this.startLocal,
     required this.endLocal,
     required this.estimatedTotalMinorUnits,
-    required this.hourController,
-    required this.minuteController,
     required this.isCheckingAvailability,
     required this.availability,
     required this.availabilityError,
@@ -57,8 +55,6 @@ class BookingTimeStep extends StatelessWidget {
   final DateTime startLocal;
   final DateTime endLocal;
   final int estimatedTotalMinorUnits;
-  final FixedExtentScrollController hourController;
-  final FixedExtentScrollController minuteController;
   final bool isCheckingAvailability;
   final SpaceAvailabilitySnapshot? availability;
   final String? availabilityError;
@@ -72,7 +68,6 @@ class BookingTimeStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
     final startHHmm = BookingUtils.formatTime24h(startLocal);
     final endHHmm = BookingUtils.formatTime24h(endLocal);
     final crossesMidnight = BookingUtils.crossesMidnight(startLocal, endLocal);
@@ -123,154 +118,68 @@ class BookingTimeStep extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                BookingSectionTitle(
-                  title: 'Select Date',
-                  trailing: BookingUtils.formatMonthYear(selectedDate),
-                ),
-                const SizedBox(height: 8),
-                BookingDateStrip(
-                  dateOptions: dateOptions,
-                  todayDateOnly: todayDateOnly,
-                  selectedDate: selectedDate,
-                  onDateSelected: onDateSelected,
-                ),
-                const SizedBox(height: 14),
                 const BookingSectionTitle(
-                  title: 'Start Time',
+                  title: 'Date & Time',
                   trailing: '24-hour',
                 ),
                 const SizedBox(height: 8),
-                Container(
-                  height: 112,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Positioned(
-                        left: 12,
-                        right: 12,
-                        child: IgnorePointer(
-                          child: Container(
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: AppColors.primaryTint,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 72,
-                            child: Column(
-                              children: [
-                                Text(
-                                  'Hour',
-                                  style: textTheme.labelSmall?.copyWith(fontSize: 10.5, color: AppColors.textHint),
-                                ),
-                                Expanded(
-                                  child: _TimeWheelColumn(
-                                    controller: hourController,
-                                    itemCount: 24,
-                                    selectedValue: selectedHour,
-                                    onChanged: onHourChanged,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(8, 14, 8, 0),
-                            child: Text(
-                              ':',
-                              style: textTheme.headlineSmall,
-                            ),
-                          ),
-                          SizedBox(
-                            width: 72,
-                            child: Column(
-                              children: [
-                                Text(
-                                  'Min',
-                                  style: textTheme.labelSmall?.copyWith(fontSize: 10.5, color: AppColors.textHint),
-                                ),
-                                Expanded(
-                                  child: _TimeWheelColumn(
-                                    controller: minuteController,
-                                    itemCount: 60,
-                                    selectedValue: selectedMinute,
-                                    onChanged: onMinuteChanged,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                // One combined SpotHero-style wheel: day, month,
+                // hour and minute columns in a single iOS picker.
+                BookingDateTimeWheel(
+                  dateOptions: dateOptions,
+                  todayDateOnly: todayDateOnly,
+                  selectedDate: selectedDate,
+                  selectedHour: selectedHour,
+                  selectedMinute: selectedMinute,
+                  onDateSelected: onDateSelected,
+                  onHourChanged: onHourChanged,
+                  onMinuteChanged: onMinuteChanged,
                 ),
                 const SizedBox(height: 14),
-                BookingSectionTitle(
-                  title: 'Parking Duration',
-                  trailing: BookingUtils.formatDuration(durationHours),
+                const BookingSectionTitle(
+                  title: 'Duration',
+                  trailing: '1-10 hours',
                 ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 44,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: BookingUtils.maxDurationHours,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-    final textTheme = Theme.of(context).textTheme;
-                      final hours = index + 1;
-                      final selected = durationHours == hours;
-                      return GestureDetector(
-                        onTap: () => onDurationChanged(hours),
-                        child: Container(
-                          width: 48,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: selected ? AppColors.primary : Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: selected
-                                  ? AppColors.primary
-                                  : AppColors.border,
-                            ),
-                          ),
-                          child: Text(
-                            '${hours}h',
-                            style: textTheme.bodyMedium?.copyWith(fontSize: 15, fontWeight: FontWeight.bold, color: selected ? Colors.white : AppColors.textPrimary),
-                          ),
+                const SizedBox(height: 10),
+                // Stepper instead of pills: every duration 1-10 is
+                // reachable, nothing hides behind a sideways scroll.
+                Row(
+                  children: [
+                    _StepperButton(
+                      icon: Icons.remove,
+                      filled: false,
+                      onTap: durationHours > BookingUtils.minDurationHours
+                          ? () => onDurationChanged(durationHours - 1)
+                          : null,
+                    ),
+                    Expanded(
+                      child: Text(
+                        BookingUtils.formatDuration(durationHours),
+                        textAlign: TextAlign.center,
+                        style: textTheme.titleLarge?.copyWith(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    ),
+                    _StepperButton(
+                      icon: Icons.add,
+                      filled: true,
+                      onTap: durationHours < BookingUtils.maxDurationHours
+                          ? () => onDurationChanged(durationHours + 1)
+                          : null,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
+                // One summary card: total on the left, end moment on
+                // the right. Availability sits under it as one line.
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: Row(
                     children: [
@@ -279,26 +188,70 @@ class BookingTimeStep extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Estimated total',
-                              style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+                              'Total',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${BookingUtils.formatDuration(durationHours)} × $hourlyRateText/hour · ends $endHHmm${crossesMidnight ? ' (+1 day)' : ''}',
-                              style: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.normal, color: colors.onSurfaceVariant),
+                              estimatedTotal,
+                              style: textTheme.titleLarge?.copyWith(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '$hourlyRateText/hour',
+                              style: textTheme.labelSmall?.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        estimatedTotal,
-                        style: textTheme.titleLarge?.copyWith(color: colors.primary),
+                      Container(
+                        width: 1,
+                        height: 52,
+                        color: AppColors.primaryTint,
+                      ),
+                      const SizedBox(width: 16),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.schedule,
+                                size: 18,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Ends $endHHmm',
+                                style: textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            BookingUtils.formatShortDate(endLocal),
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 BookingAvailabilityIndicator(
                   isCheckingAvailability: isCheckingAvailability,
                   availability: availability,
@@ -313,7 +266,7 @@ class BookingTimeStep extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         PrimaryButton(
-          label: 'See Available Spaces →',
+          label: 'Continue',
           disabledAlpha: 0.45,
           onPressed: isCheckingAvailability ? null : onSeeSpacesPressed,
         ),
@@ -322,49 +275,49 @@ class BookingTimeStep extends StatelessWidget {
   }
 }
 
-/// One scrolling wheel (hours 0-23 or minutes 0-59). The centered
-/// value is the selection, drawn larger and blue; the sheet owns
-/// the controller so the wheel position survives step changes.
-class _TimeWheelColumn extends StatelessWidget {
-  const _TimeWheelColumn({
-    required this.controller,
-    required this.itemCount,
-    required this.selectedValue,
-    required this.onChanged,
+/// Round minus/plus button for the duration stepper.
+/// Minus is an outlined white circle, plus a filled brand-blue one,
+/// matching the approved mockup. A null [onTap] (at the 1h / 10h
+/// bound) greys the button out and makes it inert.
+class _StepperButton extends StatelessWidget {
+  const _StepperButton({
+    required this.icon,
+    required this.filled,
+    required this.onTap,
   });
 
-  final FixedExtentScrollController controller;
-  final int itemCount;
-  final int selectedValue;
-  final ValueChanged<int> onChanged;
+  final IconData icon;
+  final bool filled;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    return ListWheelScrollView.useDelegate(
-      controller: controller,
-      itemExtent: 30,
-      physics: const FixedExtentScrollPhysics(),
-      perspective: 0.002,
-      diameterRatio: 1.5,
-      onSelectedItemChanged: onChanged,
-      childDelegate: ListWheelChildBuilderDelegate(
-        childCount: itemCount,
-        builder: (context, index) {
-          final isSelected = index == selectedValue;
-          return Center(
-            child: Text(
-              index.toString().padLeft(2, '0'),
-              style: textTheme.titleLarge?.copyWith(
-                fontSize: isSelected ? 18 : 13.5,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                color: isSelected ? colors.primary : AppColors.textHint,
-              ),
-            ),
-          );
-        },
+    final enabled = onTap != null;
+    return Material(
+      color: filled
+          ? (enabled ? AppColors.primary : AppColors.border)
+          : Colors.white,
+      shape: CircleBorder(
+        side: filled
+            ? BorderSide.none
+            : const BorderSide(color: AppColors.borderStrong),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Icon(
+            icon,
+            size: 22,
+            color: filled
+                ? Colors.white
+                : (enabled
+                      ? AppColors.textPrimary
+                      : AppColors.textHint),
+          ),
+        ),
       ),
     );
   }

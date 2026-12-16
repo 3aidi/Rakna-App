@@ -7,6 +7,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -383,11 +384,39 @@ class _HomeScreenState extends State<HomeScreen> {
     return null;
   }
 
+  /// System back on the Home shell never pops the route: Home is
+  /// the root screen, and popping it used to reveal onboarding
+  /// underneath, which looked like a logout. Back instead closes
+  /// search / the details card, returns to Explore from the other
+  /// tabs, and only then exits the app. Sheets and pushed screens
+  /// (booking, verify-email) are separate routes, so their back
+  /// behaviour is untouched.
+  void _handleBackPressed(bool didPop) {
+    if (didPop) return;
+    if (_isSearchOpen || _searchFocusNode.hasFocus) {
+      _closeSearch();
+      return;
+    }
+    if (_selectedAreaKey != null) {
+      setState(() => _selectedAreaKey = null);
+      return;
+    }
+    if (_activeTab != DriverHomeTab.explore) {
+      _onNavigationTabSelected(DriverHomeTab.explore);
+      return;
+    }
+    SystemNavigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final selectedArea = _selectedArea();
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) =>
+          _handleBackPressed(didPop),
+      child: Scaffold(
       // The white pill floats over this body; there is no docked
       // bottomNavigationBar anymore. Bookings/Profile sit on a
       // full-bleed opaque background with BottomBarBodyPadding
@@ -410,34 +439,47 @@ class _HomeScreenState extends State<HomeScreen> {
               onMarkerTap: _handleMarkerTap,
             ),
           ),
+          // Soft white fade behind the header, like the approved
+          // mockup: near-opaque at the very top, dissolving into
+          // the map well below the search bar. The gradient is
+          // tall (status bar + 260) with many stops on a smooth
+          // curve, so there is no visible edge or hard line where
+          // it ends. IgnorePointer keeps map gestures working
+          // through it; the greeting pill, avatar, and search bar
+          // float on top with their own shadows.
           Positioned(
             top: 0,
             left: 0,
             right: 0,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: const [0.0, 0.78, 1.0],
-                          colors: [
-                            Colors.white.withValues(alpha: 0.98),
-                            Colors.white.withValues(alpha: 0.94),
-                            Colors.white.withValues(alpha: 0.0),
-                          ],
-                        ),
-                      ),
-                    ),
+            height: MediaQuery.paddingOf(context).top + 260,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0.0, 0.25, 0.5, 0.72, 0.88, 1.0],
+                    colors: [
+                      Colors.white.withValues(alpha: 0.88),
+                      Colors.white.withValues(alpha: 0.72),
+                      Colors.white.withValues(alpha: 0.48),
+                      Colors.white.withValues(alpha: 0.24),
+                      Colors.white.withValues(alpha: 0.08),
+                      Colors.white.withValues(alpha: 0.0),
+                    ],
                   ),
                 ),
-                SafeArea(
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
                   bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -493,8 +535,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                   ),
-                ),
-              ],
             ),
           ),
           Positioned(
@@ -599,6 +639,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );
