@@ -1,3 +1,7 @@
+// Dropdown under the Explore search bar: nearby suggestions or
+// search results, nearest first with distance badges.
+// Display-only; HomeScreen filters/sorts the loaded areas and
+// handles selection (fly to pin, open its card).
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -7,6 +11,10 @@ import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
 
 /// Dropdown panel displaying nearby parking suggestions and local search results.
+/// A blank query lists the nearest areas under "Nearby parking";
+/// typing switches the header to "Search results" and matches by
+/// name. Loading, load-error (with Retry), and no-match states
+/// reuse the shared status views in compact form.
 class SearchSuggestionsPanel extends StatelessWidget {
   const SearchSuggestionsPanel({
     super.key,
@@ -45,6 +53,9 @@ class SearchSuggestionsPanel extends StatelessWidget {
     );
   }
 
+  /// Picks the panel content by state: loading, error, empty
+  /// (worded differently for blank vs typed query), else the list
+  /// of tappable area rows with distance badges.
   Widget _buildBody(BuildContext context, String trimmedQuery) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;

@@ -1,12 +1,21 @@
+// Fixed left navigation rail shown on every admin screen: logo, the
+// three sections (Overview, Areas, Bookings), log out, and the admin's
+// initials avatar. Reports taps upward; owns no navigation or auth.
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/rakna_logo.dart';
 
+/// One value per admin screen; each screen passes its own section as
+/// active and the router callbacks handle switching between them.
+///
 /// Top-level sections represented in the Admin Web Dashboard navigation rail.
 enum AdminNavSection { dashboard, areas, reservations }
 
+/// The active destination is highlighted; Log Out swaps its icon for a
+/// spinner and disables while [isLoggingOut], preventing double sign-out.
+///
 /// Fixed 92px vertical navigation rail with icon-plus-label destinations.
 class AdminIconRail extends StatelessWidget {
   const AdminIconRail({
@@ -18,6 +27,7 @@ class AdminIconRail extends StatelessWidget {
     required this.onLogOut,
   });
 
+  /// Fixed rail width; the shell gives the remaining width to the body.
   static const double railWidth = 92.0;
 
   final AdminNavSection activeSection;
@@ -130,6 +140,8 @@ class AdminIconRail extends StatelessWidget {
   }
 }
 
+/// One rail destination: icon over label, tinted when it is the active
+/// section so the admin always sees where they are.
 class _RailNavButton extends StatelessWidget {
   const _RailNavButton({
     required this.icon,

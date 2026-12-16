@@ -1,3 +1,7 @@
+// The parking pin drawn on the Explore map.
+// Code-drawn (no image asset) so it stays sharp at any zoom and
+// recolors/grows for the selected state; HomeMapView anchors it
+// by its bottom center so the tip marks the exact location.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -7,6 +11,9 @@ import '../../../../core/constants/app_colors.dart';
 /// anchoring the marker by its bottom center puts the tip exactly on
 /// the area's location. No image asset, so it stays sharp at any zoom
 /// and recolors for the selected state.
+/// Teardrop pin with a P in its round head. Selected pins are
+/// larger and differently colored, animated over 150 ms so the
+/// change reads as the same pin growing, not a swap.
 class ParkingMarkerPin extends StatelessWidget {
   const ParkingMarkerPin({super.key, required this.isSelected});
 
@@ -55,6 +62,8 @@ class ParkingMarkerPin extends StatelessWidget {
   }
 }
 
+/// Draws the teardrop outline: a round head flowing into a bottom
+/// tip, filled with the state color, white-stroked, soft-shadowed.
 class _PinPainter extends CustomPainter {
   const _PinPainter({required this.color, required this.borderWidth});
 
@@ -62,6 +71,9 @@ class _PinPainter extends CustomPainter {
   final double borderWidth;
 
   @override
+  /// Geometry is derived from the widget size, so the same painter
+  /// serves the normal and enlarged selected pin. The inset keeps
+  /// the stroke inside the box instead of clipping at the edges.
   void paint(Canvas canvas, Size size) {
     final inset = borderWidth / 2 + 1;
     final radius = size.width / 2 - inset;
@@ -101,6 +113,8 @@ class _PinPainter extends CustomPainter {
   }
 
   @override
+  /// Repaint only when color or border actually change; size
+  /// changes already trigger a repaint through the new Size.
   bool shouldRepaint(_PinPainter oldDelegate) =>
       oldDelegate.color != color || oldDelegate.borderWidth != borderWidth;
 }

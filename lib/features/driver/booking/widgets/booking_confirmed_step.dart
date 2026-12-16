@@ -1,3 +1,7 @@
+// Step 4 of the booking sheet: the confirmation receipt.
+// Display-only; the reservation already exists in Firestore when
+// this shows. The driver reads the reference and total here, then
+// either jumps to My Bookings or closes back to the map.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -10,6 +14,10 @@ import 'booking_sheet_widgets.dart';
 
 /// Step 4 of the booking sheet: confirmed reservation receipt and shortcut to
 /// My Bookings.
+/// Shows the success check, the reservation reference (the Firestore
+/// document id, quoted at the gate), and the booked area, space,
+/// date, time, duration, and total. Payment is Pay at Parking, so
+/// the receipt states the amount due on arrival, not a charge.
 class BookingConfirmedStep extends StatelessWidget {
   const BookingConfirmedStep({
     super.key,

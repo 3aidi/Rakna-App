@@ -1,3 +1,7 @@
+// Driver forgot-password screen: one email field and a Send Reset
+// Link button, then a "check your email" confirmation state. The
+// password itself is changed on Firebase's hosted page opened from
+// the email link; the app never collects the new password.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -9,6 +13,9 @@ import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_page_scaffold.dart';
 import '../widgets/auth_text_field.dart';
 
+/// What the driver sees: "Forgot Password" with an email field, or,
+/// after sending, a confirmation naming the address the reset link
+/// went to, with a Back to Sign In button as the only exit.
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({
     super.key,
@@ -16,6 +23,7 @@ class ForgotPasswordScreen extends StatefulWidget {
     required this.onBackToSignIn,
   });
 
+  // Injected by DriverRouter, together with the back callback.
   final AuthRepository authRepository;
   final VoidCallback onBackToSignIn;
 
@@ -29,12 +37,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _isLoading = false;
   bool _sent = false;
 
+  /// Releases the email controller with the screen.
   @override
   void dispose() {
     _emailController.dispose();
     super.dispose();
   }
 
+  /// Asks Firebase to email a password-reset link to the entered
+  /// address, then flips to the confirmation state. Errors (for
+  /// example an unknown account) show as an error toast instead.
   Future<void> _submit() async {
     if (_isLoading) return;
     if (!_formKey.currentState!.validate()) return;
@@ -60,10 +72,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
   }
 
+  /// Shows the confirmation state once the link is sent; otherwise
+  /// the email form. Both sit inside AuthPageScaffold.
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+    // Success replaces the form entirely; there is no resend here,
+    // going back to sign-in is the only action offered.
     if (_sent) {
       return AuthPageScaffold(
         isLoading: _isLoading,

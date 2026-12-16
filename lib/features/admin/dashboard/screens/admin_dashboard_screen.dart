@@ -1,3 +1,9 @@
+// The admin "Overview" dashboard: today's revenue and bookings, parking
+// area occupancy, quick actions, and the most recent bookings.
+//
+// This screen is the data owner: it loads areas and reservations from the
+// repositories, computes every aggregate, and passes plain values down to
+// the presentational cards in `dashboard/widgets/`.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -26,6 +32,9 @@ import '../widgets/recent_bookings_card.dart';
 import '../widgets/today_bookings_card.dart';
 import '../widgets/today_revenue_card.dart';
 
+/// Landing screen after admin login; repositories and navigation callbacks
+/// are injected by the admin router, so this screen owns no routing itself.
+///
 /// Protected home screen ("Overview") for the Rakna Admin Web Dashboard.
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({
@@ -49,6 +58,8 @@ class AdminDashboardScreen extends StatefulWidget {
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
+/// Holds the loaded areas/reservations plus per-section loading and error
+/// state, so one failed query degrades only its own card, not the page.
 class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     with AdminSearchQuery {
   static final DateFormat _headerDateFormat = DateFormat(
@@ -70,6 +81,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   String? _areasError;
   String? _reservationsError;
 
+  // Raw data exactly as loaded; all numbers on screen are derived from
+  // these lists in build(), never stored separately.
   List<AreaModel> _areas = const <AreaModel>[];
   List<ReservationModel> _weekReservations = const <ReservationModel>[];
   List<ReservationModel> _lastWeekReservations = const <ReservationModel>[];
@@ -78,6 +91,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       const <String, Map<String, String>>{};
   Map<String, UserModel> _driversById = const <String, UserModel>{};
 
+  /// The instant every "today"/Active calculation is relative to. It is
+  /// refreshed on each load so a long-open tab does not mix two days.
   DateTime _referenceNow = DateTime.now();
 
   @override
@@ -86,11 +101,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     unawaited(_loadAll());
   }
 
+  /// Reloads areas and reservations together; used on open and after a
+  /// new area is created from the header button.
   Future<void> _loadAll() async {
     _referenceNow = DateTime.now();
     await Future.wait<void>([_loadAreas(), _loadReservations()]);
   }
 
+  /// Loads all parking areas for the occupancy card and quick actions.
+  /// Errors land in [_areasError] and surface as a retry card, not a crash.
   Future<void> _loadAreas() async {
     setState(() {
       _isLoadingAreas = true;
@@ -119,6 +138,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     }
   }
 
+  /// Loads the three reservation sets the aggregates need, in parallel:
+  /// this Saturday-to-Friday week, last week (for comparisons), and the
+  /// 6 newest bookings overall for the recent-bookings table.
+  ///
+  /// Week ranges filter on the reservation start time; the recent list is
+  /// ordered by creation time, so a just-made future booking shows first.
+  /// Space numbers and driver profiles are then fetched for those 6 rows.
   Future<void> _loadReservations() async {
     setState(() {
       _isLoadingReservations = true;
@@ -191,14 +217,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     }
   }
 
+  /// Start of the Saturday-to-Friday week containing [day] (Egyptian work
+  /// week), at local midnight. All weekly revenue buckets hang off this.
   DateTime _startOfSatWeek(DateTime day) {
     final daysSinceSat = (day.weekday + 1) % 7;
     return DateTime(day.year, day.month, day.day - daysSinceSat);
   }
 
+  /// Local-calendar day comparison: revenue and "today" follow the admin's
+  /// timezone, even though Firestore timestamps are stored in UTC.
   bool _isSameLocalDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
+  /// Percent change versus the previous period for the KPI pills.
+  ///
+  /// Growth from zero has no meaningful percent, so it reports `isNew`
+  /// (rendered as a "New" badge); zero versus zero reports neither, and
+  /// the card hides the pill entirely.
   ({int? percent, bool isNew}) _computeDelta(int current, int previous) {
     if (current == 0 && previous == 0) {
       return (percent: null, isNew: false);
@@ -212,6 +247,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     );
   }
 
+  /// The one-hour window today with the most booking starts, e.g.
+  /// "14:00 – 15:00", or null when nothing is booked today.
+  ///
+  /// Counts start hours only (not overlap), in local time; ties resolve
+  /// to the earliest hour so the result is stable between rebuilds.
   String? _computePeakHourRange(List<ReservationModel> todayNonCancelled) {
     if (todayNonCancelled.isEmpty) return null;
     final hourCounts = <int, int>{};
@@ -233,11 +273,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     return '$startLabel – $endLabel';
   }
 
+  /// The 3 busiest active areas right now, for the occupancy card.
+  ///
+  /// "Used" counts distinct spaces holding a currently Active booking
+  /// (a set per area, so repeat bookings on one space count once), and
+  /// ranking is by occupancy ratio first, so a small full area outranks
+  /// a large mostly-empty one. Ties fall back to used, total, then name.
   List<AreaOccupancySummary> _computeTopAreas(
     List<AreaModel> activeAreas,
     DateTime nowUtc,
   ) {
     final activeSpaceIdsByArea = <String, Set<String>>{};
+    // Bucket this week by the booking's local start day. Cancelled
+    // bookings earn nothing and count nowhere, so they are skipped in
+    // every aggregate below. Amounts stay in minor units (piastres)
+    // until a card formats them, avoiding floating-point money math.
     for (final r in _weekReservations) {
       if (classifyBookingStatus(r, nowUtc) ==
           BookingDisplayStatus.active) {
@@ -251,6 +301,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           final activeUsed = areaId == null
               ? 0
               : (activeSpaceIdsByArea[areaId]?.length ?? 0);
+          // Clamp for display: stale totalSpaces must never render >100%.
           final clampedUsed = area.totalSpaces > 0
               ? math.min(activeUsed, area.totalSpaces)
               : activeUsed;
@@ -277,6 +328,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     return summaries.take(3).toList(growable: false);
   }
 
+  /// Opens the create-area dialog stamped with the signed-in admin as
+  /// owner, then reloads everything so counts include the new area.
   Future<void> _handleAddArea() async {
     final ownerUid = FirebaseAuth.instance.currentUser?.uid;
     if (ownerUid == null || ownerUid.trim().isEmpty) {
@@ -300,6 +353,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     }
   }
 
+  /// Rail taps: Overview is already here, the rest delegate to the router
+  /// callbacks injected into the widget.
   void _handleNavSectionSelected(AdminNavSection section) {
     switch (section) {
       case AdminNavSection.dashboard:
@@ -311,6 +366,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     }
   }
 
+  /// Derives every number on the page from the loaded lists, then lays
+  /// out header, KPI cards, occupancy/quick actions, and recent bookings.
   @override
   Widget build(BuildContext context) {
     final nowLocal = _referenceNow.toLocal();
@@ -328,6 +385,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       weekStart.day - 7,
     );
 
+    // Only active areas count toward capacity and occupancy; inactive
+    // areas stay visible on the Areas screen but not in these totals.
     final activeAreas = _areas
         .where((area) => area.status == ParkingAreaStatus.active)
         .toList(growable: false);
@@ -361,6 +420,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       }
     }
 
+    // Same bucketing for last week; yesterday can fall in either list
+    // (e.g. on Saturday), which is why both loops feed yesterday's count.
     for (final r in _lastWeekReservations) {
       if (r.status == ReservationStatus.cancelled) continue;
       final localStart = r.startTime.toLocal();
@@ -375,6 +436,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       }
     }
 
+    // Today's split by display status: Active is running right now,
+    // Upcoming starts later today, Completed already ended. Revenue is
+    // the sum of today's non-cancelled booking totals.
     var activeCount = 0;
     var completedCount = 0;
     var upcomingCount = 0;
@@ -406,6 +470,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     );
 
     final todayIndex = todayStart.difference(weekStart).inDays;
+    // One bar/point per day, Saturday first, with today flagged so the
+    // chart can stop the "this week" line at today instead of zeroing
+    // the days that have not happened yet.
     final weeklyBars = List<DailyRevenueBar>.generate(
       7,
       (i) => DailyRevenueBar(
@@ -416,6 +483,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       growable: false,
     );
 
+    // Recent rows are enriched once, then filtered by the header search
+    // (which, unlike the Reservations screen, also matches status names).
     final allRecentRows = AdminReservationHelpers.buildItems(
       reservations: _recentReservations,
       areasById: areasById,

@@ -1,3 +1,7 @@
+// Small floating pieces over the Explore map: the status banner
+// under the search bar and the current-location dot.
+// Display-only; HomeScreen decides which state applies and the
+// map view places the dot.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -5,6 +9,11 @@ import '../../../../core/constants/app_strings.dart';
 
 /// Floating status pill banner displayed below the Home search bar for loading,
 /// empty, and area-error states.
+/// One pill at a time, in priority order: loading areas, load
+/// failed (with Retry), or loaded but no active areas exist. When
+/// areas are on the map it renders nothing and the pins speak for
+/// themselves. The empty message waits for the first load to finish
+/// so it never flashes before data arrives.
 class HomeStatusBanner extends StatelessWidget {
   const HomeStatusBanner({
     super.key,
@@ -57,6 +66,8 @@ class HomeStatusBanner extends StatelessWidget {
   }
 }
 
+/// The shared pill look: icon, message, and an optional tappable
+/// action label (Retry on the error state).
 class _StatusPill extends StatelessWidget {
   const _StatusPill({
     required this.icon,
@@ -111,6 +122,8 @@ class _StatusPill extends StatelessWidget {
 }
 
 /// Blue dot marker showing the driver's resolved GPS position on the map.
+/// Blue dot with a soft halo, placed by HomeMapView at the GPS
+/// position HomeScreen resolved; purely a marker, not a button.
 class CurrentLocationMarker extends StatelessWidget {
   const CurrentLocationMarker({super.key});
 

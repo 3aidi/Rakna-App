@@ -1,11 +1,21 @@
+// Colored status badge (dot plus label) shown on every booking row in
+// the admin tables: green Active, blue Upcoming, grey Completed,
+// red Cancelled. Colors come from the shared AppColors palette.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/booking_utils.dart';
 
+// Re-exported so admin files get the status type and its classifier from
+// this one import, next to the pill that renders them. The classifier
+// derives status from booking times versus now; it is never stored.
 export '../../../core/utils/booking_utils.dart'
     show BookingDisplayStatus, classifyBookingStatus;
 
+/// Purely presentational: callers pass the already-classified status.
+/// Active means the booking is running now, Upcoming that it starts
+/// later, Completed that it ended, Cancelled that the driver cancelled.
+///
 /// Shared status pill badge rendered in Admin Overview and Reservations views.
 class BookingStatusPill extends StatelessWidget {
   const BookingStatusPill({super.key, required this.status});
@@ -15,6 +25,8 @@ class BookingStatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    // Exhaustive switch over the status enum: adding a status anywhere
+    // forces a matching pill style here at compile time.
     final ({String label, Color dot, Color fill, Color text}) style =
         switch (status) {
           BookingDisplayStatus.active => (

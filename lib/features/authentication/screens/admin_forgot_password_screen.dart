@@ -1,3 +1,7 @@
+// Admin forgot-password page (web): requests the Firebase reset
+// email inside the admin card shell, then shows a "check your
+// email" state. The new password is set on Firebase's hosted page
+// opened from the email link; this app never collects it.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -18,6 +22,7 @@ class AdminForgotPasswordScreen extends StatefulWidget {
     required this.onBackToSignIn,
   });
 
+  // Injected by AdminRouter, together with the back callback.
   final AuthRepository authRepository;
   final VoidCallback onBackToSignIn;
 
@@ -34,12 +39,16 @@ class _AdminForgotPasswordScreenState extends State<AdminForgotPasswordScreen> {
   bool _sent = false;
   String? _errorMessage;
 
+  /// Releases the email controller with the screen.
   @override
   void dispose() {
     _emailController.dispose();
     super.dispose();
   }
 
+  /// Asks Firebase to email a password-reset link to the entered
+  /// admin address, then flips to the confirmation state. Errors
+  /// show in the inline banner inside the card.
   Future<void> _submit() async {
     if (_isLoading) return;
     if (!_formKey.currentState!.validate()) return;
@@ -69,11 +78,16 @@ class _AdminForgotPasswordScreenState extends State<AdminForgotPasswordScreen> {
     }
   }
 
+  /// Shows the confirmation state once the link is sent; otherwise
+  /// the email form. Both sit inside AdminAuthCard, matching the
+  /// admin login card.
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
 
+    // Success replaces the form entirely; back to sign-in is the
+    // only action, the reset itself happens from the email link.
     if (_sent) {
       return AdminAuthCard(
         subtitle: 'Check your email',

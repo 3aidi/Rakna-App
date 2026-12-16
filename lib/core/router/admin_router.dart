@@ -1,3 +1,8 @@
+// Named-route table and access guard for the admin web app: the
+// third link in the guard chain. Dashboard, areas, and reservations
+// only build for a verified admin; anything else gets the login
+// screen. Forgot-password stays open so a locked-out admin can
+// recover access while signed out.
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/repositories/admin_area_repository.dart';
@@ -14,6 +19,7 @@ import '../../features/authentication/screens/admin_login_screen.dart';
 class AdminRouter {
   AdminRouter._();
 
+  // Route names; on web these appear in the URL fragment (/#/areas).
   static const String loginRoute = '/login';
   static const String forgotPasswordRoute = '/forgot-password';
   static const String dashboardRoute = '/dashboard';
@@ -23,6 +29,9 @@ class AdminRouter {
   /// Returns the startup route based on verified admin authentication
   /// state, preserving a forgot-password deep link when the app was
   /// opened from one.
+  /// A /forgot-password deep link in the URL fragment wins over the
+  /// dashboard/login choice, so a refresh or shared link keeps the
+  /// admin on the reset page instead of bouncing them to login.
   static String resolveInitialRoute({required bool isAdminAuthenticated}) {
     final fragment = Uri.base.fragment;
     final fragmentPath = Uri.tryParse(fragment)?.path ?? '';
@@ -32,6 +41,12 @@ class AdminRouter {
     return isAdminAuthenticated ? dashboardRoute : loginRoute;
   }
 
+  /// Generates the route for [settings.name], enforcing the guard.
+  ///
+  /// [isVerifiedAdmin] is a callback, not a plain bool, so every
+  /// navigation reads AdminApp's current verdict. Repositories and
+  /// login callbacks are injected into screens from here; screens
+  /// never construct their own. Unknown routes behave like login.
   static Route<dynamic> onGenerateRoute(
     RouteSettings settings, {
     required AuthRepository authRepository,
@@ -51,11 +66,14 @@ class AdminRouter {
     final routePath = routeUri?.path ?? settings.name;
 
     switch (routePath) {
+      // Open route: password recovery must work while signed out.
       case forgotPasswordRoute:
         return _buildForgotPasswordRoute(
           settings,
           authRepository: authRepository,
         );
+      // Guarded routes (dashboard/areas/reservations): unverified
+      // users get login, with any startup error, never the screen.
       case dashboardRoute:
         if (!isAdmin) {
           return _buildLoginRoute(
@@ -105,6 +123,8 @@ class AdminRouter {
           spaceRepository: spaceRepository,
           reservationRepository: reservationRepository,
         );
+      // A verified admin asking for login (or an unknown URL) goes
+      // straight to the dashboard instead of seeing the login form.
       case loginRoute:
       default:
         if (isAdmin) {
@@ -126,6 +146,8 @@ class AdminRouter {
     }
   }
 
+  /// Builds the login screen with AdminApp's callbacks, so a
+  /// successful verified sign-in flips app state and navigates.
   static Route<dynamic> _buildLoginRoute(
     RouteSettings settings, {
     required AuthRepository authRepository,
@@ -146,6 +168,7 @@ class AdminRouter {
     );
   }
 
+  /// Builds the forgot-password page; back replaces it with login.
   static Route<dynamic> _buildForgotPasswordRoute(
     RouteSettings settings, {
     required AuthRepository authRepository,
@@ -160,6 +183,9 @@ class AdminRouter {
     );
   }
 
+  /// Builds the dashboard (overview/stats) with all repositories.
+  /// Sidebar moves to areas/reservations replace the route instead
+  /// of stacking, so sections never pile up in the back history.
   static Route<dynamic> _buildDashboardRoute(
     RouteSettings settings, {
     required AuthRepository authRepository,
@@ -182,6 +208,8 @@ class AdminRouter {
     );
   }
 
+  /// Builds parking-area management; needs only the area repository
+  /// plus sidebar navigation callbacks.
   static Route<dynamic> _buildAreasRoute(
     RouteSettings settings, {
     required AuthRepository authRepository,
@@ -200,6 +228,8 @@ class AdminRouter {
     );
   }
 
+  /// Builds reservations management; needs area, space, and
+  /// reservation data plus sidebar navigation callbacks.
   static Route<dynamic> _buildReservationsRoute(
     RouteSettings settings, {
     required AuthRepository authRepository,

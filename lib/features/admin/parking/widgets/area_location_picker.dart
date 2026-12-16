@@ -1,3 +1,6 @@
+// Embedded MapTiler map inside the area form for picking the location.
+// Stateless: the form owns the coordinates, this widget renders the pin
+// it is given and reports taps back up.
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
@@ -6,6 +9,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/map_constants.dart';
 
+/// [initialCenter] only positions the camera on open; after that the
+/// admin pans/zooms freely and the pin follows [point], which the form
+/// derives from its latitude/longitude fields.
+///
 /// Embedded map for picking a parking area location in the area form.
 /// Reports taps via [onTap]; the pin follows [point], so editing the
 /// latitude/longitude fields moves it too.
@@ -23,6 +30,8 @@ class AreaLocationPicker extends StatelessWidget {
   final LatLng? point;
   final void Function(TapPosition, LatLng) onTap;
 
+  /// +/- zoom buttons step one level, clamped to the shared map zoom
+  /// limits, keeping the current center so the pin stays in view.
   void _zoomPicker(double delta) {
     final camera = mapController.camera;
     final nextZoom = (camera.zoom + delta).clamp(
@@ -59,12 +68,16 @@ class AreaLocationPicker extends StatelessWidget {
                       maxZoom: MapConstants.maxZoom,
                       interactionOptions:
                           const InteractionOptions(
+                        // Pan and zoom allowed, rotation disabled: a
+                        // tilted map only makes pin placement harder.
                         flags: InteractiveFlag.all &
                             ~InteractiveFlag.rotate,
                       ),
                       onTap: onTap,
                     ),
                     children: [
+                      // Same MapTiler tiles as the driver map, so the
+                      // admin sees the area exactly as drivers will.
                       TileLayer(
                         urlTemplate:
                             MapConstants.maptilerTileUrl,
@@ -90,6 +103,7 @@ class AreaLocationPicker extends StatelessWidget {
                         ),
                     ],
                   ),
+                  // No valid coordinates yet: prompt instead of a pin.
                   if (point == null)
                     Positioned(
                       left: 10,
@@ -144,6 +158,7 @@ class AreaLocationPicker extends StatelessWidget {
   }
 }
 
+/// Small square +/- button overlaid on the map corner.
 class _MapZoomButton extends StatelessWidget {
   const _MapZoomButton({required this.icon, required this.onTap});
 

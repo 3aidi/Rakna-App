@@ -1,3 +1,7 @@
+// Shared text field for every auth form, driver and admin alike:
+// one consistent style, an optional label above the field, an
+// optional show/hide password eye, and the shared email/password
+// validators so the rules match on every screen.
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +10,9 @@ import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
 
 /// Shared styled form field used across the authentication screens.
+/// A styled TextFormField with a leading icon. The parent screen
+/// owns the controller and, for passwords, the obscure flag; this
+/// widget only renders and reports taps through callbacks.
 class AuthTextField extends StatelessWidget {
   const AuthTextField({
     super.key,
@@ -28,11 +35,16 @@ class AuthTextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final bool obscureText;
+  /// When set, shows the eye button; the parent flips [obscureText].
   final VoidCallback? onToggleObscure;
   final ValueChanged<String>? onFieldSubmitted;
+  /// Form validator: returns null when valid, an error string when
+  /// not. Screens pass validateEmail/validatePassword or their own.
   final FormFieldValidator<String>? validator;
 
   /// Validates a required email address field across authentication forms.
+  /// Deliberately simple shape check (non-empty, contains @ and .);
+  /// Firebase Auth remains the real authority on the address.
   static String? validateEmail(String? value) {
     final v = value?.trim() ?? '';
     if (v.isEmpty) return AppStrings.emailRequired;
@@ -43,6 +55,8 @@ class AuthTextField extends StatelessWidget {
   }
 
   /// Validates a required password field (minimum 6 characters).
+  /// Six characters is Firebase Auth's own minimum password length,
+  /// checked here so the user hears about it before submitting.
   static String? validatePassword(String? value) {
     final v = value ?? '';
     if (v.isEmpty) return AppStrings.passwordRequired;
@@ -50,6 +64,8 @@ class AuthTextField extends StatelessWidget {
     return null;
   }
 
+  /// Renders the field, with the label above it when one is given.
+  /// The eye icon reflects the current obscure state.
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;

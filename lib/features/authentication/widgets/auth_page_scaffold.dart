@@ -1,3 +1,7 @@
+// Shared page shell for the driver auth screens: back button, Rakna
+// logo/title/subtitle header, scrollable body, and the bottom
+// prompt (e.g. "Don't have an account? Sign Up"). Screens supply
+// only their form; layout and the loading lockout live here.
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +9,9 @@ import '../../../core/constants/app_dimensions.dart';
 import '../../../core/widgets/rakna_logo.dart';
 
 /// Shared scaffold, header, and footer layout for driver auth screens.
+/// Wraps one auth screen's [body]. With no [title] it renders the
+/// body bare, which the success states use to draw their own
+/// heading instead of the standard header.
 class AuthPageScaffold extends StatelessWidget {
   const AuthPageScaffold({
     super.key,
@@ -18,6 +25,9 @@ class AuthPageScaffold extends StatelessWidget {
     this.showBackIfCanPop = false,
   });
 
+  /// While true, back navigation (button and system pop) and the
+  /// bottom action are disabled, so the driver cannot leave in the
+  /// middle of a sign-in or registration request.
   final bool isLoading;
   final Widget body;
   final String? title;
@@ -25,12 +35,20 @@ class AuthPageScaffold extends StatelessWidget {
   final String? bottomPrompt;
   final String? bottomActionLabel;
   final VoidCallback? onBottomAction;
+  /// True: show the back button only when there is a route to pop
+  /// to. False (default): always show it.
   final bool showBackIfCanPop;
 
+  /// Builds the shell: app bar with back button, then a scrollable
+  /// column that stretches to the screen height so the bottom
+  /// prompt stays pinned at the bottom on tall screens.
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+    // Screens reached by stack replacement have nothing to pop to;
+    // showBackIfCanPop hides the arrow there instead of showing a
+    // button that does nothing.
     final canGoBack = !showBackIfCanPop || Navigator.canPop(context);
 
     return PopScope(

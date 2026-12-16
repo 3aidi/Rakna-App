@@ -1,9 +1,17 @@
+// Greeting at the top of Explore: time-of-day line, the driver's
+// first name, and an initial avatar.
+// Display-only; HomeScreen resolves the name from Firebase Auth /
+// Firestore and passes it in. The static helpers are shared with
+// Profile for the fallback name.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 
 /// Top Driver Home header displaying a time-based greeting, user first name,
 /// and uppercase initial avatar.
+/// Hidden while search is open or a pin is selected, so the map
+/// and card get the space. A missing or email-shaped name falls
+/// back to "Driver" rather than greeting an email address.
 class GreetingHeader extends StatelessWidget {
   const GreetingHeader({super.key, this.displayName});
 

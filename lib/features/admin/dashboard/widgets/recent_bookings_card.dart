@@ -1,3 +1,6 @@
+// Overview table of the newest bookings across all areas (latest 6 by
+// creation time), with a "View all" jump to the Reservations screen.
+// Rows arrive enriched and search-filtered from the dashboard screen.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -7,6 +10,10 @@ import '../../../../core/widgets/status_views.dart';
 import '../../admin_reservation_helpers.dart';
 import '../../widgets/booking_status_pill.dart';
 
+/// Columns: driver, area, space, schedule, total, and status pill. The
+/// status is the derived display status (Active/Upcoming/...), computed
+/// when the dashboard loaded, not a field stored on the reservation.
+///
 /// Row 3 full-width card: Recent bookings table (newest 6).
 class RecentBookingsCard extends StatelessWidget {
   const RecentBookingsCard({
@@ -88,6 +95,8 @@ class RecentBookingsCard extends StatelessWidget {
     );
   }
 
+  /// Loading, error-with-retry, empty, or the table. The empty message
+  /// distinguishes "search matched nothing" from "no bookings exist".
   Widget _buildBody() {
     if (isLoading) {
       return const StatusLoadingView(
@@ -156,6 +165,8 @@ class RecentBookingsCard extends StatelessWidget {
   }
 }
 
+/// Uppercase column label; flex ratios in the header row mirror the data
+/// rows below so columns stay aligned without a real Table widget.
 class _TableHeaderCell extends StatelessWidget {
   const _TableHeaderCell(this.text);
 
@@ -172,6 +183,8 @@ class _TableHeaderCell extends StatelessWidget {
   }
 }
 
+/// One booking row: driver avatar/name/email, area, space chip, schedule,
+/// EGP total (formatted from stored minor units), and status pill.
 class _RecentBookingRow extends StatelessWidget {
   const _RecentBookingRow({required this.data});
 

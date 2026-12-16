@@ -1,3 +1,8 @@
+// My Bookings tab: the driver's reservations, Upcoming and Past.
+// Loads reservations through ReservationRepository, then resolves
+// each area's name/address and space number for display. Cancel
+// goes through the repository, which releases the space; this
+// view only confirms with the driver and refreshes the list.
 import 'dart:async';
 
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
@@ -16,6 +21,10 @@ import '../../../../data/repositories/space_repository.dart';
 import 'reservation_card.dart';
 
 /// Driver Reservations view shown when the Bookings navigation tab is active.
+/// Shown over the map when the Bookings tab is active. The driver
+/// sees reservation cards (area, space, date/time, total, status
+/// pill), can switch Upcoming/Past, refresh, cancel an upcoming
+/// booking, or jump to Explore from the empty state.
 class MyBookingsView extends StatefulWidget {
   const MyBookingsView({
     super.key,
@@ -36,6 +45,9 @@ class MyBookingsView extends StatefulWidget {
   State<MyBookingsView> createState() => _MyBookingsViewState();
 }
 
+/// Loaded reservations plus lookup maps for area details and space
+/// numbers, the Upcoming/Past toggle, and loading/error/cancelling
+/// flags. Reservations store ids only, hence the lookups.
 class _MyBookingsViewState extends State<MyBookingsView> {
   bool _isLoading = true;
   bool _showUpcoming = true;
@@ -45,12 +57,15 @@ class _MyBookingsViewState extends State<MyBookingsView> {
   Map<String, AreaModel> _areasById = const <String, AreaModel>{};
   Map<String, String> _spaceNumbersByKey = const <String, String>{};
 
+  /// Starts the first load as soon as the tab is built.
   @override
   void initState() {
     super.initState();
     unawaited(_loadReservations());
   }
 
+  /// Reloads if the driver or repository instance changes, so the
+  /// list can never show another account's bookings.
   @override
   void didUpdateWidget(covariant MyBookingsView oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -60,8 +75,15 @@ class _MyBookingsViewState extends State<MyBookingsView> {
     }
   }
 
+  /// Space ids are only unique inside their area, so the lookup
+  /// key pairs area id with space id.
   String _spaceLookupKey(String areaId, String spaceId) => '$areaId::$spaceId';
 
+  /// Fetches the driver's reservations, then loads each referenced
+  /// area and its spaces in parallel to resolve names and space
+  /// numbers. A failed area/space lookup degrades to showing ids
+  /// instead of failing the whole list; only the reservations
+  /// fetch itself can put the tab into its error state.
   Future<void> _loadReservations() async {
     final driverId = widget.driverId?.trim() ?? '';
     if (driverId.isEmpty) {
@@ -136,6 +158,9 @@ class _MyBookingsViewState extends State<MyBookingsView> {
     }
   }
 
+  /// Cancel entry point from a card: confirms with the driver
+  /// first (cancelling releases the space for others), then runs
+  /// the cancel. Guards against missing ids and double-cancels.
   Future<void> _confirmAndCancelReservation(
     ReservationModel reservation,
   ) async {
@@ -176,6 +201,9 @@ class _MyBookingsViewState extends State<MyBookingsView> {
     await _cancelReservation(reservation);
   }
 
+  /// Cancels through the repository, toasts the outcome, and
+  /// reloads so the card moves to Past as Cancelled. The cancelling
+  /// id spins that card's button and blocks a second cancel.
   Future<void> _cancelReservation(ReservationModel reservation) async {
     final reservationId = reservation.id;
     final driverId = widget.driverId?.trim() ?? '';
@@ -279,6 +307,9 @@ class _MyBookingsViewState extends State<MyBookingsView> {
     );
   }
 
+  /// Picks the tab body by state: loading, error with Retry,
+  /// no bookings at all (with Explore shortcut), none in the
+  /// selected Upcoming/Past filter, else the card list.
   Widget _buildBody(BuildContext context) {
     if (_isLoading) {
       return const StatusLoadingView();
@@ -304,6 +335,10 @@ class _MyBookingsViewState extends State<MyBookingsView> {
       );
     }
 
+    // Upcoming vs Past splits on effective status: pending and
+    // confirmed bookings that have not ended count as upcoming,
+    // completed and cancelled as past. Times compare in UTC,
+    // matching how reservations are stored.
     final nowUtc = DateTime.now().toUtc();
     final filtered = _reservations
         .where(
@@ -344,6 +379,9 @@ class _MyBookingsViewState extends State<MyBookingsView> {
               reservation.spaceId,
             )] ??
             reservation.spaceId;
+        // Cancel is offered only before the start time and only
+        // while the booking still blocks the space (pending or
+        // confirmed); a running or finished booking cannot cancel.
         final canCancel =
             BookingUtils.reservationBlocksAvailability(reservation.status) &&
             reservation.startTime.isAfter(nowUtc);

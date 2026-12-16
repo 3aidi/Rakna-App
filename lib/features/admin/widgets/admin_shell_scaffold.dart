@@ -1,3 +1,6 @@
+// Shared frame wrapping every admin screen: navigation rail on the left,
+// the screen's own body filling the rest, and the log-out behavior.
+// Screens supply only their body and which rail section is active.
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +10,9 @@ import '../../../data/repositories/auth_repository.dart';
 import '../admin_reservation_helpers.dart';
 import 'admin_icon_rail.dart';
 
+/// Centralizing the shell here means rail, avatar initials, and logout
+/// behave identically on Overview, Areas, and Reservations.
+///
 /// Shared Admin Web Dashboard scaffold with left [AdminIconRail] and logout.
 class AdminShellScaffold extends StatefulWidget {
   const AdminShellScaffold({
@@ -26,9 +32,16 @@ class AdminShellScaffold extends StatefulWidget {
   State<AdminShellScaffold> createState() => _AdminShellScaffoldState();
 }
 
+/// Exists only to hold the in-progress logout flag; everything else is
+/// passed through from the hosting screen.
 class _AdminShellScaffoldState extends State<AdminShellScaffold> {
   bool _isLoggingOut = false;
 
+  /// Signs the admin out, ignoring repeat taps while one is in flight.
+  ///
+  /// No navigation happens here on success: the admin app listens to
+  /// Firebase auth state and swaps back to the login screen itself.
+  /// Failures reset the spinner and explain themselves via toast.
   Future<void> _handleLogOut() async {
     if (_isLoggingOut) return;
     setState(() => _isLoggingOut = true);
@@ -52,6 +65,8 @@ class _AdminShellScaffoldState extends State<AdminShellScaffold> {
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
+    // Avatar initials from the signed-in admin's name/email, falling
+    // back to "AD" when the account has neither set.
     final adminInitials = AdminReservationHelpers.initialsFromName(
       user?.displayName ?? '',
       user?.email ?? '',

@@ -1,3 +1,7 @@
+// Top of the Profile tab: gradient banner, initials avatar,
+// name/email, and the Edit button.
+// Display-only; ProfileScreen supplies the identity and handles
+// the edit tap (opening EditProfileDialog).
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +9,11 @@ import '../../../../core/constants/app_colors.dart';
 
 /// Top Profile banner with blue gradient, overlapping circular initials avatar,
 /// rounded sheet edge, user identity details, and outlined Edit button.
+/// The avatar overlaps the blue banner and the rounded content
+/// sheet below it, so its position is computed from the banner
+/// height and the sheet reserves top padding for the overlap.
+/// Edit disables while logging out so the name cannot change
+/// mid-sign-out.
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({
     super.key,
@@ -23,6 +32,9 @@ class ProfileHeader extends StatelessWidget {
   final bool isEditEnabled;
 
   /// Returns up to two uppercase initials derived from [name].
+  /// First + last name initials ("Mahmoud Ali" -> "MA"), one
+  /// initial for a single name, and "D" for empty/email values so
+  /// the avatar is never blank. Rune-based, so Arabic names work.
   static String initialsForName(String name) {
     final trimmed = name.trim();
     if (trimmed.isEmpty || trimmed.contains('@')) return 'D';

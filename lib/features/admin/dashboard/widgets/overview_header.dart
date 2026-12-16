@@ -1,8 +1,15 @@
+// Header row of the Overview screen: title, signed-in admin and date,
+// booking search box, and the "+ New area" shortcut.
+// Stateless: the dashboard screen owns the search controller and the
+// create-area action; this widget only forwards taps and typing.
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 
+/// The search here filters only the recent-bookings table below it,
+/// matching driver, email, area, space, or status text.
+///
 /// Top header bar for the Admin Overview screen: title, email/date subtitle,
 /// search input, and "+ New area" button.
 class OverviewHeader extends StatelessWidget {
@@ -63,6 +70,8 @@ class OverviewHeader extends StatelessWidget {
                 size: 17,
                 color: AppColors.textHint,
               ),
+              // Clear button appears only while a query is active, so the
+              // admin can reset the table filter in one tap.
               suffixIcon: hasSearchQuery
                   ? IconButton(
                       onPressed: searchController.clear,

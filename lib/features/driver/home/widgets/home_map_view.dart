@@ -1,3 +1,7 @@
+// The Explore map itself: MapTiler tiles, parking pins, GPS dot.
+// Split out of HomeScreen so search and greeting rebuilds do not
+// rebuild the map subtree; HomeScreen owns the controller and all
+// state, this widget only draws what it is given.
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,6 +39,8 @@ class HomeMapView extends StatefulWidget {
   State<HomeMapView> createState() => _HomeMapViewState();
 }
 
+/// Exists only to cache the marker list (see _buildParkingMarkers);
+/// the map has no other state of its own.
 class _HomeMapViewState extends State<HomeMapView> {
   List<Marker>? _cachedMarkers;
   List<AreaModel>? _cachedMarkersAreas;
@@ -62,6 +68,8 @@ class _HomeMapViewState extends State<HomeMapView> {
           tileDisplay: const TileDisplay.instantaneous(),
           panBuffer: 2,
         ),
+        // Pins sit above tiles; the GPS dot is its own layer above
+        // them so it is never hidden under a parking pin.
         MarkerLayer(markers: _buildParkingMarkers()),
         if (widget.currentLocation != null)
           MarkerLayer(
@@ -78,6 +86,11 @@ class _HomeMapViewState extends State<HomeMapView> {
     );
   }
 
+  /// Builds one pin per area, reusing the cached list while the
+  /// areas list instance and selection are unchanged. Rebuilding
+  /// markers on every frame would make panning and typing janky,
+  /// and identity comparison is enough because HomeScreen replaces
+  /// the list wholesale whenever areas reload.
   List<Marker> _buildParkingMarkers() {
     final cached = _cachedMarkers;
     if (cached != null &&

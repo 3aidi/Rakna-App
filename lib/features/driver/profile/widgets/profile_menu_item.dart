@@ -1,8 +1,14 @@
+// One tappable row inside a Profile menu card (About, Log Out).
+// Display-only; ProfileScreen supplies icon, label, and action.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 
 /// Reusable row displayed inside a rounded Profile card section.
+/// Icon in a soft tile, label, and a trailing slot that is, in
+/// priority order: a spinner while loading (Log Out in flight,
+/// taps disabled), a trailing text value, a chevron, or nothing.
+/// Destructive rows (Log Out) render red throughout.
 class ProfileMenuItem extends StatelessWidget {
   const ProfileMenuItem({
     super.key,

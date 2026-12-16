@@ -1,3 +1,6 @@
+// Overview card summarizing parking supply: how many areas are active,
+// their total spaces, and the three busiest areas right now.
+// Receives precomputed values from the dashboard screen; fetches nothing.
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +9,10 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/status_views.dart';
 import '../../../../data/models/area_model.dart';
 
+/// [usedSpaces] is the number of distinct spaces with a booking running
+/// right now, computed by the dashboard; [totalSpaces] is the area's
+/// capacity. Their ratio drives both ranking and the progress bar.
+///
 /// Occupancy summary row for a single parking area.
 class AreaOccupancySummary {
   const AreaOccupancySummary({
@@ -19,6 +26,9 @@ class AreaOccupancySummary {
   final int totalSpaces;
 }
 
+/// What the admin sees: big active-area count, total spaces beside it,
+/// then each top area with "used / total occupied" and a fill bar.
+///
 /// Row 2 left card (1fr): Active parking areas count, summed spaces, and top 3
 /// areas by occupancy.
 class ParkingAreasCard extends StatelessWidget {
@@ -52,6 +62,8 @@ class ParkingAreasCard extends StatelessWidget {
     );
   }
 
+  /// The card's three states: loading, load error with retry, or data.
+  /// Every Overview card follows this same pattern independently.
   Widget _buildContent(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
@@ -144,6 +156,8 @@ class ParkingAreasCard extends StatelessWidget {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(3),
                       child: LinearProgressIndicator(
+                        // Guard the division: a zero-capacity area shows
+                        // an empty bar instead of NaN.
                         value: topAreas[i].totalSpaces > 0
                             ? (topAreas[i].usedSpaces / topAreas[i].totalSpaces)
                                   .clamp(0.0, 1.0)

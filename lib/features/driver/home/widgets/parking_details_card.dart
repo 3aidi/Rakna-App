@@ -1,3 +1,7 @@
+// Details card for the parking pin selected on Explore.
+// Display-only: HomeScreen passes the area and distance, and the
+// Reserve tap calls back into its verification gate + booking
+// sheet flow. Closing just deselects the pin.
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +11,11 @@ import '../../../../data/models/area_model.dart';
 
 /// Floating summary card displayed above the bottom navigation bar when a
 /// parking marker is selected on the map.
+/// The driver sees the area name, distance and address (whichever
+/// are known), the hourly EGP price, and the total spot count,
+/// then taps "Reserve a spot". The spot count is the area's total,
+/// not live availability: real free spaces depend on the chosen
+/// time window and are checked inside the booking sheet.
 class ParkingDetailsCard extends StatelessWidget {
   const ParkingDetailsCard({
     super.key,

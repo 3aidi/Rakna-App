@@ -1,3 +1,7 @@
+// Admin sign-in screen (web): email + password, then an
+// admins/{uid} authorization check. Signing in to Firebase only
+// proves identity; a non-admin is signed straight back out and
+// shown "Access denied" in an inline error banner.
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +14,11 @@ import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_text_field.dart';
 
 /// Sign-in screen for the Rakna Admin Web Dashboard.
+/// What the admin sees: a centered card with the Rakna logo, email
+/// and password fields (show/hide eye), an error banner when needed,
+/// the Sign In button, and a Forgot password link. There is
+/// deliberately no sign-up: admin access is granted by adding an
+/// admins/{uid} document in Firestore, outside the app.
 class AdminLoginScreen extends StatefulWidget {
   const AdminLoginScreen({
     super.key,
@@ -21,9 +30,15 @@ class AdminLoginScreen extends StatefulWidget {
   });
 
   final AuthRepository authRepository;
+  /// Called after sign-in AND the admin check pass; AdminApp then
+  /// flips its verified flag and navigates to the dashboard.
   final VoidCallback onAdminSignedIn;
+  /// Tells AdminApp a login check is running, so its auth listener
+  /// does not race this screen's own verification.
   final ValueChanged<bool>? onSigningInChanged;
   final VoidCallback? onForgotPasswordTap;
+  /// Startup error from main_admin.dart (e.g. access denied or a
+  /// verification timeout on refresh), shown in the banner on arrival.
   final String? initialErrorMessage;
 
   @override
@@ -39,12 +54,15 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   bool _isLoading = false;
   String? _errorMessage;
 
+  /// Seeds the error banner with any startup error, so a refresh
+  /// that failed verification explains itself immediately.
   @override
   void initState() {
     super.initState();
     _errorMessage = widget.initialErrorMessage;
   }
 
+  /// Releases the text controllers with the screen.
   @override
   void dispose() {
     _emailController.dispose();
@@ -52,6 +70,11 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     super.dispose();
   }
 
+  /// Signs in, then verifies admins/{uid} before letting the admin
+  /// in. A non-admin, and any failure after sign-in, signs the
+  /// session back out, so a rejected attempt never leaves a live
+  /// session behind. Errors stay in the inline banner (not a toast)
+  /// so they remain visible while the admin fixes the input.
   Future<void> _submit() async {
     if (_isLoading) return;
     if (!_formKey.currentState!.validate()) return;
@@ -60,6 +83,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       _isLoading = true;
       _errorMessage = null;
     });
+    // Pause AdminApp's listener check while this screen verifies,
+    // avoiding a double check or a sign-out race between the two.
     widget.onSigningInChanged?.call(true);
 
     try {
@@ -75,6 +100,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
         );
       }
 
+      // The actual authorization step: Auth proved who they are,
+      // this Firestore check decides whether they may enter.
       final hasAdminAccess = await widget.authRepository.isAdmin(uid);
       if (!hasAdminAccess) {
         await _signOutQuietly();
@@ -108,12 +135,17 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     }
   }
 
+  /// Signs out only if a session actually exists, used to clean up
+  /// after a failed attempt that may have signed in first.
   Future<void> _signOutIfSignedIn() async {
     if (FirebaseAuth.instance.currentUser != null) {
       await _signOutQuietly();
     }
   }
 
+  /// Best-effort sign-out for cleanup paths; failures are ignored
+  /// because the error banner already informs the user and the
+  /// route guards still block every admin screen.
   Future<void> _signOutQuietly() async {
     try {
       await widget.authRepository.signOut();
@@ -122,6 +154,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     }
   }
 
+  /// Centers a fixed-width (420px) white card on the page; it
+  /// scrolls on small screens instead of overflowing.
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;

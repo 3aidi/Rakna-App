@@ -1,3 +1,6 @@
+// One row of the Manage Parking Areas table.
+// Presentational only: edit/delete intent is reported upward and the
+// areas screen owns the dialog, confirmation, and repository calls.
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +8,10 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/booking_utils.dart';
 import '../../../../data/models/area_model.dart';
 
+/// Shows name, address, hourly rate, space count, Active/Inactive pill,
+/// and Edit/Delete buttons. While this area is deleting, both buttons
+/// disable and Delete shows a spinner so the action cannot double-fire.
+///
 /// One parking-area row in the Admin Areas table.
 class AdminAreaRow extends StatelessWidget {
   const AdminAreaRow({
@@ -24,6 +31,7 @@ class AdminAreaRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+    // Stored rate is minor units (piastres); format to EGP for display.
     final rateLabel =
         '${BookingUtils.formatEgp(area.hourlyRateMinorUnits)} / hr';
     final isActive = area.status == ParkingAreaStatus.active;

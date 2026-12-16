@@ -1,9 +1,18 @@
+// Edit-name dialog opened from the Profile header.
+// Owns only the text field and save state; the actual write is
+// the onSave callback (AuthRepository.updateDisplayName), and
+// the saved name is returned to ProfileScreen as the dialog
+// result so it can refresh the header and greeting.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../data/repositories/auth_repository.dart';
 
 /// Dialog allowing the authenticated driver to update their full name.
+/// One "Full Name" field, prefilled and autofocused. Save is
+/// blocked while saving, the dialog cannot be dismissed mid-save
+/// (barrier tap or back button), and a failed save keeps the
+/// dialog open with the error under the field.
 class EditProfileDialog extends StatefulWidget {
   const EditProfileDialog({
     super.key,
@@ -33,6 +42,8 @@ class EditProfileDialog extends StatefulWidget {
   State<EditProfileDialog> createState() => _EditProfileDialogState();
 }
 
+/// Form key for validation, the name controller, and the
+/// saving/error state shown in the dialog.
 class _EditProfileDialogState extends State<EditProfileDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
@@ -51,6 +62,9 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
     super.dispose();
   }
 
+  /// Validates (name must be non-empty), saves the trimmed name
+  /// through onSave, and closes returning the saved name. Errors
+  /// stay in the dialog so the driver can fix and retry.
   Future<void> _submit() async {
     if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;

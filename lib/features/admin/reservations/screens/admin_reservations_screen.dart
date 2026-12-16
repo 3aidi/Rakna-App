@@ -1,3 +1,7 @@
+// "Reservations" screen: every driver booking in one searchable,
+// status-filterable table. Read-only by design: the admin inspects
+// bookings here, drivers own creating and cancelling them.
+// This screen loads and filters; ReservationsTableCard only renders.
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -16,6 +20,9 @@ import '../../widgets/admin_shell_scaffold.dart';
 import '../../widgets/booking_status_pill.dart';
 import '../widgets/reservations_table_card.dart';
 
+/// Repositories and navigation callbacks are injected by the admin
+/// router. Search state comes from the shared AdminSearchQuery mixin.
+///
 /// Admin web screen for viewing and inspecting all driver reservations.
 class AdminReservationsScreen extends StatefulWidget {
   const AdminReservationsScreen({
@@ -40,6 +47,9 @@ class AdminReservationsScreen extends StatefulWidget {
       _AdminReservationsScreenState();
 }
 
+/// Holds the loaded reservations, lookup maps, and selected filter tab.
+/// Filtering happens in build() over the loaded set, so switching tabs
+/// or typing in search never triggers a new Firestore query.
 class _AdminReservationsScreenState extends State<AdminReservationsScreen>
     with AdminSearchQuery {
   bool _isLoading = true;
@@ -51,6 +61,8 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen>
       const <String, Map<String, String>>{};
   Map<String, UserModel> _driversById = const <String, UserModel>{};
 
+  /// Instant the Active/Upcoming/Completed classification is relative
+  /// to; refreshed per load so statuses and counts stay consistent.
   DateTime _referenceNow = DateTime.now();
   ReservationFilterTab _selectedFilter = ReservationFilterTab.all;
 
@@ -60,6 +72,12 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen>
     unawaited(_loadData());
   }
 
+  /// Loads the 200 newest reservations (by creation time, so cancelled
+  /// bookings keep their natural place) plus all areas, then the space-
+  /// number and driver-profile lookups needed to label each row.
+  ///
+  /// An areas failure is tolerated as an empty list: rows still render
+  /// with "Unknown area" rather than the whole screen erroring.
   Future<void> _loadData() async {
     setState(() {
       _isLoading = true;
@@ -113,6 +131,7 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen>
     }
   }
 
+  /// Rail taps: Reservations is already here, the rest go to the router.
   void _handleNavSectionSelected(AdminNavSection section) {
     switch (section) {
       case AdminNavSection.dashboard:
@@ -139,6 +158,9 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen>
       currentUser: FirebaseAuth.instance.currentUser,
     );
 
+    // Tab counts are tallied over ALL loaded reservations before any
+    // filtering, so each chip always shows its true total even while
+    // another tab or a search query is narrowing the visible rows.
     var activeCount = 0;
     var upcomingCount = 0;
     var completedCount = 0;
@@ -156,6 +178,9 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen>
       }
     }
 
+    // A row must pass both gates: the selected status tab AND the
+    // search text (driver, email, area, or space; status names are
+    // matched by the tabs here, not by search).
     final filtered = allItems
         .where((item) {
           final matchesFilter = switch (_selectedFilter) {
@@ -195,6 +220,8 @@ class _AdminReservationsScreenState extends State<AdminReservationsScreen>
           completedCount: completedCount,
           cancelledCount: cancelledCount,
           items: filtered,
+          // Lets the table tell "filters matched nothing" apart from
+          // "no reservations exist yet" in its empty message.
           hasActiveFilters:
               _selectedFilter != ReservationFilterTab.all ||
               searchQuery.isNotEmpty,

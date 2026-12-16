@@ -1,3 +1,7 @@
+// Driver email-verification waiting screen: sends the Firebase
+// verification link on arrival, counts down before a resend, and
+// re-checks verification on demand. Shown after registration and
+// again as the hard gate before booking (see VerifyEmailScreen).
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -44,6 +48,8 @@ class VerifyEmailScreen extends StatefulWidget {
 }
 
 class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
+  // Resend lockout: matches Firebase's own rate limiting and stops
+  // the driver from spamming verification emails by tapping resend.
   static const int _cooldownSeconds = 60;
 
   Timer? _cooldownTimer;
@@ -51,18 +57,24 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   bool _isSending = false;
   bool _isChecking = false;
 
+  /// Sends the verification email immediately on arrival, so the
+  /// driver does not have to tap anything to get the first link.
   @override
   void initState() {
     super.initState();
     _sendVerificationEmail();
   }
 
+  /// Cancels the cooldown countdown timer with the screen.
   @override
   void dispose() {
     _cooldownTimer?.cancel();
     super.dispose();
   }
 
+  /// Sends (or resends) the verification email, unless one is already
+  /// sending or the 60-second cooldown is still running. A successful
+  /// send starts the cooldown; failures show as an error toast.
   Future<void> _sendVerificationEmail() async {
     if (_isSending || _cooldownRemaining > 0) return;
     setState(() => _isSending = true);
@@ -85,6 +97,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     }
   }
 
+  /// Runs the one-second countdown that disables the resend button
+  /// and shows the remaining seconds in its label.
   void _startCooldown() {
     _cooldownTimer?.cancel();
     setState(() => _cooldownRemaining = _cooldownSeconds);
@@ -103,6 +117,10 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     });
   }
 
+  /// Reloads the Firebase user and reads emailVerified fresh from
+  /// the server; the cached user object would still say unverified
+  /// after the driver taps the link. If verified, calls onVerified
+  /// (booking gate: resume booking) or onContinue (registration).
   Future<void> _checkVerified() async {
     if (_isChecking) return;
     setState(() => _isChecking = true);
@@ -135,6 +153,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     }
   }
 
+  /// What the driver sees: inbox instructions naming their email, an
+  /// "I have verified" button, a resend button with countdown, and,
+  /// after registration only, "Continue without verifying".
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;

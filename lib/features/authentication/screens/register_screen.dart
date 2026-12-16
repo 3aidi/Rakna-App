@@ -1,3 +1,7 @@
+// Driver registration screen: name, email, password, and confirm
+// password. Creates the Firebase account and Firestore profile via
+// AuthRepository, then hands the email to the router, which opens
+// the email-verification waiting step.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_dimensions.dart';
@@ -8,6 +12,10 @@ import '../../../data/repositories/auth_repository.dart';
 import '../widgets/auth_page_scaffold.dart';
 import '../widgets/auth_text_field.dart';
 
+/// What the driver sees: "Create Account" with four fields (both
+/// passwords have show/hide eyes), the Create Account button, and a
+/// Sign In prompt for existing users. Firebase signs the new user
+/// in immediately; verification only gates booking, not browsing.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
     super.key,
@@ -16,6 +24,7 @@ class RegisterScreen extends StatefulWidget {
     required this.onSignInTap,
   });
 
+  // Injected by DriverRouter, together with the callbacks below.
   final AuthRepository authRepository;
 
   /// Called with the registered email after a successful registration,
@@ -37,6 +46,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscureConfirm = true;
   bool _isLoading = false;
 
+  /// Releases the text controllers with the screen.
   @override
   void dispose() {
     _nameController.dispose();
@@ -46,12 +56,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  /// Validates the form, registers via AuthRepository (Auth account
+  /// plus users/{uid} profile), then calls onRegistered with the
+  /// email so the router shows the verification step. Failures
+  /// (email already in use, weak password) show as an error toast.
   Future<void> _submit() async {
     if (_isLoading) return;
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
     try {
+      // Name and email are trimmed; the password is sent as typed.
       await widget.authRepository.registerWithEmailAndPassword(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
@@ -75,6 +90,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  /// Lays out the form inside AuthPageScaffold, which provides the
+  /// header, bottom Sign In prompt, and loading lockout.
   @override
   Widget build(BuildContext context) {
     return AuthPageScaffold(
@@ -135,6 +152,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 if ((value ?? '').isEmpty) {
                   return 'Please confirm your password';
                 }
+                // Client-side match check only; Firebase never sees
+                // the confirmation password.
                 if (value != _passwordController.text) {
                   return 'Passwords do not match';
                 }

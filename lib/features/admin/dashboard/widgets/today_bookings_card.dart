@@ -1,3 +1,6 @@
+// Overview KPI card for today's booking volume: total, split by status,
+// change versus yesterday, and the day's peak booking hour.
+// All numbers are computed by the dashboard screen and passed in.
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +9,10 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/status_views.dart';
 import 'delta_pill.dart';
 
+/// Counts exclude cancelled bookings. Active means running at load time,
+/// Upcoming starts later today, Completed already ended; the three sum
+/// to the headline total.
+///
 /// Row 1 right card (1fr): Today's bookings total, status split, and peak hour.
 class TodayBookingsCard extends StatelessWidget {
   const TodayBookingsCard({
@@ -46,6 +53,8 @@ class TodayBookingsCard extends StatelessWidget {
     );
   }
 
+  /// Loading, error-with-retry, or data; a zero-booking day swaps the
+  /// status split for an empty message but keeps the peak-hour row.
   Widget _buildContent(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
@@ -136,6 +145,8 @@ class TodayBookingsCard extends StatelessWidget {
   }
 }
 
+/// One status line in the split: colored dot, label, right-aligned count.
+/// Dot colors match the status pills used in the booking tables.
 class _BookingSplitRow extends StatelessWidget {
   const _BookingSplitRow({
     required this.dotColor,

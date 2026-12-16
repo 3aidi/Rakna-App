@@ -1,3 +1,7 @@
+// Write side of parking-area management for the admin web app: create,
+// update and delete documents in `parking_areas`, including their `spaces`
+// and `space_locks` subcollections. The driver app only reads areas (see
+// AreaRepository); keeping writes in a separate class mirrors that split.
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../core/constants/app_strings.dart';
@@ -8,11 +12,18 @@ import '../models/space_model.dart';
 import 'area_repository.dart' show AreaRepositoryException;
 import 'repository_helpers.dart';
 
+// Re-exported so admin screens can catch the same exception type this
+// repository throws without importing the driver-side repository file.
 export 'area_repository.dart' show AreaRepositoryException;
 
 /// Repository for Admin management of parking area records in Cloud Firestore
 /// (`parking_areas/{areaId}`).
+/// Multi-document writes use Firestore [WriteBatch]es so an area and its
+/// spaces appear (or disappear) together, never half-created. Every call
+/// runs through [_guard] for the shared timeout and readable errors.
 class AdminAreaRepository {
+  /// Firestore allows at most 500 writes per batch; 499 leaves room for
+  /// the area document itself alongside its space documents.
   static const int _maxBatchOperations = 499;
 
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
@@ -22,6 +33,10 @@ class AdminAreaRepository {
 
   /// Returns all [AreaModel] records (both active and inactive) for Admin
   /// management, sorted alphabetically by name.
+  /// Unlike the driver list this includes inactive areas, because the
+  /// admin must be able to see and manage them. Sorting is client-side
+  /// (case-insensitive) so no extra Firestore index is needed for what is
+  /// a small collection; malformed documents are skipped.
   Future<List<AreaModel>> getAllAreas() {
     return _guard(
       () async {
@@ -44,6 +59,14 @@ class AdminAreaRepository {
   /// Creates a new parking area document under `parking_areas/{areaId}` and,
   /// when [initialSpaceNumbers] is non-empty, atomically creates its initial
   /// `spaces/{spaceId}` documents in the same [WriteBatch].
+  ///
+  /// [hourlyRateEgp] arrives as a decimal from the admin form and is
+  /// converted here, once, to integer piastres — the only place a double
+  /// touches money. `totalSpaces` is derived from the space list length
+  /// so the count can never disagree with the spaces actually created.
+  /// The batch is atomic: either the area and all its spaces exist, or
+  /// none of them do. Throws [ArgumentError] if the space list cannot fit
+  /// in one batch, [AreaRepositoryException] on backend failure.
   Future<void> createArea({
     required String name,
     required String address,
@@ -66,6 +89,7 @@ class AdminAreaRepository {
         .map((n) => n.trim())
         .where((n) => n.isNotEmpty)
         .toList(growable: false);
+    // Decimal EGP -> integer piastres (x100, rounded once) for storage.
     final hourlyRateMinorUnits = (hourlyRateEgp * 100).round();
     final now = DateTime.now().toUtc();
     final draft = AreaModel(
@@ -85,12 +109,14 @@ class AdminAreaRepository {
     return _guard(
       () async {
       final docRef = _areasCollection.doc();
+      // No spaces: a plain single-document write needs no batch.
       if (normalizedSpaces.isEmpty) {
         await docRef.set(draft.toMap());
       } else {
         final spacesCollection = docRef.collection(
           FirestoreConstants.spacesSubcollection,
         );
+        // Area + all spaces in one atomic batch commit.
         final batch = _firestore.batch();
         batch.set(docRef, draft.toMap());
         for (final number in normalizedSpaces) {
@@ -111,6 +137,11 @@ class AdminAreaRepository {
   }
 
   /// Updates editable fields of an existing parking area.
+  /// Partial `update`, not a full overwrite: status, owner, totalSpaces
+  /// and createdAt are preserved untouched. The decimal [hourlyRateEgp]
+  /// is converted to integer piastres exactly as in [createArea]. Note
+  /// existing reservations keep their frozen price; only future bookings
+  /// see the new rate.
   Future<void> updateArea({
     required String areaId,
     required String name,
@@ -145,6 +176,17 @@ class AdminAreaRepository {
 
   /// Deletes `parking_areas/{areaId}` along with its `spaces` and `space_locks`
   /// subcollections, unless there are active or upcoming bookings.
+  ///
+  /// Firestore never cascades deletes into subcollections, so spaces and
+  /// locks must be deleted explicitly or they would be orphaned. Safety
+  /// first: deletion is refused while any booking is still live — checked
+  /// in both `reservations` (pending always blocks; confirmed blocks only
+  /// until its end time passes; cancelled/finished history does not) and
+  /// `space_locks` (any slot ending in the future), because the lock is
+  /// the occupancy source of truth. Reservation history documents
+  /// themselves are kept. Deletes run in batches of at most
+  /// [_maxBatchOperations]; across chunks this is best-effort, not one
+  /// atomic operation.
   Future<void> deleteArea(String areaId) async {
     final normalizedId = areaId.trim();
     final areaRef = _areasCollection.doc(normalizedId);
@@ -164,6 +206,7 @@ class AdminAreaRepository {
         areaRef.collection(FirestoreConstants.spacesSubcollection).get(),
       ]);
 
+      // A pending booking, or a confirmed one not yet ended, blocks delete.
       final hasActiveReservation = snapshots[0].docs.any((doc) {
         final data = doc.data();
         final status = data[FirestoreConstants.fieldStatus];
@@ -173,6 +216,7 @@ class AdminAreaRepository {
         return endRaw is Timestamp && endRaw.toDate().toUtc().isAfter(now);
       });
 
+      // Same check against the lock slots, the occupancy source of truth.
       final hasActiveLock = snapshots[1].docs.any((doc) {
         final rawSlots = doc.data()[FirestoreConstants.fieldActiveSlots];
         if (rawSlots is! List) return false;
@@ -199,6 +243,7 @@ class AdminAreaRepository {
         areaRef,
       ];
 
+      // Chunk the deletes to stay under Firestore's 500-writes-per-batch cap.
       for (var start = 0; start < refs.length; start += _maxBatchOperations) {
         final end = start + _maxBatchOperations > refs.length
             ? refs.length
@@ -216,6 +261,8 @@ class AdminAreaRepository {
     );
   }
 
+  /// This repository's wording for each Firestore error code; [fallback]
+  /// varies per operation ("could not create/update/delete...").
   String _mapError(String code, {required String fallback}) =>
       mapFirestoreError(
         code,
@@ -228,6 +275,8 @@ class AdminAreaRepository {
         extra: const {'not-found': 'Parking area was not found.'},
       );
 
+  /// Runs [operation] with the shared timeout + error translation,
+  /// wrapping failures as [AreaRepositoryException].
   Future<T> _guard<T>(
     Future<T> Function() operation, {
     required String timeoutMessage,

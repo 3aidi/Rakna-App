@@ -1,3 +1,7 @@
+// Create/edit dialog for a parking area: name, address, map-picked
+// location, hourly rate, and (on create only) number of spaces.
+// The dialog validates and collects values; saving is injected as a
+// callback, so the same form serves create and edit unchanged.
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -10,6 +14,10 @@ import '../../../../data/models/area_model.dart';
 import '../../../../data/repositories/admin_area_repository.dart';
 import 'area_location_picker.dart';
 
+/// Plain values handed to the save callback once validation passes.
+/// [hourlyRateEgp] is in pounds as typed; the repository converts it to
+/// stored minor units. [numberOfSpaces] is set only when creating.
+///
 /// Validated form values submitted from [AreaFormDialog].
 class AreaFormValues {
   const AreaFormValues({
@@ -29,6 +37,9 @@ class AreaFormValues {
   final int? numberOfSpaces;
 }
 
+/// Whether this is create or edit is decided by [existingArea]: present
+/// means edit (pre-filled, no space-count field), absent means create.
+///
 /// Dialog for creating or editing a parking area in the Admin Web Dashboard.
 class AreaFormDialog extends StatefulWidget {
   const AreaFormDialog({super.key, this.existingArea, required this.onSubmit});
@@ -36,6 +47,9 @@ class AreaFormDialog extends StatefulWidget {
   final AreaModel? existingArea;
   final Future<void> Function(AreaFormValues values) onSubmit;
 
+  /// The barrier is not dismissible, so a stray click outside cannot
+  /// discard a half-filled form; Cancel or the close button exits.
+  ///
   /// Opens the dialog and returns `true` when the area is saved successfully.
   static Future<bool?> show(
     BuildContext context, {
@@ -50,6 +64,10 @@ class AreaFormDialog extends StatefulWidget {
     );
   }
 
+  /// Wires the form to the repository: spaces are auto-numbered A01, A02,
+  /// ... and written with the area in one batch, so an area never exists
+  /// half-created without its spaces (or vice versa).
+  ///
   /// Opens the dialog to atomically create a new parking area and its initial
   /// numbered spaces (`A01`..`Ann`), returning `true` when saved.
   static Future<bool?> showCreate(
@@ -83,7 +101,11 @@ class AreaFormDialog extends StatefulWidget {
   State<AreaFormDialog> createState() => _AreaFormDialogState();
 }
 
+/// Form state: one controller per field plus the map picker. The text
+/// fields are the single source of truth for location (see [_mapPoint]).
 class _AreaFormDialogState extends State<AreaFormDialog> {
+  // New areas default to 20 spaces, capped at 100 by the form, well
+  // inside the repository's atomic-batch limit for area plus spaces.
   static const int _defaultSpaceCount = 20;
   static const int _maxSpaceCount = 100;
 
@@ -100,9 +122,13 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
   bool _isSaving = false;
   String? _errorMessage;
 
+  /// Edit mode hides the space-count field and relabels the actions.
   bool get _isEditing => widget.existingArea != null;
 
   @override
+  /// Pre-fills every field from the existing area when editing, and
+  /// centers the picker map on it; creating starts blank, centered on
+  /// the default Egypt view with no pin placed yet.
   void initState() {
     super.initState();
     final area = widget.existingArea;
@@ -126,6 +152,8 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
         : MapConstants.defaultEgyptCenter;
   }
 
+  /// Stored minor units back to editable EGP text: whole pounds stay
+  /// clean ("20"), fractions keep two decimals ("20.50").
   String _formatInitialEgp(int minorUnits) {
     if (minorUnits % 100 == 0) {
       return (minorUnits ~/ 100).toString();
@@ -145,6 +173,12 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     super.dispose();
   }
 
+  /// The pin position, derived live from the latitude/longitude fields.
+  ///
+  /// This is the two-way sync: typing valid coordinates moves the pin,
+  /// and tapping the map writes the fields (see [_handleMapTap]). While
+  /// the text is empty, unparsable, or out of range there is no pin,
+  /// and the picker shows its "No pin placed yet" badge instead.
   LatLng? get _mapPoint {
     final lat = double.tryParse(_latitudeController.text.trim());
     final lng = double.tryParse(_longitudeController.text.trim());
@@ -159,6 +193,9 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     return LatLng(lat, lng);
   }
 
+  /// Map tap writes the tapped coordinates into the fields at 6 decimal
+  /// places (~0.1 m precision); the pin then follows via [_mapPoint].
+  /// Ignored while saving so the location cannot change mid-submit.
   void _handleMapTap(TapPosition _, LatLng point) {
     if (_isSaving) return;
     setState(() {
@@ -167,6 +204,12 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     });
   }
 
+  /// Validates, packages the values, and runs the injected save.
+  ///
+  /// Parsing here is safe because the validators already guaranteed
+  /// numeric, in-range input. Success pops `true` (callers toast and
+  /// reload); failure keeps the dialog open with the error shown inline
+  /// so the admin can fix and retry without retyping everything.
   Future<void> _handleSubmit() async {
     if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
@@ -213,6 +256,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     }
   }
 
+  /// Non-empty check for name and address; returns the error text or null.
   String? _validateRequired(String? value, String label) {
     if ((value?.trim() ?? '').isEmpty) {
       return 'Please enter $label';
@@ -220,6 +264,8 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     return null;
   }
 
+  /// Coordinate check shared by latitude (-90..90) and longitude
+  /// (-180..180): required, numeric, finite, and inside the valid range.
   String? _validateCoordinate(
     String? value, {
     required String label,
@@ -237,6 +283,8 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     return null;
   }
 
+  /// Hourly rate must be a positive EGP amount; zero or negative rates
+  /// would make bookings free or nonsensical, so they are rejected.
   String? _validateHourlyRate(String? value) {
     final trimmed = value?.trim() ?? '';
     if (trimmed.isEmpty) {
@@ -249,6 +297,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     return null;
   }
 
+  /// Space count (create only) must be a whole number from 1 to the cap.
   String? _validateSpaceCount(String? value) {
     final trimmed = value?.trim() ?? '';
     if (trimmed.isEmpty) {
@@ -261,6 +310,7 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
     return null;
   }
 
+  /// One shared field style so every input in the dialog looks identical.
   InputDecoration _fieldDecoration(String label, {String? hint}) {
     return InputDecoration(
       labelText: label,
@@ -275,6 +325,8 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+    // While saving, back/close is blocked and inputs disable, so the
+    // dialog cannot be dismissed halfway through the Firestore write.
     return PopScope(
       canPop: !_isSaving,
       child: AlertDialog(
@@ -422,6 +474,8 @@ class _AreaFormDialogState extends State<AreaFormDialog> {
                           validator: _validateHourlyRate,
                         ),
                       ),
+                      // Space count exists only at creation; editing an
+                      // area never adds or removes its spaces.
                       if (!_isEditing) ...[
                         const SizedBox(width: 12),
                         Expanded(

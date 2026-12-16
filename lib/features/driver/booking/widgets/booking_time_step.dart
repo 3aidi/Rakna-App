@@ -1,3 +1,7 @@
+// Step 1 of the booking sheet: when and how long.
+// Display-only; BookingBottomSheet owns the values and every
+// change reported here triggers its debounced availability check,
+// whose result comes back in as the badge under the price.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -11,6 +15,12 @@ import 'booking_sheet_widgets.dart';
 
 /// Step 1 of the booking sheet: date strip, 24h minute-precise start time
 /// wheels, 1–10 hour duration pills, EGP estimate, and live availability badge.
+/// The driver picks a date from the strip, a 24-hour start time on
+/// hour/minute wheels, and a 1-10 hour duration. The estimated
+/// total updates live (duration x hourly rate, end time named, +1
+/// day flagged overnight), and "See Available Spaces" stays disabled
+/// while an availability check is running so the grid is never
+/// built from a half-updated answer.
 class BookingTimeStep extends StatelessWidget {
   const BookingTimeStep({
     super.key,
@@ -312,6 +322,9 @@ class BookingTimeStep extends StatelessWidget {
   }
 }
 
+/// One scrolling wheel (hours 0-23 or minutes 0-59). The centered
+/// value is the selection, drawn larger and blue; the sheet owns
+/// the controller so the wheel position survives step changes.
 class _TimeWheelColumn extends StatelessWidget {
   const _TimeWheelColumn({
     required this.controller,

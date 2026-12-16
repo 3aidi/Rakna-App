@@ -1,3 +1,8 @@
+// Shared reservation display logic for the admin web dashboard.
+//
+// Firestore reservations store only IDs (driver, area, space), so this file
+// joins them with area names, space numbers, and driver profiles into
+// ready-to-render rows, and owns the search state both admin screens share.
 import 'dart:math' as math;
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,6 +14,10 @@ import '../../data/models/user_model.dart';
 import '../../data/repositories/space_repository.dart';
 import 'widgets/booking_status_pill.dart';
 
+/// One reservation plus every label the admin tables need to display it.
+///
+/// Built once per load by [AdminReservationHelpers.buildItems] so the table
+/// widgets stay dumb: they render fields, they never look anything up.
 /// Enriched reservation item rendered in Admin Overview and Reservations tables.
 class AdminReservationItem {
   const AdminReservationItem({
@@ -27,6 +36,9 @@ class AdminReservationItem {
   final String driverName;
   final String driverEmail;
   final String driverInitials;
+  /// Derived from the reservation times at load, not stored in Firestore:
+  /// Active = running now, Upcoming = starts later, Completed = already
+  /// ended, Cancelled = cancelled by the driver.
   final BookingDisplayStatus displayStatus;
 
   /// Case-insensitive match of normalized [query] (trimmed, lower-cased)
@@ -41,10 +53,16 @@ class AdminReservationItem {
       (includeStatus && displayStatus.name.contains(query));
 }
 
+/// Stateless helpers (all static) shared by the Overview and Reservations
+/// screens so both tables enrich and format reservations identically.
 /// Shared reservation lookup and formatting helpers used across Admin screens.
 class AdminReservationHelpers {
   AdminReservationHelpers._();
 
+  /// Fetches the space-number lookup for every area the reservations touch.
+  ///
+  /// Reservations store a space document ID, but the admin reads labels like
+  /// "A03", so each unique area's spaces are loaded once, in parallel.
   /// Loads a `{areaId: {spaceId: spaceNumber}}` lookup map for all unique
   /// parking areas referenced by [reservations].
   static Future<Map<String, Map<String, String>>> loadSpaceNumbersFor(
@@ -76,6 +94,12 @@ class AdminReservationHelpers {
     return lookup;
   }
 
+  /// Joins raw reservations with their area, space, and driver labels.
+  ///
+  /// Every lookup has a fallback ("Unknown area", shortened ID, generated
+  /// driver label) so a deleted area or missing profile never breaks a row.
+  /// [currentUser] covers bookings made by the signed-in admin themself,
+  /// who may have no driver profile document.
   /// Enriches [reservations] with area names, space numbers, driver profiles,
   /// and display status relative to [nowUtc].
   static List<AdminReservationItem> buildItems({
@@ -101,6 +125,8 @@ class AdminReservationHelpers {
           final String driverName;
           final String driverEmail;
           final String initials;
+          // Fallback chain: stored driver profile, then the signed-in
+          // admin's own Auth identity, then a label derived from the UID.
           if (profile != null) {
             driverName = profile.displayName;
             driverEmail = profile.email;
@@ -136,6 +162,7 @@ class AdminReservationHelpers {
     return trimmed.substring(0, 6);
   }
 
+  /// Avatar initials, since drivers have no profile photos in Rakna.
   /// Derives 1–2 uppercase avatar initials from [name], falling back to the
   /// local part of [email] or [fallback].
   static String initialsFromName(
@@ -175,6 +202,8 @@ class AdminReservationHelpers {
   }
 }
 
+/// Search-box state shared by the Overview and Reservations screens.
+///
 /// Shared search state for the Admin Overview and Reservations screens:
 /// owns the controller and the normalized (trimmed, lower-cased) query
 /// both screens filter their rows by.
@@ -196,6 +225,8 @@ mixin AdminSearchQuery<T extends StatefulWidget> on State<T> {
     super.dispose();
   }
 
+  /// Normalizes the query once here so row matching stays a plain
+  /// `contains` check, and skips rebuilds when nothing actually changed.
   void _handleSearchChanged() {
     final next = searchController.text.trim().toLowerCase();
     if (next == searchQuery) return;
