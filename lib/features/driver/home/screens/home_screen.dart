@@ -7,6 +7,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
@@ -387,7 +388,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final selectedArea = _selectedArea();
 
     return Scaffold(
-      body: Stack(
+      // The black pill floats over this body; there is no docked
+      // bottomNavigationBar anymore. Scrollable tab views reserve
+      // clearance via BottomBarBodyPadding, and the map overlays
+      // below sit high enough to clear the pill.
+      body: HomeBottomNavigation(
+        activeTab: _activeTab,
+        onTabSelected: _onNavigationTabSelected,
+        body: Stack(
         fit: StackFit.expand,
         children: [
           Positioned.fill(
@@ -490,7 +498,8 @@ class _HomeScreenState extends State<HomeScreen> {
           Positioned(
             left: AppDimensions.spacingMd,
             right: AppDimensions.spacingMd,
-            bottom: AppDimensions.spacingMd,
+            // Clear the floating pill (bar height + its offset).
+            bottom: 112,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -552,32 +561,33 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           if (_activeTab == DriverHomeTab.bookings)
             Positioned.fill(
-              child: MyBookingsView(
+              child: BottomBarBodyPadding(
+                child: MyBookingsView(
                 reservationRepository: _reservationRepository,
                 areaRepository: _areaRepository,
                 spaceRepository: _spaceRepository,
                 driverId: _currentDriverId(),
-                onExplorePressed: () =>
-                    _onNavigationTabSelected(DriverHomeTab.explore),
+                  onExplorePressed: () =>
+                      _onNavigationTabSelected(DriverHomeTab.explore),
+                ),
               ),
             ),
           if (_activeTab == DriverHomeTab.profile)
             Positioned.fill(
-              child: ProfileScreen(
+              child: BottomBarBodyPadding(
+                child: ProfileScreen(
                 authRepository: _authRepository,
                 initialDisplayName: _greetingDisplayName,
-                onDisplayNameChanged: (name) {
-                  if (mounted) {
-                    setState(() => _greetingDisplayName = name);
-                  }
-                },
+                  onDisplayNameChanged: (name) {
+                    if (mounted) {
+                      setState(() => _greetingDisplayName = name);
+                    }
+                  },
+                ),
               ),
             ),
-        ],
-      ),
-      bottomNavigationBar: HomeBottomNavigation(
-        activeTab: _activeTab,
-        onTabSelected: _onNavigationTabSelected,
+          ],
+        ),
       ),
     );
   }
