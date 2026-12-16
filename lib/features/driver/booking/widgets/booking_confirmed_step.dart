@@ -1,7 +1,10 @@
 // Step 4 of the booking sheet: the confirmation receipt.
 // Display-only; the reservation already exists in Firestore when
 // this shows. The driver reads the reference and total here, then
-// either jumps to My Bookings or closes back to the map.
+// either jumps to My Bookings or closes back to the map. A short
+// confetti burst (confetti package) celebrates the confirmation;
+// it is purely decorative and never blocks taps.
+import 'package:confetti/confetti.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -18,7 +21,7 @@ import 'booking_sheet_widgets.dart';
 /// document id, quoted at the gate), and the booked area, space,
 /// date, time, duration, and total. Payment is Pay at Parking, so
 /// the receipt states the amount due on arrival, not a charge.
-class BookingConfirmedStep extends StatelessWidget {
+class BookingConfirmedStep extends StatefulWidget {
   const BookingConfirmedStep({
     super.key,
     required this.area,
@@ -35,22 +38,47 @@ class BookingConfirmedStep extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
+  State<BookingConfirmedStep> createState() => _BookingConfirmedStepState();
+}
+
+class _BookingConfirmedStepState extends State<BookingConfirmedStep> {
+  // One celebratory burst when the receipt appears; the controller
+  // stops on its own after the duration and is disposed with the step.
+  late final ConfettiController _confettiController;
+
+  @override
+  void initState() {
+    super.initState();
+    _confettiController =
+        ConfettiController(duration: const Duration(seconds: 3));
+    _confettiController.play();
+  }
+
+  @override
+  void dispose() {
+    _confettiController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
-    final totalText = BookingUtils.formatEgp(reservation.totalPriceMinorUnits);
-    final durationHours = reservation.endTime
-        .difference(reservation.startTime)
+    final totalText = BookingUtils.formatEgp(widget.reservation.totalPriceMinorUnits);
+    final durationHours = widget.reservation.endTime
+        .difference(widget.reservation.startTime)
         .inHours;
 
-    return Column(
+    return Stack(
+      children: [
+        Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Align(
           alignment: Alignment.centerRight,
           child: BookingCircleIconButton(
             icon: Icons.close,
-            onTap: onClose,
+            onTap: widget.onClose,
           ),
         ),
         Expanded(
@@ -103,7 +131,7 @@ class BookingConfirmedStep extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        reservation.id ?? '-',
+                        widget.reservation.id ?? '-',
                         style: textTheme.titleMedium?.copyWith(color: colors.primary),
                       ),
                     ],
@@ -122,22 +150,22 @@ class BookingConfirmedStep extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      BookingDetailRow(label: 'Parking area', value: area.name),
+                      BookingDetailRow(label: 'Parking area', value: widget.area.name),
                       BookingDetailRow(
                         label: 'Space',
-                        value: space.spaceNumber,
+                        value: widget.space.spaceNumber,
                       ),
                       BookingDetailRow(
                         label: 'Date',
                         value: BookingUtils.formatFullDate(
-                          reservation.startTime,
+                          widget.reservation.startTime,
                         ),
                       ),
                       BookingDetailRow(
                         label: 'Time',
                         value: BookingUtils.formatTimeRange(
-                          reservation.startTime,
-                          reservation.endTime,
+                          widget.reservation.startTime,
+                          widget.reservation.endTime,
                         ),
                       ),
                       BookingDetailRow(
@@ -160,7 +188,29 @@ class BookingConfirmedStep extends StatelessWidget {
         const SizedBox(height: 12),
         PrimaryButton(
           label: 'View My Bookings',
-          onPressed: onViewBookings,
+          onPressed: widget.onViewBookings,
+        ),
+      ],
+        ),
+        // Confetti rains from the top centre over the receipt.
+        // IgnorePointer keeps every button tappable underneath.
+        Align(
+          alignment: Alignment.topCenter,
+          child: IgnorePointer(
+            child: ConfettiWidget(
+              confettiController: _confettiController,
+              blastDirectionality: BlastDirectionality.explosive,
+              shouldLoop: false,
+              numberOfParticles: 24,
+              emissionFrequency: 0.04,
+              gravity: 0.25,
+              colors: const [
+                AppColors.primary,
+                AppColors.successAccent,
+                Colors.amber,
+              ],
+            ),
+          ),
         ),
       ],
     );
