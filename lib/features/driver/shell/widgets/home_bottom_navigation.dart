@@ -97,9 +97,18 @@ class HomeBottomNavigation extends StatelessWidget {
           // Padding gives the active capsule breathing room
           // inside the bar instead of touching its edges.
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          // Tap ink must follow the capsule: the package default
-          // ink radius is 8, which painted a grey rectangle over
-          // the tapped tab. 28 matches the active capsule below.
+          // No tap visuals at all: the ink highlight/splash
+          // painted a grey rectangle over the tapped tab (the
+          // package default ink radius is 8), and rounding it
+          // to the capsule radius did not cure it. Kill every
+          // tap-painted layer the item theme exposes — no
+          // ripple, transparent overlay for pressed/hover/focus
+          // states, no press shrink — so the only feedback is
+          // the tint capsule sliding to the tapped tab.
+          // inkBorderRadius stays as belt-and-braces.
+          splashFactory: NoSplash.splashFactory,
+          overlayColor: WidgetStatePropertyAll(Colors.transparent),
+          pressedScale: 1,
           inkBorderRadius: BorderRadius.all(Radius.circular(28)),
           labelBehavior: BottomBarLabelBehavior.alwaysShow,
         ),
