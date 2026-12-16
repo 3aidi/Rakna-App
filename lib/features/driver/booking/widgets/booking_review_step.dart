@@ -3,10 +3,10 @@
 // Confirm, Back, Close, and Change-space all call back into
 // BookingBottomSheet, which owns the actual reservation write.
 import 'package:material_ui/material_ui.dart';
+import 'package:sliding_action_button/sliding_action_button.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/booking_utils.dart';
-import '../../../../core/widgets/primary_button.dart';
 import '../../../../data/models/area_model.dart';
 import '../../../../data/models/space_model.dart';
 import 'booking_sheet_widgets.dart';
@@ -251,12 +251,108 @@ class BookingReviewStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        PrimaryButton(
-          label: 'Confirm Reservation',
-          isLoading: isConfirming,
-          onPressed: onConfirm,
+        // Slide-to-confirm instead of a tap button: the deliberate
+        // drag prevents accidental reservations, styled in Rakna
+        // colors (tint track, solid brand-blue knob).
+        _SlideToConfirmBooking(
+          isConfirming: isConfirming,
+          confirmError: confirmError,
+          onConfirm: onConfirm,
         ),
       ],
+    );
+  }
+}
+
+/// Rakna-styled slide-to-confirm control for the Review step.
+///
+/// Wraps sliding_action_button with the app palette: light primary
+/// tint track, solid brand-blue circular knob with white chevrons,
+/// dark label. Completing the slide fires the same [onConfirm] the
+/// old Confirm button used; the knob then shows a loader while the
+/// reservation write is in flight. If confirming ends without
+/// leaving this step (validation or repository failure), the
+/// slider resets so the driver can slide again.
+class _SlideToConfirmBooking extends StatefulWidget {
+  const _SlideToConfirmBooking({
+    required this.isConfirming,
+    required this.confirmError,
+    required this.onConfirm,
+  });
+
+  final bool isConfirming;
+  final String? confirmError;
+  final VoidCallback onConfirm;
+
+  @override
+  State<_SlideToConfirmBooking> createState() =>
+      _SlideToConfirmBookingState();
+}
+
+class _SlideToConfirmBookingState extends State<_SlideToConfirmBooking> {
+  final SlideToActionController _controller = SlideToActionController();
+
+  @override
+  void didUpdateWidget(_SlideToConfirmBooking oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Confirming finished but we are still on Review: it failed
+    // (success swaps in the Confirmed step and unmounts us), so
+    // reset the knob for another attempt.
+    if (oldWidget.isConfirming && !widget.isConfirming) {
+      _controller.reset();
+    }
+  }
+
+  void _handleSlideCompleted() {
+    if (widget.isConfirming) {
+      _controller.reset();
+      return;
+    }
+    _controller.loading();
+    widget.onConfirm();
+    // Validation failures never flip isConfirming on; if an error
+    // is showing next frame and nothing is in flight, reset so the
+    // slider is not stuck in its loading state.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !widget.isConfirming && widget.confirmError != null) {
+        _controller.reset();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final labelStyle = textTheme.titleSmall?.copyWith(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+      color: AppColors.textPrimary,
+    );
+    return SlideToActionButton(
+      slideToActionController: _controller,
+      slideActionButtonType:
+          SlideActionButtonType.slideActionWithLoaderButton,
+      slideButtonShape: SlideButtonShape.circle,
+      initialSlidingActionLabel: 'Slide to confirm booking',
+      finalSlidingActionLabel: '✓ Confirmed',
+      initialSlidingActionLabelTextStyle: labelStyle,
+      finalSlidingActionLabelTextStyle: labelStyle,
+      enabledTrackDecoration:
+          SlideTrackDecoration.fromColor(AppColors.primaryTint),
+      disabledTrackDecoration:
+          SlideTrackDecoration.fromColor(AppColors.primaryTint),
+      thumbEnabledColor: AppColors.primary,
+      thumbDisabledColor: AppColors.primary,
+      thumbIcon: const Icon(
+        Icons.keyboard_double_arrow_right,
+        color: Colors.white,
+        size: 26,
+      ),
+      loaderColor: Colors.white,
+      height: 58,
+      thumbSize: 52,
+      isEnabled: !widget.isConfirming,
+      onSlideActionCompleted: _handleSlideCompleted,
     );
   }
 }

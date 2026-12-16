@@ -45,6 +45,7 @@ dependencies:
   flutter_floating_bottom_bar: ^3.2.0
   ticketcher: ^2.4.0
   confetti: ^0.8.0
+  sliding_action_button: ^1.0.0
 
 dev_dependencies:
   flutter_test:
