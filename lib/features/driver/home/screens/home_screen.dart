@@ -500,9 +500,9 @@ class _HomeScreenState extends State<HomeScreen> {
           Positioned(
             left: AppDimensions.spacingMd,
             right: AppDimensions.spacingMd,
-            // Clear the floating pill: ~52 bar height + 16 offset
-            // + 16 breathing room above it.
-            bottom: 84,
+            // Clear the floating capsule: ~64 bar height (icon +
+            // label + padding) + 16 offset + 16 breathing room.
+            bottom: 96,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
