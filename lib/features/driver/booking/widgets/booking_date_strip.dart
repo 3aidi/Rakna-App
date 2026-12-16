@@ -1,16 +1,18 @@
 // Horizontal date picker for step 1 of the booking sheet.
 // Display-only: the sheet owns the selected date and passes the
-// 14 day options in; taps report back through onDateSelected.
+// 14 day window in; taps report back through onDateSelected.
+// Rendering is delegated to date_picker_timeline for the premium
+// timeline tiles (weekday, day number, month) with a blue
+// selected pill; only the styling is ours.
+import 'package:date_picker_timeline/date_picker_timeline.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/utils/booking_utils.dart';
 
-/// Horizontal date picker strip for the booking time step.
-/// One pill per day: weekday (or "Today") over the day number.
-/// The selected day is filled blue; past days are greyed out and
-/// untappable, though the sheet only generates today onwards, so
-/// that is a safety net rather than a state drivers normally see.
+/// Horizontal date timeline for the booking time step.
+/// One tile per day over the sheet's 14-day window starting
+/// today; the selected day is a solid brand-blue pill with white
+/// text, other days are dark text on the sheet's white surface.
 class BookingDateStrip extends StatelessWidget {
   const BookingDateStrip({
     super.key,
@@ -27,62 +29,37 @@ class BookingDateStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 66,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: dateOptions.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-        final textTheme = Theme.of(context).textTheme;
-          final day = dateOptions[index];
-          final isPast = day.isBefore(todayDateOnly);
-          final isToday = day == todayDateOnly;
-          final isSelected =
-              !isPast &&
-              day.year == selectedDate.year &&
-              day.month == selectedDate.month &&
-              day.day == selectedDate.day;
-
-          return GestureDetector(
-            onTap: isPast ? null : () => onDateSelected(day),
-            child: Container(
-              width: 54,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? AppColors.primary
-                    : (isPast
-                          ? AppColors.surfaceLight
-                          : Colors.white),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isSelected
-                      ? AppColors.primary
-                      : (isPast
-                            ? AppColors.surfaceSubtle
-                            : AppColors.border),
-                ),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    isToday
-                        ? 'Today'
-                        : BookingUtils.formatWeekday(day),
-                    style: textTheme.labelSmall?.copyWith(fontSize: 11, color: isSelected ? Colors.white.withValues(alpha: 0.9) : (isPast ? AppColors.borderStrong : AppColors.textSecondary)),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${day.day}',
-                    style: textTheme.titleMedium?.copyWith(color: isSelected ? Colors.white : (isPast ? AppColors.borderStrong : AppColors.textPrimary)),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+    final textTheme = Theme.of(context).textTheme;
+    return DatePicker(
+      todayDateOnly,
+      initialSelectedDate: selectedDate,
+      daysCount: dateOptions.length,
+      width: 60,
+      height: 80,
+      selectionColor: AppColors.primary,
+      selectedTextColor: Colors.white,
+      // Theme-derived styles so the tiles keep the app's Inter
+      // font instead of the package default.
+      monthTextStyle: (textTheme.labelSmall ?? const TextStyle()).copyWith(
+        fontSize: 11,
+        fontWeight: FontWeight.w500,
+        color: AppColors.textSecondary,
       ),
+      dayTextStyle: (textTheme.labelSmall ?? const TextStyle()).copyWith(
+        fontSize: 11,
+        fontWeight: FontWeight.w500,
+        color: AppColors.textSecondary,
+      ),
+      dateTextStyle: (textTheme.titleLarge ?? const TextStyle()).copyWith(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
+      ),
+      // Normalize to a plain calendar day so the sheet's
+      // equality check and booking math see the same shape
+      // the old strip produced.
+      onDateChange: (date) =>
+          onDateSelected(DateTime(date.year, date.month, date.day)),
     );
   }
 }

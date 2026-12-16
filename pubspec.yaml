@@ -46,6 +46,8 @@ dependencies:
   ticketcher: ^2.4.0
   confetti: ^0.8.0
   action_slider: 0.8.0-beta.3
+  date_picker_timeline: ^1.4.0
+  wheel_picker: ^0.4.0
 
 dev_dependencies:
   flutter_test:

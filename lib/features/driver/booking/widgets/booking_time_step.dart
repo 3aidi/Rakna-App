@@ -3,6 +3,7 @@
 // change reported here triggers its debounced availability check,
 // whose result comes back in as the badge under the price.
 import 'package:material_ui/material_ui.dart';
+import 'package:wheel_picker/wheel_picker.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/booking_utils.dart';
@@ -34,8 +35,6 @@ class BookingTimeStep extends StatelessWidget {
     required this.startLocal,
     required this.endLocal,
     required this.estimatedTotalMinorUnits,
-    required this.hourController,
-    required this.minuteController,
     required this.isCheckingAvailability,
     required this.availability,
     required this.availabilityError,
@@ -57,8 +56,6 @@ class BookingTimeStep extends StatelessWidget {
   final DateTime startLocal;
   final DateTime endLocal;
   final int estimatedTotalMinorUnits;
-  final FixedExtentScrollController hourController;
-  final FixedExtentScrollController minuteController;
   final bool isCheckingAvailability;
   final SpaceAvailabilitySnapshot? availability;
   final String? availabilityError;
@@ -183,7 +180,6 @@ class BookingTimeStep extends StatelessWidget {
                                 ),
                                 Expanded(
                                   child: _TimeWheelColumn(
-                                    controller: hourController,
                                     itemCount: 24,
                                     selectedValue: selectedHour,
                                     onChanged: onHourChanged,
@@ -209,7 +205,6 @@ class BookingTimeStep extends StatelessWidget {
                                 ),
                                 Expanded(
                                   child: _TimeWheelColumn(
-                                    controller: minuteController,
                                     itemCount: 60,
                                     selectedValue: selectedMinute,
                                     onChanged: onMinuteChanged,
@@ -322,49 +317,62 @@ class BookingTimeStep extends StatelessWidget {
   }
 }
 
-/// One scrolling wheel (hours 0-23 or minutes 0-59). The centered
-/// value is the selection, drawn larger and blue; the sheet owns
-/// the controller so the wheel position survives step changes.
-class _TimeWheelColumn extends StatelessWidget {
+/// One scrolling wheel (hours 0-23 or minutes 0-59), rendered by
+/// wheel_picker for the iOS magnification/highlight feel. The
+/// centered value is the selection, drawn large and blue via the
+/// package's selected-index shader; the wheel owns its controller
+/// seeded from the sheet's value, so returning to this step
+/// restores the chosen time.
+class _TimeWheelColumn extends StatefulWidget {
   const _TimeWheelColumn({
-    required this.controller,
     required this.itemCount,
     required this.selectedValue,
     required this.onChanged,
   });
 
-  final FixedExtentScrollController controller;
   final int itemCount;
   final int selectedValue;
   final ValueChanged<int> onChanged;
 
   @override
+  State<_TimeWheelColumn> createState() => _TimeWheelColumnState();
+}
+
+class _TimeWheelColumnState extends State<_TimeWheelColumn> {
+  late final WheelPickerController _controller = WheelPickerController(
+    itemCount: widget.itemCount,
+    initialIndex: widget.selectedValue,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
-    return ListWheelScrollView.useDelegate(
-      controller: controller,
-      itemExtent: 30,
-      physics: const FixedExtentScrollPhysics(),
-      perspective: 0.002,
-      diameterRatio: 1.5,
-      onSelectedItemChanged: onChanged,
-      childDelegate: ListWheelChildBuilderDelegate(
-        childCount: itemCount,
-        builder: (context, index) {
-          final isSelected = index == selectedValue;
-          return Center(
-            child: Text(
-              index.toString().padLeft(2, '0'),
-              style: textTheme.titleLarge?.copyWith(
-                fontSize: isSelected ? 18 : 13.5,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                color: isSelected ? colors.primary : AppColors.textHint,
-              ),
-            ),
-          );
-        },
+    return WheelPicker(
+      controller: _controller,
+      looping: true,
+      selectedIndexColor: colors.primary,
+      onIndexChanged: (index, _) => widget.onChanged(index),
+      style: const WheelPickerStyle(
+        itemExtent: 34,
+        squeeze: 1.1,
+        diameterRatio: 1.2,
+        surroundingOpacity: 0.35,
+        magnification: 1.25,
+      ),
+      builder: (context, index) => Text(
+        index.toString().padLeft(2, '0'),
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          fontFeatures: [FontFeature.tabularFigures()],
+          color: AppColors.textHint,
+        ),
       ),
     );
   }
