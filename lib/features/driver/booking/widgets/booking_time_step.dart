@@ -17,7 +17,7 @@ import 'booking_sheet_widgets.dart';
 /// Step 1 of the booking sheet: date strip, 24h minute-precise start time
 /// wheels, 1–10 hour duration pills, EGP estimate, and live availability badge.
 /// The driver picks a date from the strip, a 24-hour start time on
-/// hour/minute wheels, and a 1-10 hour duration. The estimated
+/// horizontal hour/minute wheel strips, and a 1-10 hour duration. The estimated
 /// total updates live (duration x hourly rate, end time named, +1
 /// day flagged overnight), and "See Available Spaces" stays disabled
 /// while an availability check is running so the grid is never
@@ -137,86 +137,21 @@ class BookingTimeStep extends StatelessWidget {
                   trailing: '24-hour',
                 ),
                 const SizedBox(height: 8),
-                Container(
-                  height: 112,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Positioned(
-                        left: 12,
-                        right: 12,
-                        child: IgnorePointer(
-                          child: Container(
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: AppColors.primaryTint,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 72,
-                            child: Column(
-                              children: [
-                                Text(
-                                  'Hour',
-                                  style: textTheme.labelSmall?.copyWith(fontSize: 10.5, color: AppColors.textHint),
-                                ),
-                                Expanded(
-                                  child: _TimeWheelColumn(
-                                    itemCount: 24,
-                                    selectedValue: selectedHour,
-                                    onChanged: onHourChanged,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(8, 14, 8, 0),
-                            child: Text(
-                              ':',
-                              style: textTheme.headlineSmall,
-                            ),
-                          ),
-                          SizedBox(
-                            width: 72,
-                            child: Column(
-                              children: [
-                                Text(
-                                  'Min',
-                                  style: textTheme.labelSmall?.copyWith(fontSize: 10.5, color: AppColors.textHint),
-                                ),
-                                Expanded(
-                                  child: _TimeWheelColumn(
-                                    itemCount: 60,
-                                    selectedValue: selectedMinute,
-                                    onChanged: onMinuteChanged,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                // Dual horizontal wheel strips (mockup #1): hours
+                // and minutes scroll sideways like the date tiles,
+                // selected value centered in a blue pill.
+                _TimeWheelStrip(
+                  label: 'Hours',
+                  itemCount: 24,
+                  selectedValue: selectedHour,
+                  onChanged: onHourChanged,
+                ),
+                const SizedBox(height: 8),
+                _TimeWheelStrip(
+                  label: 'Minutes',
+                  itemCount: 60,
+                  selectedValue: selectedMinute,
+                  onChanged: onMinuteChanged,
                 ),
                 const SizedBox(height: 14),
                 BookingSectionTitle(
@@ -317,28 +252,31 @@ class BookingTimeStep extends StatelessWidget {
   }
 }
 
-/// One scrolling wheel (hours 0-23 or minutes 0-59), rendered by
-/// wheel_picker for the iOS magnification/highlight feel. The
-/// centered value is the selection, drawn large and blue via the
-/// package's selected-index shader; the wheel owns its controller
-/// seeded from the sheet's value, so returning to this step
-/// restores the chosen time.
-class _TimeWheelColumn extends StatefulWidget {
-  const _TimeWheelColumn({
+/// One horizontal wheel strip (hours 0-23 or minutes 0-59),
+/// rendered by wheel_picker scrolling sideways to match the
+/// date timeline above it. The centered value sits in a solid
+/// brand-blue pill with white text (via the package's
+/// selected-index shader); neighbors fade out. The strip owns
+/// its controller seeded from the sheet's value, so returning
+/// to this step restores the chosen time.
+class _TimeWheelStrip extends StatefulWidget {
+  const _TimeWheelStrip({
+    required this.label,
     required this.itemCount,
     required this.selectedValue,
     required this.onChanged,
   });
 
+  final String label;
   final int itemCount;
   final int selectedValue;
   final ValueChanged<int> onChanged;
 
   @override
-  State<_TimeWheelColumn> createState() => _TimeWheelColumnState();
+  State<_TimeWheelStrip> createState() => _TimeWheelStripState();
 }
 
-class _TimeWheelColumnState extends State<_TimeWheelColumn> {
+class _TimeWheelStripState extends State<_TimeWheelStrip> {
   late final WheelPickerController _controller = WheelPickerController(
     itemCount: widget.itemCount,
     initialIndex: widget.selectedValue,
@@ -352,28 +290,82 @@ class _TimeWheelColumnState extends State<_TimeWheelColumn> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return WheelPicker(
-      controller: _controller,
-      looping: true,
-      selectedIndexColor: colors.primary,
-      onIndexChanged: (index, _) => widget.onChanged(index),
-      style: const WheelPickerStyle(
-        itemExtent: 34,
-        squeeze: 1.1,
-        diameterRatio: 1.2,
-        surroundingOpacity: 0.35,
-        magnification: 1.25,
-      ),
-      builder: (context, index) => Text(
-        index.toString().padLeft(2, '0'),
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          fontFeatures: [FontFeature.tabularFigures()],
-          color: AppColors.textHint,
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        SizedBox(
+          width: 64,
+          child: Text(
+            widget.label,
+            style: textTheme.labelSmall?.copyWith(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+              color: AppColors.textSecondary,
+            ),
+          ),
         ),
-      ),
+        Expanded(
+          child: Container(
+            height: 52,
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: AppColors.primaryTint),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Center pill behind the selected value.
+                IgnorePointer(
+                  child: Container(
+                    width: 56,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.35),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                WheelPicker(
+                  controller: _controller,
+                  looping: true,
+                  scrollDirection: Axis.horizontal,
+                  // White so the selected value reads on the
+                  // blue center pill.
+                  selectedIndexColor: Colors.white,
+                  onIndexChanged: (index, _) => widget.onChanged(index),
+                  style: const WheelPickerStyle(
+                    itemExtent: 56,
+                    squeeze: 1.0,
+                    diameterRatio: 2.5,
+                    surroundingOpacity: 0.4,
+                    magnification: 1.15,
+                  ),
+                  builder: (context, index) => Center(
+                    child: Text(
+                      index.toString().padLeft(2, '0'),
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
