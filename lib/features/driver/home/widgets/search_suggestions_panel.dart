@@ -1,4 +1,5 @@
-// Dropdown under the Explore search bar: nearby suggestions or
+// Floating dropdown under the Explore search bar, with the same
+// white surface, radius, and soft shadow: nearby suggestions or
 // search results, nearest first with distance badges.
 // Display-only; HomeScreen filters/sorts the loaded areas and
 // handles selection (fly to pin, open its card).
@@ -39,8 +40,8 @@ class SearchSuggestionsPanel extends StatelessWidget {
 
     return Material(
       color: Colors.white,
-      elevation: 4,
-      shadowColor: Colors.black26,
+      elevation: 6,
+      shadowColor: Colors.black.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
       child: Container(
         constraints: const BoxConstraints(maxHeight: 260),

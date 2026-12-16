@@ -1,11 +1,12 @@
-// Floating search bar at the top of Explore.
+// Floating search bar at the top of Explore: white surface,
+// rounded corners, and a soft drop shadow so it reads as a card
+// hovering over the map, matching the greeting pill above it.
 // Display-only shell around the Material SearchBar: HomeScreen
 // owns the controller, focus, query, and debounce, and filters
 // the already-loaded areas locally, so typing costs no queries.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
 
 /// Top floating search bar for filtering loaded parking areas locally.
 /// Magnifier, "Search parking in Egypt..." hint, and a clear (X)
@@ -66,15 +67,17 @@ class ParkingSearchBar extends StatelessWidget {
             ),
           ),
       ],
-      elevation: const WidgetStatePropertyAll<double>(3),
-      shadowColor: const WidgetStatePropertyAll<Color>(Colors.black26),
+      elevation: const WidgetStatePropertyAll<double>(6),
+      shadowColor: WidgetStatePropertyAll<Color>(
+        Colors.black.withValues(alpha: 0.12),
+      ),
       backgroundColor: const WidgetStatePropertyAll<Color>(Colors.white),
       side: const WidgetStatePropertyAll<BorderSide>(
         BorderSide(color: AppColors.border),
       ),
       shape: WidgetStatePropertyAll<OutlinedBorder>(
         RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+          borderRadius: BorderRadius.circular(18),
         ),
       ),
       padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(

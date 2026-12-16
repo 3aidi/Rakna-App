@@ -439,34 +439,18 @@ class _HomeScreenState extends State<HomeScreen> {
               onMarkerTap: _handleMarkerTap,
             ),
           ),
+          // Floating header: no white block or gradient behind it.
+          // The greeting pill, avatar, and search bar each carry
+          // their own white surface and soft shadow, so the map
+          // stays visible between and around them.
           Positioned(
             top: 0,
             left: 0,
             right: 0,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: const [0.0, 0.78, 1.0],
-                          colors: [
-                            Colors.white.withValues(alpha: 0.98),
-                            Colors.white.withValues(alpha: 0.94),
-                            Colors.white.withValues(alpha: 0.0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                SafeArea(
+            child: SafeArea(
                   bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -522,8 +506,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                   ),
-                ),
-              ],
             ),
           ),
           Positioned(

@@ -1,5 +1,7 @@
-// Greeting at the top of Explore: time-of-day line, the driver's
-// first name, and an initial avatar.
+// Floating greeting at the top of Explore: time-of-day line and
+// the driver's first name inside a white pill, plus an initial
+// avatar circle. Both float over the map with soft shadows; there
+// is no header background block behind them.
 // Display-only; HomeScreen resolves the name from Firebase Auth /
 // Firestore and passes it in. The static helpers are shared with
 // Profile for the fallback name.
@@ -60,28 +62,47 @@ class GreetingHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                greeting,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: colors.onSurfaceVariant, height: 1.2),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                firstName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.headlineMedium?.copyWith(height: 1.2),
-              ),
-            ],
+        // The pill hugs the greeting text; Flexible caps its width
+        // on narrow screens so long names ellipsize instead of
+        // pushing the avatar off-screen.
+        Flexible(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppColors.border),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.10),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  greeting,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500, color: colors.onSurfaceVariant, height: 1.2),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  firstName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w700, height: 1.15),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(width: 12),
+        const Spacer(),
         Container(
           width: 42,
           height: 42,
@@ -91,9 +112,9 @@ class GreetingHeader extends StatelessWidget {
             border: Border.all(color: AppColors.border),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
+                color: Colors.black.withValues(alpha: 0.10),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
