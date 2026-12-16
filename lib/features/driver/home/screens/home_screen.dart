@@ -388,7 +388,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final selectedArea = _selectedArea();
 
     return Scaffold(
-      // The black pill floats over this body; there is no docked
+      // The white pill floats over this body; there is no docked
       // bottomNavigationBar anymore. Scrollable tab views reserve
       // clearance via BottomBarBodyPadding, and the map overlays
       // below sit high enough to clear the pill.
@@ -498,8 +498,9 @@ class _HomeScreenState extends State<HomeScreen> {
           Positioned(
             left: AppDimensions.spacingMd,
             right: AppDimensions.spacingMd,
-            // Clear the floating pill (bar height + its offset).
-            bottom: 112,
+            // Clear the floating pill: ~52 bar height + 16 offset
+            // + 16 breathing room above it.
+            bottom: 84,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
