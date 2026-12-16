@@ -63,32 +63,17 @@ class BookingBottomSheet extends StatefulWidget {
       useSafeArea: false,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.14),
-      // Cap the sheet at 760 wide and center it, so on tablet it
-      // reads as a panel instead of stretching edge to edge with
-      // the content stranded in negative space. Initial height
-      // fits the compact time step; drivers can still drag it up
-      // to 0.92 for the space grid.
-      builder: (context) {
-        final screenWidth = MediaQuery.sizeOf(context).width;
-        final wide = screenWidth >= 700;
-        return Align(
-          alignment: Alignment.bottomCenter,
-          child: SizedBox(
-            width: screenWidth > 760 ? 760 : screenWidth,
-            child: DraggableScrollableSheet(
-              initialChildSize: wide ? 0.66 : 0.74,
-              minChildSize: 0.50,
-              maxChildSize: 0.92,
-              expand: false,
-              builder: (context, scrollController) => BookingBottomSheet(
-                area: area,
-                reservationRepository: reservationRepository,
-                driverId: driverId,
-              ),
-            ),
-          ),
-        );
-      },
+      builder: (_) => DraggableScrollableSheet(
+        initialChildSize: 0.78,
+        minChildSize: 0.50,
+        maxChildSize: 0.92,
+        expand: false,
+        builder: (context, scrollController) => BookingBottomSheet(
+          area: area,
+          reservationRepository: reservationRepository,
+          driverId: driverId,
+        ),
+      ),
     );
   }
 
