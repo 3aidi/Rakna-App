@@ -5,6 +5,7 @@
 // timeline tiles (weekday, day number, month) with a blue
 // selected pill; only the styling is ours.
 import 'package:date_picker_timeline/date_picker_timeline.dart';
+import 'package:flutter/material.dart' as flutter_material;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -30,7 +31,12 @@ class BookingDateStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return DatePicker(
+    // The package builds flutter/material InkResponse tiles,
+    // which need a flutter Material ancestor; the app runs on
+    // material_ui, so provide a transparent one here.
+    return flutter_material.Material(
+      type: flutter_material.MaterialType.transparency,
+      child: DatePicker(
       todayDateOnly,
       initialSelectedDate: selectedDate,
       daysCount: dateOptions.length,
@@ -58,8 +64,9 @@ class BookingDateStrip extends StatelessWidget {
       // Normalize to a plain calendar day so the sheet's
       // equality check and booking math see the same shape
       // the old strip produced.
-      onDateChange: (date) =>
-          onDateSelected(DateTime(date.year, date.month, date.day)),
+        onDateChange: (date) =>
+            onDateSelected(DateTime(date.year, date.month, date.day)),
+      ),
     );
   }
 }
