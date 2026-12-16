@@ -1,10 +1,11 @@
-// Floating greeting at the top of Explore: time-of-day line and
-// the driver's first name inside a white pill, plus an initial
+// Floating greeting at the top of Explore: a one-line white pill
+// with a moon icon and "Good evening, <name>", plus an initial
 // avatar circle pinned to the far right. Both float over the
 // soft white top fade HomeScreen paints behind the header.
 // Display-only; HomeScreen resolves the name from Firebase Auth /
 // Firestore and passes it in. The static helpers are shared with
 // Profile for the fallback name.
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -67,10 +68,10 @@ class GreetingHeader extends StatelessWidget {
         // pushing the avatar off-screen.
         Flexible(
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(999),
               border: Border.all(color: AppColors.border),
               boxShadow: [
                 BoxShadow(
@@ -80,22 +81,22 @@ class GreetingHeader extends StatelessWidget {
                 ),
               ],
             ),
-            child: Column(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  greeting,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodyMedium?.copyWith(fontSize: 13, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant, height: 1.2),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  firstName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleLarge?.copyWith(fontSize: 22, fontWeight: FontWeight.w700, height: 1.15),
+                Icon(LucideIcons300.moon, size: 18, color: colors.primary),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    '$greeting $firstName',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleMedium?.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      height: 1.2,
+                    ),
+                  ),
                 ),
               ],
             ),
