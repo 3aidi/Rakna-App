@@ -19,7 +19,7 @@ King Salman International University (KSIU).
 [![Status](https://img.shields.io/badge/status-demo-orange?style=for-the-badge)](#-try-the-demo)
 
 [📱 Download the demo APK](https://github.com/3aidi/Rakna-App/releases/download/v1.0.0/app-release.apk) ·
-[🛠️ Open the admin dashboard](https://smart-parking-cbd24.web.app) ·
+[🛠️ Open the admin dashboard](https://rakna.work.gd) ·
 [✨ Features](#-features) ·
 [🚀 Getting started](#-getting-started) ·
 [🏗️ Architecture](#️-architecture) ·
@@ -38,7 +38,7 @@ King Salman International University (KSIU).
 2. Open it on an Android phone and allow installs from your browser/files app if asked.
 3. Create an account, verify your email, and book a spot. 🅿️
 
-**Admin dashboard:** **[smart-parking-cbd24.web.app](https://smart-parking-cbd24.web.app)**
+**Admin dashboard:** **[rakna.work.gd](https://rakna.work.gd)**
 — the live Flutter Web dashboard, auto-deployed to Firebase Hosting by CI
 on every push to `main`. Signing in needs an admin account (a uid listed
 in `admins/` in Firestore); regular driver accounts cannot enter it.
@@ -101,7 +101,7 @@ can run the whole service from a browser:
 - **Deployment is automatic.** GitHub Actions builds the admin web app and
   deploys it to Firebase Hosting on every push to `main`, which is why the
   live dashboard at
-  [smart-parking-cbd24.web.app](https://smart-parking-cbd24.web.app)
+  [rakna.work.gd](https://rakna.work.gd)
   always matches the code in this repo.
 
 ---
