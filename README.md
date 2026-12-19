@@ -19,6 +19,7 @@ King Salman International University (KSIU).
 [![Status](https://img.shields.io/badge/status-demo-orange?style=for-the-badge)](#-try-the-demo)
 
 [📱 Download the demo APK](https://github.com/3aidi/Rakna-App/releases/download/v1.0.0/app-release.apk) ·
+[🛠️ Open the admin dashboard](https://smart-parking-cbd24.web.app) ·
 [✨ Features](#-features) ·
 [🚀 Getting started](#-getting-started) ·
 [🏗️ Architecture](#️-architecture) ·
@@ -37,10 +38,10 @@ King Salman International University (KSIU).
 2. Open it on an Android phone and allow installs from your browser/files app if asked.
 3. Create an account, verify your email, and book a spot. 🅿️
 
-<!-- TODO (Mahmoud): confirm the live admin URL and replace this placeholder.
-     The admin dashboard auto-deploys to Firebase Hosting on every push to
-     `main`, but no public URL is recorded in the repo. -->
-**Admin dashboard:** _live URL to be added_ (deployed to Firebase Hosting via CI on every push to `main`).
+**Admin dashboard:** **[smart-parking-cbd24.web.app](https://smart-parking-cbd24.web.app)**
+— the live Flutter Web dashboard, auto-deployed to Firebase Hosting by CI
+on every push to `main`. Signing in needs an admin account (a uid listed
+in `admins/` in Firestore); regular driver accounts cannot enter it.
 
 ---
 
@@ -69,8 +70,39 @@ interface is never embedded inside the driver app.
 | 📊 | **Overview dashboard** | Today's bookings, revenue chart, recent bookings, occupancy at a glance |
 | 🅿️ | **Parking management** | Full CRUD for parking areas and spaces — name, map coordinates, hourly EGP rate, active/inactive status |
 | 📋 | **Reservations** | Searchable reservations table with status filters (Upcoming / Active / Completed / Cancelled) |
-| ✉️ | **Auth email pages** | Admin forgot-password page and email-link action page (reset password / verify email) |
+| ✉️ | **Auth pages** | Dedicated admin sign-in and forgot-password page (reset emails are sent and handled by Firebase) |
 | 🚀 | **Auto-deploy** | Every push to `main` builds and deploys the dashboard to Firebase Hosting via GitHub Actions |
+
+#### How the admin dashboard works
+
+The dashboard is a **separate Flutter Web application** (`lib/main_admin.dart`)
+that shares the driver app's Firebase backend — it is never embedded inside
+the driver app, and drivers never see it. It exists so the parking operator
+can run the whole service from a browser:
+
+- **Sign-in is role-verified, not just hidden UI.** The admin signs in with
+  email/password, then the app checks that their uid exists in the
+  `admins/` collection in Firestore. Firestore security rules enforce the
+  same check server-side, so even a modified client cannot write admin data
+  without being listed there. A forgot-password page is included.
+- **Overview screen** (`AdminDashboardScreen`) summarises the day at a
+  glance: today's bookings and revenue cards, a revenue chart, the most
+  recent bookings, parking-area occupancy, and quick actions into the
+  other screens.
+- **Parking management** (`AdminAreasScreen`) is full CRUD for parking
+  areas and their spaces: name, location picked on a map, hourly rate in
+  EGP, number of spaces, and active/inactive status. Changes appear in the
+  driver app immediately because both apps read the same Firestore data.
+- **Reservations screen** (`AdminReservationsScreen`) lists every booking
+  in a searchable table with status filters — Upcoming, **Active** (a
+  booking whose time window is running right now), Completed, and
+  Cancelled — ordered by most recently booked, so a new reservation shows
+  up at the top after a refresh.
+- **Deployment is automatic.** GitHub Actions builds the admin web app and
+  deploys it to Firebase Hosting on every push to `main`, which is why the
+  live dashboard at
+  [smart-parking-cbd24.web.app](https://smart-parking-cbd24.web.app)
+  always matches the code in this repo.
 
 ---
 
@@ -84,7 +116,7 @@ interface is never embedded inside the driver app.
 | Database | Cloud Firestore, with security rules (`firestore.rules`) and composite indexes |
 | Hosting / CI | Firebase Hosting + GitHub Actions (admin web deploys on push to `main`) |
 | Maps | `flutter_map` + MapTiler raster tiles, `latlong2`, `geolocator` |
-| UI | `google_fonts` (Inter), `lucide_icons_flutter`, `fl_chart`, `toastification`, `flutter_snake_navigationbar` |
+| UI | `google_fonts` (Inter), `lucide_icons_flutter`, `fl_chart`, `toastification`, `ticketcher`, `confetti`, `action_slider` |
 | Formatting | `intl` (dates, EGP currency) |
 
 ---
